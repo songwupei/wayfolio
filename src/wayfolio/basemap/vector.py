@@ -174,8 +174,9 @@ class VectorProvider:
                                 "type": "Feature",
                                 "properties": {
                                     "kind": "line", "id": m.get("id", ""),
-                                    "name": m.get("name", ""), "color": m.get("color", "#666666"),
-                                    "width": m.get("width", 3.2),
+                                    "name": m.get("name", ""), "label": m.get("label", m.get("name", "")),
+                                    "color": m.get("color", "#666666"),
+                                    "width": m.get("width", 2.0),
                                 },
                                 "geometry": {"type": "LineString", "coordinates": coords},
                             })

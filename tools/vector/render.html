@@ -59,23 +59,52 @@ if (cfg.transit_geojson) {
   style.sources.transit = {type: 'geojson', data: cfg.transit_geojson};
   style.layers.push(
     {
+      id: 'transit-line-casing', type: 'line', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line'],
+      layout: {'line-cap': 'round', 'line-join': 'round'},
+      paint: {
+        'line-color': C.paper,
+        'line-width': ['+', ['get', 'width'], 1.6],
+        'line-opacity': 0.95
+      }
+    },
+    {
       id: 'transit-line', type: 'line', source: 'transit',
       filter: ['==', ['get', 'kind'], 'line'],
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
         'line-color': ['get', 'color'],
         'line-width': ['get', 'width'],
-        'line-opacity': 0.92
+        'line-opacity': 0.95
       }
     },
     {
-      id: 'transit-station', type: 'circle', source: 'transit',
-      filter: ['==', ['get', 'kind'], 'station'],
+      id: 'transit-line-label', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line'],
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['get', 'label'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': 9,
+        'text-letter-spacing': 0.06,
+        'symbol-spacing': 380,
+        'text-keep-upright': true,
+        'text-padding': 4
+      },
       paint: {
-        'circle-color': C.paper,
-        'circle-radius': ['case', ['get', 'interchange'], 6.2, 4.8],
-        'circle-stroke-color': ['get', 'color'],
-        'circle-stroke-width': ['case', ['get', 'interchange'], 3.0, 2.4]
+        'text-color': ['get', 'color'],
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.5
+      }
+    },
+    {
+      id: 'transit-station', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'station'],
+      layout: {
+        'icon-image': 'poi-metro',
+        'icon-size': 0.16,
+        'icon-allow-overlap': true,
+        'icon-padding': 2
       }
     }
   );

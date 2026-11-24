@@ -45,6 +45,9 @@
 #let footer-cfg = if type(footer-raw) == array { ("show": true, "lines": footer-raw) } else { footer-raw }
 #let footer-show = footer-cfg.at("show", default: true)
 #let footer-lines = footer-cfg.at("lines", default: ())
+#let transit-cfg = pc.at("transit_legend", default: (:))
+#let transit-show = transit-cfg.at("show", default: false)
+#let transit-items = transit-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
 
 #let cw = pm.content.at(0) * 1mm
 #let ch = pm.content.at(1) * 1mm
@@ -207,23 +210,62 @@
   ])
 }
 
-// 左下：网格 / 路线图例
-#place(bottom + left, dx: 14mm, dy: if compact { -24mm } else { -14mm }, block(
+// 左下：动态图例
+#let show-pois = display.at("pois", default: true)
+#let show-amap = display.at("amap_pois", default: true)
+#let show-transit = display.at("transit", default: true)
+#let show-trip = display.at("trip", default: true)
+#let show-boundary = display.at("boundary", default: false)
+
+#place(bottom + left, dx: 14mm, dy: if compact { -28mm } else { -18mm }, block(
   fill: paper.transparentize(3%), inset: 8mm, radius: 3mm,
   stroke: 0.6pt + ink.transparentize(62%),
 )[
   #text(size: 18pt, weight: "bold", fill: green)[#i18n.poster.legend_title]
-  #v(3mm)
-  #grid(columns: (auto, auto, auto, auto), row-gutter: 4mm, column-gutter: 10mm,
-    rect(width: 30pt, height: 16pt, stroke: 2pt + green), [#i18n.poster.legend_items.at(0)],
-    circle(radius: 7pt, fill: green), [#i18n.poster.legend_items.at(1)],
-    circle(radius: 5pt, fill: paper, stroke: 1.6pt + green), [#i18n.poster.legend_items.at(2)],
-    box(fill: paper, inset: (x: 2.5mm, y: 1mm), radius: 2mm, stroke: 0.5pt + accent.transparentize(50%))[
-      #text(size: 15pt, fill: accent, weight: "bold")[D1 D2]], [#i18n.poster.legend_items.at(3)],
-    line(length: 32pt, stroke: 2.4pt + accent), [#i18n.poster.legend_items.at(4)],
-    line(length: 32pt, stroke: (paint: green, thickness: 2.4pt, dash: (5pt, 3pt))), [#i18n.poster.legend_items.at(5)],
-    rect(width: 30pt, height: 16pt, stroke: (paint: green, thickness: 1.2pt, dash: (4pt, 2pt))), [#i18n.poster.legend_items.at(6)],
+  #v(2.5mm)
+  #grid(columns: (auto, auto, auto), row-gutter: 3mm, column-gutter: 9mm,
+    rect(width: 28pt, height: 15pt, stroke: 2pt + green), [网格格线],
+    circle(radius: 6.5pt, fill: green), [一级 POI],
+    circle(radius: 4.5pt, fill: paper, stroke: 1.5pt + green), [二级 / 三级 POI],
   )
+  #if show-amap and legend-items.len() > 0 [
+    #v(3mm)
+    #text(size: 11pt, weight: "bold", fill: green)[POI]
+    #v(1.2mm)
+    #grid(columns: (auto, auto, auto), row-gutter: 2.5mm, column-gutter: 8mm,
+      ..legend-items.map(it => box[
+        #image("/" + it.icon, width: 4.4mm) #h(1mm) #text(size: 9.5pt)[#it.label]
+      ]).flatten()
+    )
+  ]
+  #if show-transit and transit-items.len() > 0 [
+    #v(3mm)
+    #text(size: 11pt, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
+    #v(1.2mm)
+    #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm, column-gutter: 7mm,
+      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm) #h(1mm) #text(size: 9.5pt)[地铁站]],
+      ..transit-items.map(it => box[
+        #image("/" + it.icon, width: 9mm) #h(1mm) #text(size: 9.5pt)[#it.label]
+      ]).flatten()
+    )
+  ]
+  #if show-trip [
+    #v(3mm)
+    #text(size: 11pt, weight: "bold", fill: green)[路线]
+    #v(1.2mm)
+    #grid(columns: (auto, auto, auto), row-gutter: 2mm, column-gutter: 8mm,
+      box(fill: paper, inset: (x: 2mm, y: 0.8mm), radius: 2mm, stroke: 0.5pt + accent.transparentize(50%))[
+        #text(size: 12pt, fill: accent, weight: "bold")[D1 D2]], [所属天],
+      line(length: 28pt, stroke: 2.2pt + accent), [Day 1],
+      line(length: 28pt, stroke: (paint: green, thickness: 2.2pt, dash: (5pt, 3pt))), [Day 2],
+    )
+  ]
+  #if show-boundary [
+    #v(3mm)
+    #grid(columns: (auto, auto), column-gutter: 8mm,
+      rect(width: 28pt, height: 15pt, stroke: (paint: green, thickness: 1.2pt, dash: (4pt, 2pt))), [公园边界],
+    )
+  ]
 ])
 
 // 底部说明（独立页脚，不进标题卡）

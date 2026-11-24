@@ -12,29 +12,51 @@ badges:
     file: badges/sight.png
     source: source/fa6-sight.svg
     glyph: landmark
-    color: "#7A4A2A"
+    color: '#7A4A2A'
   food:
     file: badges/food.png
     source: source/fa6-food.svg
     glyph: utensils
-    color: "#C46A2A"
+    color: '#C46A2A'
   parking:
     file: badges/parking.png
     source: source/fa6-parking.svg
     glyph: square-parking
-    color: "#3A6EA5"
+    color: '#3A6EA5'
   bus:
     file: badges/bus.png
     source: source/fa6-bus.svg
     glyph: bus-simple
-    color: "#3A6EA5"
+    color: '#3A6EA5'
   toilet:
     file: badges/toilet.png
     source: source/fa6-toilet.svg
     glyph: restroom
-    color: "#555555"
+    color: '#555555'
   shop:
     file: badges/shop.png
     source: source/fa6-shop.svg
     glyph: bag-shopping
-    color: "#A06A2A"
+    color: '#A06A2A'
+  metro:
+    file: badges/metro.png
+    source: source/fa6-train-subway.svg
+    glyph: train-subway
+    color: '#2F5D8A'
+lines:
+  m4:
+    file: lines/m4.png
+    label: 4号线
+    color: '#008e9c'
+  m6:
+    file: lines/m6.png
+    label: 6号线
+    color: '#d29700'
+  m9:
+    file: lines/m9.png
+    label: 9号线
+    color: '#8fc31f'
+  m16:
+    file: lines/m16.png
+    label: 16号线
+    color: '#76a32d'

@@ -10,7 +10,8 @@ badges/*.png           # 生成的 128px 徽章
 source/fa6-*.svg       # Font Awesome 原始 SVG
 ```
 
-当前六类：`sight / food / parking / bus / toilet / shop`。
+当前七类：`sight / food / parking / bus / toilet / shop / metro`；
+另有 `lines/m4.png`、`m9.png`、`m16.png` 地铁线路图例色条。
 
 ## 授权
 
@@ -57,6 +58,16 @@ python tools/build_amap_icons.py
 wayfolio build --paper a0 --basemap vector --route amap \
   --place beijing/haidian/zizhuyuan
 ```
+
+## 地铁颜色
+
+北京地铁官方近似色保存在：
+
+```text
+assets/beijing-subway-colors.json
+```
+
+`lines/*.png` 和 `transit.yaml` 的线路色都从这里取。
 
 ## 样式约定
 
