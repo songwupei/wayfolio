@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="/node_modules/maplibre-gl/dist/maplibre-gl.css" rel="stylesheet">
+<style>html,body,#map{margin:0;padding:0;overflow:hidden;background:#F7F3EA}</style>
+</head><body><div id="map"></div>
+<script type="module">
+import * as maplibregl from '/node_modules/maplibre-gl/dist/maplibre-gl.mjs';
+const cfg = await (await fetch('/config.json')).json();
+const mapEl = document.getElementById('map');
+mapEl.style.width = cfg.cssWidth + 'px';
+mapEl.style.height = cfg.cssHeight + 'px';
+const style = await (await fetch(cfg.style || '/osm_full/hybrid2_style.json')).json();
+const map = new maplibregl.Map({
+  container: 'map', style,
+  bounds: [[cfg.bbox[0], cfg.bbox[1]], [cfg.bbox[2], cfg.bbox[3]]],
+  fitBoundsOptions: {padding: 0}, interactive: false, attributionControl: false,
+  preserveDrawingBuffer: true,
+  localIdeographFontFamily: "'Noto Sans CJK SC', 'Noto Sans SC'"
+});
+window.__map = map;
+map.on('idle', () => { window.__ready = true; });
+map.on('error', e => console.error('MAPERROR', e && e.error ? e.error.message : e));
+</script></body></html>

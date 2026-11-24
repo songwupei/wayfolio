@@ -1,0 +1,17 @@
+version: 1
+id: poster-default
+order: [land, water, building, road_casing, road_fill, road_label, parking, entrance, food, toilet, grid, fade, poi]
+layers:
+  land: {type: fill, source: {kind: gpkg, dataset: landuse}}
+  water: {type: fill, source: {kind: gpkg, dataset: water}}
+  building: {type: fill, source: {kind: gpkg, dataset: building}}
+  road_casing: {type: line, source: {kind: gpkg, dataset: roads}}
+  road_fill: {type: line, source: {kind: gpkg, dataset: roads}}
+  road_label: {type: label, source: {kind: gpkg, dataset: roads, field: name}}
+  parking: {type: point, source: {kind: pois, layer: parking}}
+  entrance: {type: point, source: {kind: pois, layer: entrance}}
+  food: {type: point, source: {kind: pois, layer: food}}
+  toilet: {type: point, source: {kind: pois, layer: toilet}}
+  grid: {type: cell_rect, source: {kind: ir, field: cells}}
+  fade: {type: fade}
+  poi: {type: point, source: {kind: ir, field: pois}}

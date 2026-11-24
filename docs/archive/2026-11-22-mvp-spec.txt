@@ -1,0 +1,360 @@
+下面这份可以直接交给 DSH 当工程说明。分三块：MVP 定义 → TODO 清单 → 完整大方案。所有已冻结的决策都写进去了，MVP 的取舍也标了理由。
+
+---
+
+一、MVP 定义
+
+1.1 MVP 目标
+
+用紫竹院公园 + 两天行程，跑通一条完整链路：
+
+```
+park.yaml + trip.yaml
+  → Python 计算网格归属与页序
+  → 获取/缓存底图
+  → 生成中间表示 IR (JSON)
+  → Typst 编译出 A4 全彩双面 PDF
+  → PyMuPDF 注入书签
+  → 打印 → 30 秒任务测试
+```
+
+MVP 不追求自动化程度，追求版式、导航、索引三件事在纸上真的可用。
+
+1.2 MVP 范围
+
+做：
+
+· 单公园、单城市、固定 3×3 网格。
+· 输入为手工编写的 YAML（POI、每日 bbox、POI 顺序、路线节点），不接 Overpass 自动拉取。
+· 底图 provider 接口 + 两个实现：amap_static（高德静态图，快速）和 local_tiles（本地瓦片拼接，离线可控）。MVP 默认 amap_static。
+· 页面类型：全局概览（含 3 行导读）、每日概览、分页详图、交叉索引表、使用说明章。
+· 网格三态：实线完整 / 虚线部分 / 无边框不在范围。
+· 页脚统一导航条，相邻页只指向存在的页面。
+· 微缩定位图在 Typst 内实现（复用全局概览图缩放 + 叠加高亮框），不放进 PyMuPDF。理由：MVP 减少一层坐标换算，PyMuPDF 只做书签。
+· A4、全彩、双面、左侧装订，导航条放外侧。
+· 使用说明章包含任务索引表，作为验收脚本。
+
+不做（进 TODO）：
+
+· Overpass 自动 POI 拉取与分类。
+· 鸿蒙端 App。
+· 跨公园 / 多城市全局概览。
+· 真实步行路径规划（MVP 用折线连接 POI 节点）。
+· 省墨线划版、CMYK/PDF-A、灰度面积质检。
+· 自动 bbox 吸附的交互（MVP 直接写吸附后的值）。
+
+1.3 MVP 完成定义（DoD）
+
+1. mapbook build 一条命令从 YAML 出 PDF，无手工干预。
+2. PDF 页序与 IR 完全一致，书签层级正确。
+3. 每一页页脚导航指向的页码经脚本校验正确。
+4. 双面打印后，导航条位于外侧、装订边无内容被裁。
+5. 自测 30 秒任务测试 ≥ 8/10 通过（任务见 3.11）。
+6. 无字体缺失、无图片溢出、无空白页。
+
+---
+
+二、TODO 清单
+
+P0 · MVP 内必须
+
+☐ 工程骨架：uv + pyproject.toml + 目录结构 + CLI 入口。
+☐ models.py：pydantic 模型（ParkConfig / TripConfig / Grid / PageIR / POI）。
+☐ grid.py：Web Mercator 等分网格、三态判定、页面 bbox 按 A4 比例扩展。
+☐ basemap/provider.py + amap_static.py：按 bbox+尺寸请求底图，落盘缓存。
+☐ planner.py：日×网格页序规划、相邻页计算、页码回填。
+☐ ir.py：输出 IR JSON，含每页 nav 字段。
+☐ Typst 模板：main.typ + 五个页面组件 + navfooter.typ + minimap.typ。
+☐ 中文正文字体打包（思源黑体/宋体子集）。
+☐ postprocess.py：PyMuPDF 写 TOC 书签。
+☐ tests/test_grid.py、test_planner.py、test_nav.py（页码一致性）。
+☐ 紫竹院样例 YAML（两天、约 8 个 POI）。
+☐ 打印 + 30 秒任务测试，记录结果。
+
+P1 · MVP 后紧接
+
+☐ local_tiles provider：瓦片下载 + 本地缓存 + 拼接。
+☐ Overpass POI 拉取 + 三级分类规则（一级/二级/三级）。
+☐ bbox 自动吸附算法（供鸿蒙端复用）。
+☐ 任务索引表自动生成（按 POI 类型聚合页码）。
+☐ mapbook verify 子命令：页数、书签、导航页码、图片 DPI 下限检查。
+☐ 省墨线划样式变体（同一 IR，换 Typst 样式变量）。
+
+P2 · 正式版
+
+☐ QGIS/Mapnik 自定义低饱和全彩样式 → SVG/高分辨率 PNG。
+☐ 瓦片金字塔两级底图（全局低 zoom、详图中高 zoom）。
+☐ 步行路径规划接入（OSRM / GraphHopper / 高德步行）。
+☐ LaTeX 后端原型，对比 atlas 导航实现复杂度。
+☐ 跨公园“行程级全局概览”：公园编号 + 城市位置标记。
+☐ 色彩管理：可选 CMYK / PDF-A 输出。
+☐ 页数预算与目录页（30+ 页时启用）。
+
+P3 · 产品化 / 鸿蒙端
+
+☐ 鸿蒙端配置页：拖拽 bbox、实时覆盖网格提示、吸附阈值、两个开关（对齐完整网格 / 仅保留有 POI 网格）。
+☐ 端-管线 JSON 契约冻结与版本化。
+☐ 端上预览：分页缩略图、页序确认、书签预览。
+☐ 打印/分享触发（鸿蒙打印框架、云打印）。
+☐ 模板参数化网格密度（A5→2×2，A4→3×3）。
+
+---
+
+三、完整大方案
+
+3.1 产品定位
+
+一句话：把空间信息编译成一本带双层索引、打印友好、可纸面导航的地图手册。
+
+不是：地图平台、导航 App、手绘导览图定制服务。
+
+核心价值：纸质手册相对手机地图的唯一优势是空间关系始终可见、无需缩放滑动。所有设计围绕这一点。
+
+3.2 用户与场景
+
+· 主场景：家庭出游前，按公园/行程生成一本 A4 手册，打印装订带走。
+· 次场景：小团队、研学、亲子活动的行程手册。
+· 使用模式：按天翻阅是主模式，空间定位是辅助但必须随时可达。
+
+3.3 信息架构与页面序列
+
+```
+P1        全局概览（+3 行导读）
+P2        Day 1 概览（时间+空间导航枢纽）
+P3..Pk    Day 1 分页详图（按有效网格）
+Pk+1      Day 2 概览
+...
+Pn-1      交叉索引表
+Pn        使用说明章（含任务索引表）
+```
+
+规则：
+
+· 空间主索引 A—C / 1—3，全局定义，逐页继承，不随天变化。
+· 时间导航层 Day 1—5，以标签形式叠加在网格上，不改变网格。
+· 分页粒度：日 × 网格。同一网格不同天各出一页，底图复用，POI/路线层不同，页眉注明“与 Day X 同区域”。
+· 相邻页导航只指向存在的页面；缺失方向省略箭头，缺失本身是信息。
+· 每日概览“下一页” 指向当日第一张详图，不跳过当天。
+
+3.4 视觉语言（全彩默认）
+
+· 底图：低饱和全彩，白底，线划为主，避免大面积深色填充。
+· 网格三态：实线 / 虚线 / 无边框 + 极浅填充双编码，复印成黑白仍可读。
+· POI 三级：
+  · 一级：实心几何符号 + 加粗标签，全局概览与详图均出现。
+  · 二级：空心符号 + 常规标签，仅详图。
+  · 三级：默认不出现。
+· 路线：颜色 + 线型 + 编号节点三重编码。
+· 微缩定位图：固定尺寸、固定外侧下角，细框=当日范围，粗框=当前网格。
+· 页脚导航条：两行，第一行空间/时间导航，第二行全局锚点 + 页码；外侧放置。
+· POI 编号全局唯一 P01…。
+
+3.5 技术架构
+
+```
+┌─ 输入层 ─────────────────────────────┐
+│ park.yaml  trip.yaml  style.yaml     │
+└──────────────┬───────────────────────┘
+               ▼
+┌─ Python 管线（编译器前端）────────────┐
+│ models → grid → basemap → planner    │
+│        → ir.json                     │
+└──────────────┬───────────────────────┘
+               ▼
+┌─ 中间表示 IR (JSON) ─────────────────┐
+│ pages[]：type/bbox/cells/pois/route  │
+│          nav/global_page/same_area   │
+└──────────────┬───────────────────────┘
+               ▼
+┌─ Typst 排版（编译器后端）────────────┐
+│ main.typ + 页面组件 + 导航条 + 缩略图 │
+└──────────────┬───────────────────────┘
+               ▼
+┌─ PyMuPDF 后处理 ─────────────────────┐
+│ TOC 书签、页序校验、可选重排          │
+└──────────────┬───────────────────────┘
+               ▼
+         out/*.pdf
+```
+
+关键取舍：
+
+· 微缩定位图 MVP 在 Typst 内做，PyMuPDF 只做书签。
+· 底图 provider 可替换，MVP 用高德静态图。
+· 网格用 Web Mercator 投影后等分再反投影，保证打印图上网格视觉等分。
+· 页面 bbox ≠ 网格 bbox，而是以网格为中心按 A4 内容区宽高比扩展，避免图片变形。
+
+3.6 数据契约
+
+输入 YAML（示例）
+
+```yaml
+# config/park_zizhuyuan.yaml
+park:
+  name: 紫竹院公园
+  bbox: [116.3050, 39.9360, 116.3220, 39.9450]  # WGS84
+grid:
+  cols: [A, B, C]
+  rows: [1, 2, 3]
+pois:
+  - id: P01
+    name: 东门
+    level: 1
+    kind: entrance
+    lonlat: [116.3205, 39.9402]
+  - id: P02
+    name: 荷花池
+    level: 1
+    kind: sight
+    lonlat: [116.3138, 39.9410]
+  # ...
+```
+
+```yaml
+# config/trip_day1_2.yaml
+trip:
+  days:
+    - day: 1
+      bbox: [116.3120, 39.9390, 116.3215, 39.9430]
+      pois: [P01, P02, P05, P06]
+      route: [P01, P02, P05, P06]
+    - day: 2
+      bbox: [116.3080, 39.9375, 116.3150, 39.9420]
+      pois: [P03, P04, P07]
+      route: [P03, P04, P07]
+```
+
+中间表示 IR（示例）
+
+```json
+{
+  "meta": {
+    "park": "紫竹院公园",
+    "page_size": "A4",
+    "duplex": true,
+    "binding": "left",
+    "grid": {"cols": ["A","B","C"], "rows": [1,2,3]},
+    "generated_at": "2025-01-01T00:00:00"
+  },
+  "pages": [
+    {
+      "type": "global_overview",
+      "page_no": 1,
+      "image": "cache/global.png",
+      "grid_lines": [ ... ],
+      "day_labels": {"B1": [1], "B2": [1,2], "C2": [2]},
+      "nav": {"next_day": {"day": 1, "page": 2}}
+    },
+    {
+      "type": "day_overview",
+      "page_no": 2,
+      "day": 1,
+      "image": "cache/day1.png",
+      "covered_cells": ["B1","B2","C2"],
+      "partial_cells": ["C2"],
+      "route": [{"poi":"P01","xy":[...]}, ...],
+      "nav": {
+        "prev_day": null,
+        "next_day": {"day": 2, "page": 9},
+        "global_page": 1,
+        "cell_pages": {"B1": 3, "B2": 4, "C2": 5}
+      }
+    },
+    {
+      "type": "detail",
+      "page_no": 3,
+      "day": 1,
+      "cell": "B1",
+      "image": "cache/day1_B1.png",
+      "pois": ["P01","P02"],
+      "route_segment": [ ... ],
+      "same_area_days": [2],
+      "nav": {
+        "prev_cell": null,
+        "next_cell": {"cell": "B2", "page": 4},
+        "global_page": 1,
+        "day_overview_page": 2
+      }
+    }
+  ]
+}
+```
+
+契约原则：Typst 模板只读 IR，不做任何空间计算。所有网格、页码、相邻关系在 Python 侧算完。
+
+3.7 模块设计
+
+模块 输入 输出 要点
+grid.py park bbox, cols, rows 每格 bbox + 三态判定 Web Mercator 等分；expand_to_aspect(bbox, A4)
+basemap bbox, size, zoom PNG 路径 provider 接口；磁盘缓存 key = bbox+size+style
+planner.py trip yaml + grid 页序列表 日×网格；相邻页只连存在页；页码两遍回填
+ir.py 以上全部 ir.json pydantic 序列化；schema 版本号
+render_typst.py ir.json PDF 调 typst compile；IR 以 --input ir=... 或 JSON 文件传入
+postprocess.py PDF + IR PDF set_toc；校验页数
+
+两遍页码回填：先规划页序得到每页 page_no，再第二遍写入 nav 里引用的页码。避免前向引用未定义。
+
+3.8 目录结构与命令
+
+```
+mapbook/
+  config/          park_zizhuyuan.yaml  trip_day1_2.yaml  style_default.yaml
+  src/mapbook/     cli.py models.py grid.py planner.py ir.py
+                   basemap/ (provider.py amap_static.py local_tiles.py)
+                   render_typst.py postprocess.py
+  typst/           main.typ lib.typ
+                   components/ (page_global page_day page_detail page_index page_manual navfooter minimap).typ
+  assets/          icons/ fonts/
+  cache/           basemap/ global.png day1.png ...
+  out/             zizhuyuan_d1-2.pdf
+  tests/
+```
+
+命令：
+
+```bash
+mapbook build -p config/park_zizhuyuan.yaml -t config/trip_day1_2.yaml -o out/zizhuyuan_d1-2.pdf
+mapbook plan  -p ... -t ... --out cache/ir.json      # 只出 IR，便于调试
+mapbook verify out/zizhuyuan_d1-2.pdf --ir cache/ir.json
+```
+
+依赖：python>=3.11, pydantic, shapely, httpx, pillow, pyyaml, pymupdf, typer；typst>=0.13。
+
+3.9 里程碑与 DoD
+
+里程碑 内容 DoD
+M0 骨架 + CLI + 字体 mapbook --help 可用；Typst 能编译中文样张
+M1 grid + 三态 + 页面 bbox 单测通过；A4 比例扩展无变形
+M2 basemap + planner + IR 紫竹院 IR 生成，页序人工核对无误
+M3 Typst 全页序 五类页面均能渲染；导航条位置正确
+M4 后处理 + verify 书签正确；导航页码脚本校验 100%
+M5 打印 + 30 秒测试 任务通过 ≥8/10，记录问题清单
+
+3.10 风险与开放问题
+
+· 底图版权：高德/天地图商用需授权，OSM 需 attribution 且官方瓦片有政策。MVP 个人打印可控，产品化前必须解决。IR 里预留 attribution 字段。
+· 双面页序：每日概览是否从右页起？MVP 先不做强制对齐，M5 测试后再定。
+· 跨公园全局概览：架构上不要把“单公园”写死，meta.grid 未来可扩展为 grids[]。
+· Typst 双面外侧定位：依赖版本的 inside/outside 边距能力；若不可用，用奇偶页条件 + 绝对定位兜底。
+· 路径真实性：MVP 折线连接会显得“不认路”，需在使用说明里注明“路线为示意顺序，非步行导航”。
+
+3.11 验收：30 秒任务测试
+
+打印装订后，逐条计时，30 秒内找到即通过：
+
+1. 从东门到荷花池，Day 1 怎么走？
+2. Day 2 最近的洗手间在哪一页？
+3. 当前在 Day 1 的 B2，怎么翻到 C2？
+4. 怎么回到全局概览？
+5. 怎么从 Day 1 概览跳到 Day 2？
+6. B2 这个区域 Day 1 和 Day 2 有什么不同？
+7. 交叉索引表里，C2 对应哪些天？
+8. 手册里网格虚线框是什么意思？
+9. 找“游客中心”在第几页？
+10. 某一页的微缩图里，粗框和细框分别代表什么？
+
+使用说明章的任务索引表就是这 10 条的“答案页”，同时是手册的自检脚本。
+
+---
+
+给 DSH 的第一条指令建议：先做 M0 + M1，把 grid.py 和 A4 比例扩展的单测跑绿，再用一张紫竹院底图在 Typst 里排出“全局概览 + 一页详图 + 导航条”的最小三页，确认中文、双面外侧、缩略图位置都对了，再往下做 planner。版式先于自动化。

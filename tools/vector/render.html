@@ -1,0 +1,204 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body,#map{margin:0;padding:0;overflow:hidden;background:#F7F3EA}</style>
+</head><body>
+<div id="map"></div>
+<script type="module">
+import * as maplibregl from './node_modules/maplibre-gl/dist/maplibre-gl.mjs';
+
+const cfg = await (await fetch('/config.json')).json();
+const POI = cfg.poi_layers || {};
+const ICONS = Object.fromEntries(
+  Object.entries(POI).filter(([, o]) => o.icon).map(([cat]) => [cat, `/icons/${cat}.png`])
+);
+const C = Object.assign({
+  paper: '#F7F3EA', ink: '#1E2A22', green: '#3C6E52', accent: '#B65C3A',
+  muted: '#6E7A6B', water: '#CFE0DC', land: '#F2EFE8', forest: '#DCEBCB',
+  grass: '#E8F1DC', building: '#D9D4CA', road_major: '#BE917C',
+  road_minor: '#D0AE99', road_path: '#C9BAAB', halo: '#FBF9F4'
+}, cfg.colors || {});
+document.body.style.background = C.paper;
+document.getElementById('map').style.width = cfg.cssWidth + 'px';
+document.getElementById('map').style.height = cfg.cssHeight + 'px';
+
+const style = {
+  version: 8,
+  glyphs: '/fonts/{fontstack}/{range}.pbf',
+  sources: {
+    land: {type: 'geojson', data: '/data/landuse.geojson'},
+    water: {type: 'geojson', data: '/data/water.geojson'},
+    building: {type: 'geojson', data: '/data/building.geojson'},
+    road: {type: 'geojson', data: '/data/roads.geojson'},
+    poi: {type: 'geojson', data: '/data/pois.geojson'}
+  },
+  layers: [
+    {id: 'bg', type: 'background', paint: {'background-color': C.paper}},
+    {id: 'land', type: 'fill', source: 'land', paint: {
+      'fill-color': ['match', ['get', 'landuse'],
+        'park', C.grass, 'forest', C.forest, 'grass', C.grass,
+        'flowerbed', C.grass, 'residential', C.land,
+        'parking', C.building, 'college', C.land, 'library', C.land, C.land],
+      'fill-opacity': 0.95}},
+    {id: 'water', type: 'fill', source: 'water', paint: {'fill-color': C.water}},
+    {id: 'building', type: 'fill', source: 'building', paint: {'fill-color': C.building, 'fill-opacity': 0.62}},
+    {id: 'road-casing', type: 'line', source: 'road', paint: {
+      'line-color': C.halo,
+      'line-width': ['match', ['get', 'highway'], ['trunk','primary','motorway'], 7, ['tertiary','secondary'], 5, ['residential','unclassified','service'], 3.5, 2],
+      'line-opacity': 0.9}, layout: {'line-cap': 'round', 'line-join': 'round'}},
+    {id: 'road-fill', type: 'line', source: 'road', paint: {
+      'line-color': ['match', ['get', 'highway'], ['trunk','primary','motorway'], C.road_major, ['tertiary','secondary'], C.road_minor, ['residential','unclassified'], C.road_minor, ['footway','cycleway','path','steps'], C.road_path, C.road_minor],
+      'line-width': ['match', ['get', 'highway'], ['trunk','primary','motorway'], 4.4, ['tertiary','secondary'], 3, ['residential','unclassified','service'], 2, ['footway','cycleway','path'], 1.1, 1.4]},
+      layout: {'line-cap': 'round', 'line-join': 'round'}},
+    {id: 'road-label', type: 'symbol', source: 'road', filter: ['has', 'name'], layout: {
+      'text-field': ['get', 'name'], 'text-font': ['IBM Plex Sans'],
+      'text-size': ['match', ['get', 'highway'], ['trunk','primary'], 13, ['tertiary','secondary'], 12, 10],
+      'symbol-placement': 'line', 'text-padding': 2}, paint: {'text-color': C.muted, 'text-halo-color': C.halo, 'text-halo-width': 1.4}}
+  ]
+};
+if (cfg.transit_geojson) {
+  style.sources.transit = {type: 'geojson', data: cfg.transit_geojson};
+  style.layers.push(
+    {
+      id: 'transit-line', type: 'line', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line'],
+      layout: {'line-cap': 'round', 'line-join': 'round'},
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': 0.92
+      }
+    },
+    {
+      id: 'transit-station', type: 'circle', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'station'],
+      paint: {
+        'circle-color': C.paper,
+        'circle-radius': ['case', ['get', 'interchange'], 6.2, 4.8],
+        'circle-stroke-color': ['get', 'color'],
+        'circle-stroke-width': ['case', ['get', 'interchange'], 3.0, 2.4]
+      }
+    }
+  );
+  if (cfg.transit_stations !== false) {
+    style.layers.push({
+      id: 'transit-station-label', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'station'],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': 10,
+        'text-offset': [0, 1.35],
+        'text-anchor': 'top',
+        'text-padding': 3,
+        'text-allow-overlap': false
+      },
+      paint: {
+        'text-color': C.ink,
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.5
+      }
+    });
+  }
+}
+
+for (const [cat, opt] of Object.entries(POI)) {
+  const hasIcon = Boolean(ICONS[cat]);
+  style.layers.push({
+    id: `poi-${cat}-icon`, type: 'symbol', source: 'poi',
+    filter: ['==', ['get', 'category'], cat],
+    layout: {
+      'icon-image': hasIcon ? `poi-${cat}` : '',
+      'icon-size': opt.icon_size || 0.10,
+      'icon-allow-overlap': false,
+      'icon-padding': 2,
+      'symbol-sort-key': ['coalesce', ['get', 'level'], 1],
+      ...(opt.label ? {
+        'text-field': ['get', 'name'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': opt.label_size || 10,
+        'text-offset': [0, 1.15],
+        'text-anchor': 'top',
+        'text-padding': 3,
+        'text-allow-overlap': false,
+        'text-max-width': 8
+      } : {})
+    },
+    paint: opt.label ? {
+      'text-color': opt.color || C.ink,
+      'text-halo-color': C.paper,
+      'text-halo-width': 1.4
+    } : {}
+  });
+}
+
+const LABEL_STYLES = {
+  water: {color: '#2A7FAF', size: 11},
+  road: {color: '#5F5A50', size: 10},
+  building: {color: '#6E7A6B', size: 10},
+  area: {color: '#3C6E52', size: 10},
+  default: {color: C.muted, size: 10}
+};
+if (cfg.amap_labels !== false) {
+  for (const [kind, st] of Object.entries(LABEL_STYLES)) {
+    style.layers.push({
+      id: `amap-label-${kind}`, type: 'symbol', source: 'poi',
+      filter: ['all', ['==', ['get', 'feature_type'], 'label'], ['==', ['get', 'kind'], kind]],
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': ['coalesce', ['get', 'label_size'], st.size],
+        'text-rotate': ['coalesce', ['get', 'angle'], 0],
+        'text-allow-overlap': false,
+        'text-padding': 4,
+        'text-max-width': 10
+      },
+      paint: {
+        'text-color': st.color,
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.4
+      }
+    });
+  }
+}
+
+const map = new maplibregl.Map({
+  container: 'map', style,
+  bounds: [[cfg.bbox[0], cfg.bbox[1]], [cfg.bbox[2], cfg.bbox[3]]],
+  fitBoundsOptions: {padding: 0}, interactive: false, attributionControl: false,
+  preserveDrawingBuffer: true,
+  localIdeographFontFamily: "'LXGW WenKai', 'Noto Sans SC'"
+});
+let iconsReady = Object.keys(ICONS).length === 0;
+map.on('idle', () => { if (iconsReady) window.__ready = true; });
+map.on('error', e => console.error('MAPERROR', e && e.error && e.error.message));
+if (!iconsReady) {
+  const loadIcons = () => {
+    const loaders = Object.entries(ICONS).map(([cat, uri]) => new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          map.addImage(`poi-${cat}`, img);
+        } catch (e) { console.error('ADDIMAGE', e); }
+        resolve();
+      };
+      img.onerror = () => { console.error('ICONERR', cat, uri); resolve(); };
+      img.src = uri;
+    }));
+    Promise.all(loaders).then(() => {
+      iconsReady = true;
+      map.triggerRepaint();
+    });
+  };
+  let started = false;
+  const start = () => { if (started) return; started = true; loadIcons(); };
+  if (map.isStyleLoaded()) start();
+  else {
+    map.on('load', start);
+    setTimeout(start, 1200);
+  }
+  setTimeout(() => {
+    if (!iconsReady) { iconsReady = true; map.triggerRepaint(); }
+  }, 10000);
+}
+</script>
+</body></html>

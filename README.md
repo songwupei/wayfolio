@@ -1,0 +1,177 @@
+# 途册 Wayfolio
+
+把公园与行程**编译**成一本 A4 全彩双面册子，外加一张 A0 全局挂图。
+
+> Maps, compiled into a book.
+
+- **中文名**：途册　**英文/代号**：Wayfolio　**CLI / 包名**：`wayfolio`
+- 定位：不是地图平台，不是导航 App。纸质手册的优势是空间关系始终可见，所有设计围绕这一点。
+
+## 当前状态
+
+**M0–M4 已完成**（2026-11-22），其后补齐配置层、矢量底图与 300dpi；2026-11-23 加入中英双语（`--lang`）与高德英文瓦片（`amap-en`）。`wayfolio build` 出 20 页 A4 册子与 1 页 A0 挂图，自动写书签并跑 verify。
+
+- 文案全部随 IR 的 `meta.i18n` 快照走，Typst 只管版式，换语言不改模板；
+- 中文底图三种都不再有方块：高德中文瓦片、OSM `tile.openstreetmap.de`（内嵌 CJK）、自绘矢量；
+- 英文版：`--lang en` 配 `amap-en`（真正英文注记）或 OSM（地名随 OSM 样式）；
+- OSM 另有 `osm-hot` 纯中文样式（无拼音，但标签更稀）；
+- 新增 `osm-full` 全细节矢量中文底图：OpenFreeMap 底图 + Protomaps z15 标注，无拼音，已出 A4/A0；`--labels all` 可把 1–3 级 POI 全上图（测试版）；
+- `--basemap-only` 出满版干净底图：无网格 / POI / 路线 / 图例，文件名加 `_basemap`；
+- POI 叠加改为“圆点 + 编号”，无纸色标签框；名字查交叉索引（A0 暂未放索引）；
+- A0 挂图加入 Day 1 / Day 2 园路（实线 / 虚线），`--labels all` 时 12 个 POI 全上；
+- 单测 **76 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
+
+依赖目录（`.venv` 约 500MB）不进仓库也不建议同步，首次用 `bash scripts/bootstrap.sh` 重建。
+
+下一步：打印与 30 秒测试（M5）、公交站图层、英文矢量底图。
+
+## 产物
+
+| 文件 | 内容 | 用途 |
+| --- | --- | --- |
+| `out/Beijing/Haidian/Zizhuyuan/a4/amap.pdf` | A4 册子，高德中文瓦片 | 中文地名打印版 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/amap-en.pdf` | A4 册子，高德英文瓦片 + 英文文案 | 英文版 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/osm.pdf` | A4 册子，OSM `.de` 底图 | 中文文案，OSM 底图 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/vector.pdf` | A4 册子，自绘矢量 | 中文版，不依赖第三方瓦片 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/vector_mediterranean_summer_plus.pdf` | A4 册子，vector + Mediterranean 主题 | 主题样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/vector_midnight_blue.pdf` | A4 册子，vector + Midnight 主题 | 深色样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/vector_mediterranean_summer_plus_300dpi.pdf` | A4 vector，300dpi | 印刷清晰度样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/amap.pdf` | A0 挂图，高德中文 | 中文挂图 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/amap-en.pdf` | A0 挂图，高德英文 + 英文文案 | 英文挂图 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/osm.pdf` | A0 挂图，OSM `.de` | 中文挂图 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/osm_en.pdf` | A0 挂图，OSM `.de` + 英文文案 | 英文文案挂图（地名随 OSM） |
+| `out/Beijing/Haidian/Zizhuyuan/a4/osm-full.pdf` | A4 册子，全细节矢量中文底图 | 中文无拼音，z15 标注 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/osm-full.pdf` | A0 挂图，全细节矢量中文底图 | 中文无拼音，z15 标注 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/osm-full-all.pdf` | A0 全标签测试版 | `--labels all`，12 个 POI 全上 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/vector.pdf` | A0 挂图，vector + 白圆底 POI 徽章 | 全部 POI + 两日路线 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/vector_paper_ink.pdf` | A0 vector，纸墨主题 | 主题样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/vector_mediterranean_summer_plus.pdf` | A0 vector，Mediterranean 主题 | 主题样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/vector_midnight_blue.pdf` | A0 vector，Midnight 主题 | 深色样张 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/vector_300dpi.pdf` | A0 vector，分块 300dpi | 印刷清晰度样张 |
+
+### 满版底图 / 数据底图
+
+| 文件 | 底图 |
+| --- | --- |
+| `out/Beijing/Haidian/Zizhuyuan/a0/basemap/osm_basemap.pdf` | OSM `.de`，中文 + 拼音 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/basemap/osm-full_basemap.pdf` | 全细节矢量中文 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/basemap/amap_basemap.pdf` | 高德中文 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/basemap/amap-en_basemap.pdf` | 高德英文 |
+| `out/Beijing/Haidian/Zizhuyuan/a0/basemap/vector_basemap.pdf` | 数据版：SinoGDB 自绘 + 全部 POI + 两日路线（无标题/网格/图例） |
+
+> 完整索引见 `out/README.md` 与 `out/manifest.yaml`；产物矩阵的源头是 `config/outputs.yaml`。
+
+## 流程
+
+```
+park.yaml + trip.yaml
+  → 按底图坐标系转换几何（WGS84 / GCJ-02）
+  → 网格归属、页序与园路路线（Python）
+  → 文案与语言（zh / en，随 IR 落成 i18n 快照）
+  → 底图获取与缓存（OSM `.de` 瓦片 / 高德瓦片 / 自绘矢量）
+  → IR (JSON)
+  → Typst 编译（A4 册子 / A0 挂图）
+  → PyMuPDF 注入书签
+  → 打印 → 30 秒任务测试
+```
+
+- 场景：紫竹院公园 · 两天 · 3×3 网格 · 手写 YAML
+- 页面：封面 / 全局概览 / 日概览 / 分页详图 / 交叉索引表 / 使用说明章
+- 验收：`wayfolio verify` 全绿；A4 打印装订后 30 秒任务测试 ≥ 8/10；A0 一米外读清网格号
+
+## 打印规格
+
+| 输出 | 纸 | 打印 | 装订 / 后处理 |
+| --- | --- | --- | --- |
+| A4 册子 | 普通 A4 | 双面、长边翻转、实际大小（100%） | 左侧平订（订书/打孔），内侧 22mm |
+| A0 挂图 | 普通打印纸，外印 | 单面、实际大小 | 四边留 25mm，贴透明胶带防水；高德参考版只屏幕看 |
+
+## 快速开始
+
+```bash
+bash scripts/bootstrap.sh          # 建 .venv、装依赖、跑 doctor
+source .venv/bin/activate
+wayfolio --help
+
+# 生成一版（默认 A0 + Mediterranean + 150dpi）
+bash scripts/build_one.sh
+bash scripts/build_one.sh a4 mediterranean_summer_plus 300
+bash scripts/build_one.sh a0 midnight_blue 150
+wayfolio doctor --network          # 需要先 source 高德 key
+python -m unittest discover -s tests -t .   # 76 条单测
+PLACE=beijing/haidian/zizhuyuan
+wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
+wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
+wayfolio build --paper a4 --basemap osm --lang en --route amap --place $PLACE  # OSM 底图 + 英文文案
+wayfolio build --paper a0 --basemap osm --lang en --route amap --place $PLACE  # 英文文案挂图
+wayfolio build --paper a0 --basemap osm-hot --route amap --place $PLACE        # 纯中文 OSM（无拼音）
+wayfolio build --paper a0 --basemap osm-full --route amap --place $PLACE       # 全细节矢量中文
+wayfolio build --paper a0 --basemap osm-full --labels all --place $PLACE        # 全部 POI 标签
+wayfolio build --paper a0 --basemap osm --route amap --basemap-only --place $PLACE  # 满版干净底图
+wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --theme midnight_blue  # vector 主题
+wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # A0 紧凑标题卡（默认）
+wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
+python tools/build_basemap_book.py                                  # A4 地图册（去图例）+ 详解图例
+python tools/split_a0_basemap.py                                    # A0 底图 1:1 切成 A4 分幅
+typst compile typst/sample.typ out/sample.pdf
+```
+
+更多命令：
+
+```bash
+wayfolio plan --paper a4 --basemap osm --place beijing/haidian/zizhuyuan \
+  --out cache/ir_a4_osm.json
+wayfolio verify out/Beijing/Haidian/Zizhuyuan/a4/osm.pdf --ir cache/ir_a4_osm.json
+wayfolio build --paper a0 --basemap amap --route straight   # 没有高德 key 时直线兜底
+```
+
+## 环境
+
+| 依赖 | 版本 | 说明 |
+| --- | --- | --- |
+| Python | 3.12.15（bootstrap 默认） | 3.14 也可用；3.15 偏新，未测 |
+| Typst | 0.15.1 | 排版后端，要求 ≥ 0.13 |
+| 字体 | Noto Serif / Sans CJK SC | OFL；`doctor` 会检查 |
+| 高德 key | `AMAP_API_KEY_S` | 本机在 `~/.config/bashrc/custom/.secrets.env`，不入库 |
+| OSM 瓦片 | `tile.openstreetmap.de` / HOT | `.de` 带拼音与英文（osml10n 转写）；`osm-hot` 纯中文、标签较稀；两者都内嵌 CJK |
+| 全细节矢量 | Protomaps z15 + OpenFreeMap | 中文 `name` 标注、无拼音；瓦片需先抽到 `cache/osm_full/tiles` |
+| 高德瓦片 | `webrd0x.is.autonavi.com` | `lang=zh_cn` / `lang=en` 两套注记；缓存按语言分目录 |
+| 视觉风格 | `config/style_default.yaml` | 纸墨配色、LXGW Neo ZhiSong 标题、底图降饱和 |
+
+> 本机 PyPI 直连超时，装依赖走清华镜像；`uv` 用 `UV_CACHE_DIR` 指到仓库内，避免只读缓存目录。
+
+## 目录
+
+```
+docs/plan.md        主方案（决策、架构、里程碑、风险）
+docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
+docs/archive/       立项前的两份原始输入（原样归档）
+scripts/bootstrap.sh 重建本地环境
+data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）
+data/Beijing/Haidian/Zizhuyuan/
+                    place.yaml / trip.yaml / boundary.geojson
+                    pois_amap.yaml / display.yaml / poster.yaml
+config/             样式 / 纸张 / 图层 / 主题等全局配置
+themes/vector/      vector 主题 JSON
+assets/amap-icons/  AMap 风白圆底徽章 + manifest + README
+src/wayfolio/       cli.py doctor.py grid.py crs.py models.py planner.py i18n.py ir.py style.py + basemap/
+typst/              main.typ + lib.typ（A4 册子）；poster.typ 待建
+tests/              单测（M1 起）
+```
+
+## 文档
+
+- [项目方案 v0.3](docs/plan.md) —— 先看这个
+- [原始需求：MVP / TODO / 大方案](docs/archive/2026-11-22-mvp-spec.txt)
+- [原始命名评估](docs/archive/2026-11-22-naming.txt)
+- [配置规范（图层/纸张/字体/矢量底图）](docs/config-spec.md)
+- [交接与补写（未完成项、已知坑、复现命令）](docs/handover.md)
+- [OSM 底图样式图例](out/style_sheet.pdf) —— 三种 OSM 样式的注记、配色与开关边界（A3）
+
+## 命名
+
+「途册」= 途（行程、路线）+ 册（册页、索引）。上线前仍需查重：PyPI 包名、GitHub 组织名、`wayfolio.*` 域名、商标。
+
+## 许可证
+
+代码 MIT，文档 CC BY 4.0。底图数据版权归各 provider（OpenStreetMap contributors / 高德），打印件须保留 attribution。

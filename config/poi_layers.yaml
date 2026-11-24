@@ -1,0 +1,61 @@
+version: 1
+polygon: [116.3076, 39.9376, 116.3199, 39.9451]
+source: amap
+layers:
+  sight:
+    enabled: true
+    icon: badges/sight.png
+    icon_size: 0.14
+    name: 景点
+    amap_types: ["110000"]
+    color: "#2E7D5B"
+    label: true
+    size: 6
+    label_size: 10
+  food:
+    enabled: true
+    icon: badges/food.png
+    icon_size: 0.14
+    name: 餐饮
+    amap_types: ["050000"]
+    color: "#B65C3A"
+    label: true
+    size: 5
+    label_size: 9
+  parking:
+    enabled: true
+    icon: badges/parking.png
+    icon_size: 0.14
+    name: 停车场
+    amap_types: ["150900"]
+    color: "#4F6D8C"
+    label: false
+    size: 4.5
+  bus:
+    enabled: true
+    icon: badges/bus.png
+    icon_size: 0.14
+    name: 公交站
+    amap_types: ["150700"]
+    color: "#6B5B95"
+    label: true
+    size: 4.5
+    label_size: 9
+  toilet:
+    enabled: true
+    icon: badges/toilet.png
+    icon_size: 0.14
+    name: 公共厕所
+    amap_types: ["200300"]
+    color: "#6E7A6B"
+    label: false
+    size: 4
+  shop:
+    enabled: true
+    icon: badges/shop.png
+    icon_size: 0.14
+    name: 商店
+    amap_types: ["060000"]
+    color: "#C08A2E"
+    label: false
+    size: 4

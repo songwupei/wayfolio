@@ -1,0 +1,94 @@
+下面按“产品名 / 英文代号 / CLI / Python 包 / PDF 页脚品牌”一体化来想，最后给一个主推。
+
+---
+
+一、命名方向
+
+这个项目的本质不是“地图”，而是把空间信息编译成一本可翻阅、可定位的册子。名字最好同时传达三件事：纸、图、册/索引。不要太 GIS，也不要太文艺到搜不到。
+
+方向 A：册 / 页 / 索引
+
+· 途册 / Wayfolio（way + folio，册页）
+· 行图册 / TripFolio
+· 格图册 / GridFolio（强调网格分页）
+· 纸图册 / PaperAtlas
+· 地图册编译器 / MapPress
+
+方向 B：纸 + 路
+
+· 纸途 / PaperWay
+· 纸上行 / PaperTrail（偏常见）
+· 行迹册 / TrailFolio
+· 路页 / WayPage
+
+方向 C：格 / 经纬 / 定位
+
+· 格致图 / GridAtlas
+· 经纬册 / LatLonBook
+· 方格游记 / GridTrip
+· 定位册 / LocFolio
+
+方向 D：工具感 / 编译器感
+
+· 图压 / MapPress（压成册）
+· 图编 / MapForge
+· 册匠 / AtlasKit
+· 地图编译局 / CartoCompile
+
+---
+
+二、候选对比
+
+中文名 英文代号 CLI Python 包 感觉 风险
+途册 Wayfolio wayfolio wayfolio 纸感 + 行程 + 册页，独特 需查重
+格图册 GridFolio gridfolio gridfolio 技术向，强调网格 中文略拗口
+纸途 PaperWay paperway paperway 亲切，适合亲子 PaperWay 可能被占
+行图册 TripFolio tripfolio tripfolio 旅行手账感 偏旅行，弱化地图编译
+经纬册 LatLonBook llbook latlonbook 地理感强 太长，不够产品化
+地图编译局 MapPress mappress mappress 工具感、开发者友好 MapPress 较常见
+
+---
+
+三、主推
+
+中文名：途册
+英文代号：Wayfolio
+CLI：wayfolio
+Python 包：wayfolio
+PDF 页脚品牌：途册 Wayfolio · 紫竹院公园两日手册
+GitHub repo：wayfolio
+
+理由：
+
+· Way 对应行程、路线、空间导航；Folio 对应册页、分页、索引。两个词合起来正好是“带路线的册子”。
+· 中文“途册”两个字，干净、可读、适合印在封面，也适合对孩子说“把途册拿出来”。
+· CLI 命令自然：wayfolio build、wayfolio plan、wayfolio verify。
+· 不绑定“公园”或“5 日”，未来扩展到多公园、城市漫步、研学手册都不违和。
+· 比 MapBook / PaperAtlas 更独特，查重通过的概率更高。
+
+Slogan 备选：
+
+· 途册：把地图编译成一本带路的册子。
+· Wayfolio：Maps, compiled into a book.
+· 途册：纸上也有空间索引。
+
+---
+
+四、备选主推
+
+如果查重发现 wayfolio 被占，按顺序退：
+
+1. 格图册 / GridFolio —— 技术品牌最强，适合开源项目。
+2. 纸途 / PaperWay —— 亲子场景最亲切。
+3. 行图册 / TripFolio —— 旅行产品感最强。
+4. 地图编译局 / MapPress —— 开发者工具感最强。
+
+---
+
+五、命名后要做的三件事
+
+1. 查 PyPI、GitHub、npm、域名 wayfolio.*、商标。
+2. 把 CLI 和包名先占住，哪怕项目还没公开。
+3. PDF 页脚、封面、使用说明章统一用“途册 Wayfolio”，不要在文档里混用多个名字。
+
+一句话：主推 途册 / Wayfolio，CLI 用 wayfolio，定位是“把地图编译成一本带路的册子”。

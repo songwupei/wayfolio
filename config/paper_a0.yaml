@@ -1,0 +1,12 @@
+version: 1
+id: a0-poster
+mode: poster
+width: 1189mm
+height: 841mm
+margins: 25mm
+content: auto
+duplex: false
+binding: none
+type_scale: 2.2
+bleed: 0mm
+crop_marks: false

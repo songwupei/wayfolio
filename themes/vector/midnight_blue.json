@@ -1,0 +1,22 @@
+{
+  "id": "midnight_blue",
+  "name": "Midnight Blue",
+  "description": "深海军蓝底、金色道路；参考 cityposter midnight_blue。",
+  "print_safe": true,
+  "palette": {
+    "paper": "#0A1628",
+    "ink": "#D4AF37",
+    "green": "#C9A227",
+    "accent": "#EE9B00",
+    "muted": "#8B7355",
+    "water": "#061020",
+    "land": "#0A1628",
+    "forest": "#0F2235",
+    "grass": "#122A3D",
+    "building": "#16283D",
+    "road_major": "#D4AF37",
+    "road_minor": "#8B7355",
+    "road_path": "#6B5B4F",
+    "halo": "#0A1628"
+  }
+}

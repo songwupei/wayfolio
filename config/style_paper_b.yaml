@@ -1,0 +1,13 @@
+version: 1
+id: paper-ink-b
+palette: {paper: "#F7F3EA", ink: "#1E2A22", green: "#3C6E52", accent: "#B65C3A", muted: "#6E7A6B", water: "#CFE0DC", land: "#E2EFD6", forest: "#DCEBCB", grass: "#E8F1DC", flower: "#F1E4C9", building: "#D9D4CA", road_trunk: "#BE917C", road_tertiary: "#D0AE99", road_residential: "#DED0C2", road_path: "#C9BAAB", halo: "#FBF9F4"}
+fonts:
+  latin_sans: {family: [IBM Plex Sans], weight: 500}
+  cjk_kai: {family: [CangEr JinKai, LXGW WenKai, Noto Serif CJK SC], weight: 500}
+  text: {family: [IBM Plex Sans, CangEr JinKai, LXGW WenKai], size: 9pt, leading: 1.7}
+  label: {family: [IBM Plex Sans, CangEr JinKai, LXGW WenKai], size: 6.8pt, weight: 500}
+  label_tiny: {family: [IBM Plex Sans, Noto Sans SC], size: 6pt}
+  display: {family: [IBM Plex Sans, JingHwa OldSong, Noto Serif CJK SC], size: 38pt, weight: 600}
+strokes: {hairline: 0.35pt, grid: 0.75pt, route: 1.5pt}
+opacity: {building: 0.62}
+spacing: {label_padding: 1.5pt}

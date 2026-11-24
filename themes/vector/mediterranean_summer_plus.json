@@ -1,0 +1,22 @@
+{
+  "id": "mediterranean_summer_plus",
+  "name": "Mediterranean Summer +",
+  "description": "白纸、海蓝水、橙红道路；参考 cityposter mediterranean_summer_plus。",
+  "print_safe": true,
+  "palette": {
+    "paper": "#FFFFFF",
+    "ink": "#005F73",
+    "green": "#008BB9",
+    "accent": "#EE9B00",
+    "muted": "#4F7C86",
+    "water": "#008BB9",
+    "land": "#FFFFFF",
+    "forest": "#94D2BD",
+    "grass": "#B8E0D2",
+    "building": "#E6E1D6",
+    "road_major": "#EE9B00",
+    "road_minor": "#CA6702",
+    "road_path": "#BB3E03",
+    "halo": "#FFFFFF"
+  }
+}

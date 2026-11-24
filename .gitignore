@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.uvcache/
+dist/
+build/
+*.egg-info/
+
+# 环境与密钥
+.env
+!.env.example
+
+# 生成物
+cache/*
+!cache/.gitkeep
+out/*
+!out/.gitkeep
+
+# 字体体积大，按需下载
+assets/fonts/
+
+# 编辑器
+.idea/
+.vscode/
+.DS_Store
+
+# 矢量渲染临时依赖
+tools/vector/node_modules/
+tools/vector/.npmcache/
+
+# 调试/临时文件
+.probe/

@@ -1,0 +1,8 @@
+version: 1
+datasets:
+  roads: {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-Roads-latest_2026.2.8/SinoGDB-Roads-latest.gpkg", layer: "SinoGDB-Roads-latest-260118"}
+  landuse: {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-LandSeries-latest_2026.2.8/SinoGDB-LandSeries-latest.gpkg", layer: "landuse_polygon"}
+  water: {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-WaterDam-latest_2026.2.8/SinoGDB-WaterDam-latest.gpkg", layer: "water_polygon"}
+  building: {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-Building-latest_2026.2.8/SinoGDB-Building-latest.gpkg", layer: "SinoGDB-Building-latest"}
+renderer: {engine: maplibre, mode: geojson, dpi: 300, simplify_m: 0, chromium: /usr/bin/chromium, glyphs: local, local_ideograph_font: "LXGW WenKai"}
+cache: {dir: cache/vector}

@@ -1,0 +1,40 @@
+version: 1
+name: AMap-style white badge icons
+description: 白圆底 + Font Awesome 6 Free glyph，供 vector POI 图层与 A0 图例共用。
+license:
+  icons: CC BY 4.0
+  fonts: SIL OFL 1.1
+  code: MIT
+  source: https://fontawesome.com/license/free
+  copyright: Fonticons, Inc.
+badges:
+  sight:
+    file: badges/sight.png
+    source: source/fa6-sight.svg
+    glyph: landmark
+    color: "#7A4A2A"
+  food:
+    file: badges/food.png
+    source: source/fa6-food.svg
+    glyph: utensils
+    color: "#C46A2A"
+  parking:
+    file: badges/parking.png
+    source: source/fa6-parking.svg
+    glyph: square-parking
+    color: "#3A6EA5"
+  bus:
+    file: badges/bus.png
+    source: source/fa6-bus.svg
+    glyph: bus-simple
+    color: "#3A6EA5"
+  toilet:
+    file: badges/toilet.png
+    source: source/fa6-toilet.svg
+    glyph: restroom
+    color: "#555555"
+  shop:
+    file: badges/shop.png
+    source: source/fa6-shop.svg
+    glyph: bag-shopping
+    color: "#A06A2A"

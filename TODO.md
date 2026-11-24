@@ -1,0 +1,149 @@
+# TODO
+
+紫竹院公园 A0/A4 出图待办。更新：2026-11-24。
+
+## P0：出最终版前必须处理
+
+- [ ] **确认最终显示开关**
+  - 当前 `data/Beijing/Haidian/Zizhuyuan/display.yaml` 大部分是 `false`：
+    ```yaml
+    a0:
+      poster: false
+      pois: false
+      amap_pois: true
+      amap_labels: true
+      trip: false
+      boundary: false
+    ```
+  - 最终版通常需要：
+    ```yaml
+    a0:
+      poster: true
+      pois: true
+      amap_pois: true
+      amap_labels: true
+      trip: true
+      boundary: true
+    ```
+  - A4 同理，`a4.poster` 对 A4 模板无效。
+
+- [ ] **最终确认公园边界**
+  - 当前使用：`data/.../boundary_park.geojson`
+  - 状态：手描近似边界，不是测绘边界。
+  - 已知问题：东侧可能压到国家图书馆/国图影院，南侧可能压到紫竹院路。
+  - 调参：
+    ```bash
+    python tools/boundary_overlay.py
+    # 改 boundary_park.geojson
+    python tools/amap_labels.py inventory \
+      --place beijing/haidian/zizhuyuan --zoom 18
+    ```
+  - 旧文件 `boundary.geojson` 是 SinoGDB `landuse=park` 面，**不要再用**。
+
+- [ ] **复核水系 label 落点**
+  - [x] 南小湖 → tile `215774/99298`，px `100`，py `150`，已在水面。
+  - [ ] 北小湖 → 复核是否在湖面。
+  - [ ] 南长河 → 当前按 tile `215772/99295`，px `230`，py `195`；确认是否在河道正中。
+  - 文件：
+    - 数据：`data/.../pois_amap.yaml` 的 `L-WATER-*`
+    - 盘点：`cache/amap_labels/inventory_z18.csv`
+    - 状态表：`data/.../labels_water_review.csv`
+
+- [ ] **重出正式 PDF**
+  ```bash
+  ./run.sh
+  # 等价于：
+  bash scripts/build_one.sh a0 mediterranean_summer_plus 150
+  ```
+  产物：
+  ```text
+  out/Beijing/Haidian/Zizhuyuan/a0/vector_mediterranean_summer_plus.pdf
+  ```
+  每次出图后确认：
+  - `verify：全部通过`
+  - `out/manifest.yaml` 已更新
+
+## P1：内容补全
+
+- [ ] **第二轮注记：道路名**
+  - 候选：紫竹院路、中关村南大街、西三环北路、万寿寺路、长河路…
+  - 仍用 `pois_amap.yaml` + `feature_type: label`：
+    ```yaml
+    - id: L-ROAD-001
+      feature_type: label
+      name: 紫竹院路
+      kind: road
+      lonlat: [...]
+      angle: 0
+      label_size: 10
+    ```
+  - `kind: road` 已在 `tools/vector/render.html` 有样式。
+
+- [ ] **第三轮：建筑/区域名**
+  - 国家图书馆、国图影院、万寿寺、紫竹院行宫等。
+  - 注意不要和已有 POI 重复；`merge` 会跳过 `current_id` 非空的行。
+
+- [ ] **人工/视觉盘点剩余 tile**
+  - 当前 `cache/amap_labels/inventory_z18.csv` 有 54 个 tile、末尾 8 行中文。
+  - 剩余空白 tile 仍需按 `contact_01…06.png` 人工确认。
+  - 联系方式表：
+    ```text
+    cache/amap_labels/contacts/contact_01.png … contact_06.png
+    ```
+
+- [ ] **清理过期文件**
+  - 已删：`sheet_z17.png`、`inventory_z17.csv`、`sheet_z19.png`、`inventory_z19.csv`。
+  - 待定：`boundary.geojson` 是否移到 `archive/`，避免误用。
+
+## P2：工程与文档
+
+- [ ] **补测试**
+  - `feature_type: label` 的 schema/merge；
+  - `display.amap_labels` 开关；
+  - `boundary_park.geojson` 是否有效/闭合；
+  - `merge` 跳过 `current_id` 的行为。
+
+- [ ] **更新文档**
+  - `data/.../README.md` 已写文件说明、边界微调、inventory 流程。
+  - 需要补：
+    - `run.sh` 用法；
+    - `labels_water_review.csv` 的字段说明；
+    - `boundary.geojson` 已废弃的说明。
+
+- [ ] **修正 `place.yaml` 顶部注释**
+  - 现在写着 `show_icon/show_label 都为 false`，但实际 44 个 POI 都是 `true`，注释已过期。
+
+- [ ] **可选：OCR/视觉预填**
+  - 目前 `inventory` 不做 OCR；`text` 靠人工或会话视觉识别。
+  - 若要全量道路/建筑：
+    - 中文 OCR（chi_sim/PaddleOCR）预填；
+    - 或继续按 contact sheet 人工盘。
+
+## 已知限制
+
+- 高德公开 Place API 不返回“北小湖/南小湖/南长河”这类地图注记；`keywords=北小湖` count 0。
+- `amap_pois: false` 只对 `--basemap vector` 生效；`amap`/`osm` 瓦片上的字是烘死的。
+- `boundary_park.geojson` 是近似边界，印刷前需在 A0 上目视确认。
+- `out/` 目录目前产物较少（之前被清理过）；需要时用 `./run.sh` 或 `build_one.sh` 重出。
+
+## 快速命令
+
+```bash
+# 默认 A0
+./run.sh
+
+# A4
+./run.sh a4 mediterranean_summer_plus 150
+
+# 调边界
+python tools/boundary_overlay.py
+
+# 盘点注记
+python tools/amap_labels.py inventory \
+  --place beijing/haidian/zizhuyuan --zoom 18
+
+# 合并新 label
+python tools/amap_labels.py merge \
+  --csv cache/amap_labels/inventory_z18.csv \
+  --place beijing/haidian/zizhuyuan
+```

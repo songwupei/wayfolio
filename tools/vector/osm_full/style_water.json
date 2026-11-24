@@ -1,0 +1,4 @@
+{"version":8,"glyphs":"/glyphs/{fontstack}/{range}.pbf",
+ "sources":{"osm":{"type":"vector","tiles":["/tiles/{z}/{x}/{y}.mvt"],"minzoom":11,"maxzoom":15}},
+ "layers":[{"id":"bg","type":"background","paint":{"background-color":"#F7F3EA"}},
+ {"id":"water","type":"fill","source":"osm","source-layer":"water","paint":{"fill-color":"#CC3333"}}]}

@@ -1,0 +1,262 @@
+"""矢量底图 provider：SinoGDB GPKG → GeoJSON → MapLibre → PNG。"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import subprocess
+from pathlib import Path
+
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+
+import geopandas as gpd
+import yaml
+from shapely.geometry import box
+
+from ..crs import BBox
+from ..style import Style
+from .provider import Basemap
+
+ROOT = Path(__file__).resolve().parents[3]
+CACHE = ROOT / "cache" / "vector"
+TOOL = ROOT / "tools" / "vector" / "render-one.cjs"
+POI_DATA = ROOT / "data" / "pois_amap.yaml"
+POI_CONFIG = ROOT / "config" / "poi_layers.yaml"
+MAX_TILE_PX = 3500
+TILE_OVERLAP = 128
+
+
+def _mercator_y(lat: float) -> float:
+    lat = max(-85.0, min(85.0, lat))
+    return math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+
+
+def _inv_mercator_y(y: float) -> float:
+    return math.degrees(2 * math.atan(math.exp(y)) - math.pi / 2)
+
+
+def _sub_bbox(bbox: BBox, full_w: int, full_h: int, left: int, top: int, width: int, height: int) -> BBox:
+    """按 WebMercator 像素窗口切子 bbox（允许越界，tile 外扩用）。"""
+    x0, x1 = bbox.west, bbox.east
+    y_top, y_bottom = _mercator_y(bbox.north), _mercator_y(bbox.south)
+    west = x0 + (x1 - x0) * left / full_w
+    east = x0 + (x1 - x0) * (left + width) / full_w
+    north = _inv_mercator_y(y_top + (y_bottom - y_top) * top / full_h)
+    south = _inv_mercator_y(y_top + (y_bottom - y_top) * (top + height) / full_h)
+    return BBox(west, south, east, north)
+
+
+class VectorProvider:
+    name = "vector"
+
+    def __init__(
+        self,
+        config_path: Path | str = ROOT / "config" / "vector.yaml",
+        theme=None,
+        poi_data: Path | str | None = None,
+        amap_pois: bool = True,
+        amap_labels: bool = True,
+        transit_path: Path | str | None = None,
+        transit: bool = True,
+        transit_stations: bool = True,
+    ) -> None:
+        self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+        self.theme = theme
+        self.poi_data = Path(poi_data) if poi_data else POI_DATA
+        self.amap_pois = amap_pois
+        self.amap_labels = amap_labels
+        self.transit_path = Path(transit_path) if transit_path else None
+        self.transit = transit
+        self.transit_stations = transit_stations
+
+    def fetch(
+        self,
+        bbox: BBox,
+        px: tuple[int, int],
+        dpi: float,
+        style: Style | None = None,
+    ) -> Basemap:
+        poi_tag = ""
+        if self.poi_data.exists() and POI_CONFIG.exists():
+            poi_tag = hashlib.sha1(
+                (self.poi_data.read_bytes() + POI_CONFIG.read_bytes())
+            ).hexdigest()[:10]
+        icon_tag = ""
+        icon_files = sorted((ROOT / "assets" / "amap-icons" / "badges").glob("*.png"))
+        if icon_files:
+            icon_tag = hashlib.sha1(b"".join(f.read_bytes() for f in icon_files)).hexdigest()[:10]
+        poi_tag = poi_tag + ("1" if self.amap_pois else "0") + ("1" if self.amap_labels else "0")
+        transit_tag = "0"
+        if self.transit and self.transit_path and self.transit_path.exists():
+            transit_tag = hashlib.sha1(self.transit_path.read_bytes()).hexdigest()[:10]
+            transit_tag += "1" if self.transit_stations else "0"
+        base = 1028.0 if px[0] <= 2400 else 2000.0
+        theme_tag = "default"
+        if self.theme is not None:
+            theme_tag = hashlib.sha1(
+                json.dumps(self.theme.colors, sort_keys=True).encode()
+            ).hexdigest()[:10]
+        key = hashlib.sha1(
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|base{base:.0f}|v12".encode()
+        ).hexdigest()[:16]
+        work = CACHE / key
+        work.mkdir(parents=True, exist_ok=True)
+        out = work / "basemap.png"
+
+        if not out.exists():
+            clip = box(bbox.west, bbox.south, bbox.east, bbox.north)
+            for name, ds in self.cfg["datasets"].items():
+                gdf = gpd.read_file(ds["path"], layer=ds["layer"], bbox=tuple(bbox.as_list()))
+                gdf = gdf[gdf.geometry.notna()].copy()
+                gdf["geometry"] = gdf.geometry.intersection(clip)
+                gdf = gdf[~gdf.geometry.is_empty]
+                keep = [c for c in ("name", "highway", "landuse", "LandClass", "BldgClass") if c in gdf.columns]
+                feats = [
+                    {
+                        "type": "Feature",
+                        "properties": {k: (None if row[k] is None or str(row[k]) == "nan" else str(row[k])) for k in keep},
+                        "geometry": row.geometry.__geo_interface__,
+                    }
+                    for _, row in gdf.iterrows()
+                ]
+                (work / f"{name}.geojson").write_text(
+                    json.dumps({"type": "FeatureCollection", "features": feats}, ensure_ascii=False)
+                )
+            poi_layers = {}
+            if self.amap_pois and POI_CONFIG.exists():
+                poi_layers = {
+                    k: v for k, v in yaml.safe_load(
+                        POI_CONFIG.read_text(encoding="utf-8")
+                    ).get("layers", {}).items()
+                    if v.get("enabled", True)
+                }
+            features = []
+            if (self.amap_pois or self.amap_labels) and self.poi_data.exists():
+                for item in yaml.safe_load(self.poi_data.read_text(encoding="utf-8")).get("pois", []):
+                    if item.get("hidden"):
+                        continue
+                    ft = item.get("feature_type", "poi")
+                    if ft == "label" and not self.amap_labels:
+                        continue
+                    if ft != "label" and not self.amap_pois:
+                        continue
+                    features.append({
+                        "type": "Feature",
+                        "properties": {
+                            "id": item.get("id", ""),
+                            "name": str(item.get("name", "")).removeprefix("紫竹院公园-"),
+                            "category": item.get("category", ""),
+                            "level": item.get("level", 1),
+                            "feature_type": item.get("feature_type", "poi"),
+                            "kind": item.get("kind", item.get("category", "")),
+                            "angle": item.get("angle", 0),
+                            "label_size": item.get("label_size", 11),
+                        },
+                        "geometry": {"type": "Point", "coordinates": item.get("lonlat", [])},
+                    })
+            (work / "pois.geojson").write_text(
+                json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False)
+            )
+            transit_geojson = None
+            if self.transit and self.transit_path and self.transit_path.exists():
+                tdata = yaml.safe_load(self.transit_path.read_text(encoding="utf-8")) or {}
+                tfeatures = []
+                colors = {m.get("id"): m.get("color", "#666666") for m in tdata.get("metro", [])}
+                for m in tdata.get("metro", []):
+                    if not m.get("show", True):
+                        continue
+                    for coords in m.get("lines", []):
+                        if len(coords) >= 2:
+                            tfeatures.append({
+                                "type": "Feature",
+                                "properties": {
+                                    "kind": "line", "id": m.get("id", ""),
+                                    "name": m.get("name", ""), "color": m.get("color", "#666666"),
+                                    "width": m.get("width", 3.2),
+                                },
+                                "geometry": {"type": "LineString", "coordinates": coords},
+                            })
+                if self.transit_stations:
+                    for st in tdata.get("stations", []):
+                        if not st.get("show", True):
+                            continue
+                        tfeatures.append({
+                            "type": "Feature",
+                            "properties": {
+                                "kind": "station", "name": st.get("name", ""),
+                                "lines": ",".join(st.get("lines", [])),
+                                "color": colors.get((st.get("lines") or [""])[0], "#666666"),
+                                "interchange": bool(st.get("interchange", False)),
+                            },
+                            "geometry": {"type": "Point", "coordinates": st.get("lonlat", [])},
+                        })
+                (work / "transit.geojson").write_text(
+                    json.dumps({"type": "FeatureCollection", "features": tfeatures}, ensure_ascii=False)
+                )
+                transit_geojson = "/data/transit.geojson"
+            scale = px[0] / base
+            colors = self.theme.colors if self.theme is not None else None
+
+            def render_tile(tile_bbox: BBox, tw: int, th: int, path: Path) -> None:
+                args = {
+                    "bbox": tile_bbox.as_list(),
+                    "width": tw,
+                    "height": th,
+                    "cssWidth": round(tw / scale),
+                    "cssHeight": round(th / scale),
+                    "scale": scale,
+                    "dataDir": str(work),
+                    "out": str(path),
+                    "poi_layers": poi_layers,
+                    "iconDir": str(ROOT / "assets" / "amap-icons" / "badges"),
+                }
+                if transit_geojson:
+                    args["transit_geojson"] = transit_geojson
+                    args["transit_stations"] = self.transit_stations
+                if colors is not None:
+                    args["colors"] = colors
+                subprocess.run(
+                    ["node", str(TOOL), json.dumps(args)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+
+            if px[0] > MAX_TILE_PX or px[1] > MAX_TILE_PX:
+                cols = math.ceil(px[0] / MAX_TILE_PX)
+                rows = math.ceil(px[1] / MAX_TILE_PX)
+                tile_w = math.ceil(px[0] / cols)
+                tile_h = math.ceil(px[1] / rows)
+                paper = self.theme.palette["paper"] if self.theme is not None else "#F7F3EA"
+                canvas = Image.new("RGB", px, paper)
+                for row in range(rows):
+                    for col in range(cols):
+                        left = col * tile_w - TILE_OVERLAP
+                        top = row * tile_h - TILE_OVERLAP
+                        tw = min(tile_w, px[0] - col * tile_w) + 2 * TILE_OVERLAP
+                        th = min(tile_h, px[1] - row * tile_h) + 2 * TILE_OVERLAP
+                        tb = _sub_bbox(bbox, px[0], px[1], left, top, tw, th)
+                        path = work / f"tile_{row}_{col}.png"
+                        render_tile(tb, tw, th, path)
+                        with Image.open(path) as im:
+                            im = im.convert("RGB")
+                            if im.size != (tw, th):
+                                im = im.resize((tw, th), Image.LANCZOS)
+                            crop = im.crop((TILE_OVERLAP, TILE_OVERLAP, TILE_OVERLAP + min(tile_w, px[0] - col * tile_w), TILE_OVERLAP + min(tile_h, px[1] - row * tile_h)))
+                        canvas.paste(crop, (col * tile_w, row * tile_h))
+                        path.unlink(missing_ok=True)
+                canvas.save(out)
+            else:
+                render_tile(bbox, px[0], px[1], out)
+
+        return Basemap(
+            path=out,
+            bbox=bbox,
+            px=px,
+            dpi=dpi,
+            attribution="© OpenStreetMap contributors · SinoGDB",
+            provider=self.name,
+        )
