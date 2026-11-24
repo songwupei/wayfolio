@@ -60,3 +60,20 @@ lines:
     file: lines/m16.png
     label: 16号线
     color: '#76a32d'
+line_badges:
+  m4:
+    file: badges/line-m4.png
+    label: 4号线
+    color: '#008e9c'
+  m9:
+    file: badges/line-m9.png
+    label: 9号线
+    color: '#8fc31f'
+  m16:
+    file: badges/line-m16.png
+    label: 16号线
+    color: '#76a32d'
+station_badges:
+  station-4-9-16:
+    file: badges/station-4-9-16.png
+    label: 4/9/16

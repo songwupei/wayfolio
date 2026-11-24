@@ -88,6 +88,10 @@ class VectorProvider:
         icon_files = sorted((ROOT / "assets" / "amap-icons" / "badges").glob("*.png"))
         if icon_files:
             icon_tag = hashlib.sha1(b"".join(f.read_bytes() for f in icon_files)).hexdigest()[:10]
+        render_tag = ""
+        render_files = [ROOT / "tools" / "vector" / "render.html", ROOT / "tools" / "vector" / "render-one.cjs"]
+        if all(f.exists() for f in render_files):
+            render_tag = hashlib.sha1(b"".join(f.read_bytes() for f in render_files)).hexdigest()[:10]
         poi_tag = poi_tag + ("1" if self.amap_pois else "0") + ("1" if self.amap_labels else "0")
         transit_tag = "0"
         if self.transit and self.transit_path and self.transit_path.exists():
@@ -100,7 +104,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|base{base:.0f}|v12".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|base{base:.0f}|v13".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -181,19 +185,35 @@ class VectorProvider:
                                 "geometry": {"type": "LineString", "coordinates": coords},
                             })
                 if self.transit_stations:
+                    metro_by_id = {m.get("id"): m for m in tdata.get("metro", [])}
                     for st in tdata.get("stations", []):
                         if not st.get("show", True):
                             continue
+                        lines = st.get("lines", [])
                         tfeatures.append({
                             "type": "Feature",
                             "properties": {
                                 "kind": "station", "name": st.get("name", ""),
-                                "lines": ",".join(st.get("lines", [])),
-                                "color": colors.get((st.get("lines") or [""])[0], "#666666"),
+                                "lines": ",".join(lines),
+                                "color": colors.get((lines or [""])[0], "#666666"),
                                 "interchange": bool(st.get("interchange", False)),
+                                "station_icon": "station-" + "-".join(x.replace("M", "") for x in lines) if lines else "poi-metro",
                             },
                             "geometry": {"type": "Point", "coordinates": st.get("lonlat", [])},
                         })
+                        for i, lid in enumerate(lines):
+                            m = metro_by_id.get(lid, {})
+                            tfeatures.append({
+                                "type": "Feature",
+                                "properties": {
+                                    "kind": "station-badge",
+                                    "line_id": lid,
+                                    "icon": f"line-{lid.lower()}",
+                                    "color": m.get("color", "#666666"),
+                                    "offset": [(-15 * (len(lines) - 1) / 2) + 15 * i, 30],
+                                },
+                                "geometry": {"type": "Point", "coordinates": st.get("lonlat", [])},
+                            })
                 (work / "transit.geojson").write_text(
                     json.dumps({"type": "FeatureCollection", "features": tfeatures}, ensure_ascii=False)
                 )
@@ -217,6 +237,9 @@ class VectorProvider:
                 if transit_geojson:
                     args["transit_geojson"] = transit_geojson
                     args["transit_stations"] = self.transit_stations
+                    line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
+                    line_icons += ["station-" + "-".join(x.replace("M", "") for x in st.get("lines", [])) for st in tdata.get("stations", []) if st.get("lines")]
+                    args["line_icons"] = sorted(set(line_icons))
                 if colors is not None:
                     args["colors"] = colors
                 subprocess.run(

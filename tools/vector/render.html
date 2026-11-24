@@ -8,8 +8,12 @@ import * as maplibregl from './node_modules/maplibre-gl/dist/maplibre-gl.mjs';
 
 const cfg = await (await fetch('/config.json')).json();
 const POI = cfg.poi_layers || {};
-const ICONS = Object.fromEntries(
-  Object.entries(POI).filter(([, o]) => o.icon).map(([cat]) => [cat, `/icons/${cat}.png`])
+const LINE_ICONS = Object.fromEntries(
+  (cfg.line_icons || []).map(k => [k, `/icons/${k}.png`])
+);
+const ICONS = Object.assign(
+  Object.fromEntries(Object.entries(POI).filter(([, o]) => o.icon).map(([cat]) => [cat, `/icons/${cat}.png`])),
+  LINE_ICONS
 );
 const C = Object.assign({
   paper: '#F7F3EA', ink: '#1E2A22', green: '#3C6E52', accent: '#B65C3A',
@@ -64,7 +68,7 @@ if (cfg.transit_geojson) {
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
         'line-color': C.paper,
-        'line-width': ['+', ['get', 'width'], 1.6],
+        'line-width': ['+', ['get', 'width'], 1.0],
         'line-opacity': 0.95
       }
     },
@@ -101,8 +105,8 @@ if (cfg.transit_geojson) {
       id: 'transit-station', type: 'symbol', source: 'transit',
       filter: ['==', ['get', 'kind'], 'station'],
       layout: {
-        'icon-image': 'poi-metro',
-        'icon-size': 0.16,
+        'icon-image': ['get', 'station_icon'],
+        'icon-size': 0.30,
         'icon-allow-overlap': true,
         'icon-padding': 2
       }
@@ -206,7 +210,8 @@ if (!iconsReady) {
       const img = new Image();
       img.onload = () => {
         try {
-          map.addImage(`poi-${cat}`, img);
+          const id = (cat.startsWith('line-') || cat.startsWith('station-')) ? cat : `poi-${cat}`;
+          map.addImage(id, img);
         } catch (e) { console.error('ADDIMAGE', e); }
         resolve();
       };
