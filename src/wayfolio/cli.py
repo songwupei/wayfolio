@@ -135,6 +135,11 @@ def _make_ir(
             transit_label_mode=transit_labels.get("mode", "auto"),
             transit_label_spacing=transit_labels.get("spacing", 400),
             transit_label_allow_overlap=transit_labels.get("allow_overlap", False),
+            transit_label_size=transit_labels.get("text_size", 10),
+            transit_label_font=transit_labels.get("font", "IBM Plex Sans"),
+            transit_label_halo_width=transit_labels.get("halo_width", 1.6),
+            transit_label_padding=transit_labels.get("padding", 2),
+            transit_label_keep_upright=transit_labels.get("keep_upright", True),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

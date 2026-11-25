@@ -204,19 +204,19 @@ if (cfg.transit_geojson) {
       filter: ['==', ['get', 'kind'], 'line-auto'],
       layout: {
         'text-field': ['get', 'label'],
-        'text-font': ['IBM Plex Sans'],
+        'text-font': [cfg.transit_label_font || 'IBM Plex Sans'],
         'symbol-placement': 'line',
         'symbol-spacing': cfg.transit_label_spacing || 400,
-        'text-size': 10,
-        'text-padding': 2,
+        'text-size': cfg.transit_label_size || 10,
+        'text-padding': cfg.transit_label_padding ?? 2,
         'text-allow-overlap': cfg.transit_label_allow_overlap === true,
         'text-ignore-placement': cfg.transit_label_allow_overlap === true,
-        'text-keep-upright': true
+        'text-keep-upright': cfg.transit_label_keep_upright !== false
       },
       paint: {
         'text-color': ['get', 'color'],
         'text-halo-color': C.paper,
-        'text-halo-width': 1.6
+        'text-halo-width': cfg.transit_label_halo_width || 1.6
       }
     });
   } else {
@@ -225,17 +225,17 @@ if (cfg.transit_geojson) {
       filter: ['==', ['get', 'kind'], 'line-label'],
       layout: {
         'text-field': ['get', 'label'],
-        'text-font': ['IBM Plex Sans'],
+        'text-font': [cfg.transit_label_font || 'IBM Plex Sans'],
         'symbol-placement': 'line',
-        'text-size': 10,
-        'text-padding': 2,
+        'text-size': cfg.transit_label_size || 10,
+        'text-padding': cfg.transit_label_padding ?? 2,
         'text-allow-overlap': true,
-        'text-keep-upright': true
+        'text-keep-upright': cfg.transit_label_keep_upright !== false
       },
       paint: {
         'text-color': ['get', 'color'],
         'text-halo-color': C.paper,
-        'text-halo-width': 1.6
+        'text-halo-width': cfg.transit_label_halo_width || 1.6
       }
     });
   }
