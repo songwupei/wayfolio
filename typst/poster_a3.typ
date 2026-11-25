@@ -45,6 +45,7 @@
 #let poi-show = poi-cfg.at("show", default: true)
 #let poi-title = poi-cfg.at("title", default: "POI 分类 / Categories")
 #let poi-items = poi-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+#let card-legend-show = poi-cfg.at("card_show", default: false)
 #let grid-cfg = lg.at("grid", default: (:))
 #let grid-show = grid-cfg.at("show", default: true)
 #let grid-label = grid-cfg.at("label", default: "网格格线")
@@ -215,7 +216,7 @@
         #v(6mm * gs)
       ]
     ]
-    #if legend-show and poi-show and poi-items.len() > 0 [
+    #if legend-show and poi-show and card-legend-show and poi-items.len() > 0 [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
       #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
@@ -225,7 +226,7 @@
           #image("/" + it.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#it.label]
         ]).flatten()
       )
-    ] else if legend-show and poi-show [
+    ] else if legend-show and poi-show and card-legend-show [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
       #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
@@ -309,7 +310,7 @@
 ]
 
 // 底部说明（独立页脚，不进标题卡）
-#if compact {
+#if compact and footer-show {
   let lines = if footer-lines.len() > 0 { footer-lines } else {
     ("3×3 网格：列 A–C，行 1–3；D1/D2 为所属天。", "先在图上定顺序，再翻 A4 册子的概览与详图。")
   }
