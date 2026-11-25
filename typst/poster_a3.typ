@@ -20,6 +20,31 @@
 #let sans = fonts.at("label", default: (:)).at("family", default: ("Noto Sans CJK SC",))
 #let display-font = fonts.at("display", default: (:)).at("family", default: serif)
 
+// 设计 token：A0/A3 独立字号、字体、图例尺寸
+#let layout = cfg.at("layout_content", default: (:))
+#let lay = layout.at("papers", default: (:)).at(lower(meta.at("paper", default: "A0")), default: (:))
+#let lfonts = layout.at("fonts", default: (:))
+#let body-font = lfonts.at("body", default: serif)
+#let label-font = lfonts.at("label", default: sans)
+#let title-cfg-lay = lay.at("title", default: (:))
+#let title-font = title-cfg-lay.at("font", default: lfonts.at("title", default: display-font))
+#let title-size = title-cfg-lay.at("size_pt", default: 80) * 1pt
+#let title-weight = title-cfg-lay.at("weight", default: 400)
+#let title-tracking = title-cfg-lay.at("tracking_em", default: 0.0) * 1em
+#let subtitle-size = lay.at("subtitle", default: (:)).at("size_pt", default: 27) * 1pt
+#let coords-size = lay.at("coordinates", default: (:)).at("size_pt", default: 17) * 1pt
+#let brand-size = lay.at("brand", default: (:)).at("size_pt", default: 13) * 1pt
+#let brand-tracking = lay.at("brand", default: (:)).at("tracking_em", default: 0.24) * 1em
+#let notes-size = lay.at("notes", default: (:)).at("size_pt", default: 16) * 1pt
+#let legend-lay = lay.at("legend", default: (:))
+#let legend-title-size = legend-lay.at("title_pt", default: 18) * 1pt
+#let legend-group-size = legend-lay.at("group_pt", default: 11) * 1pt
+#let legend-item-size = legend-lay.at("item_pt", default: 9.5) * 1pt
+#let legend-icon-width = legend-lay.at("icon_mm", default: 4.4) * 1mm
+#let legend-line-width = legend-lay.at("line_mm", default: 9) * 1mm
+#let footer-size = lay.at("footer", default: (:)).at("size_pt", default: 11.5) * 1pt
+#let attribution-size = lay.at("attribution", default: (:)).at("size_pt", default: 9.5) * 1pt
+
 // 右上标题卡内容（place 目录 poster.yaml）
 #let pc = cfg.at("poster_content", default: (:))
 #let pc-title = pc.at("title", default: (:))
@@ -75,7 +100,7 @@
 #set page(width: pm.width_mm * 1mm, height: pm.height_mm * 1mm,
   margin: (inside: mg.inside * 1mm, outside: mg.outside * 1mm,
            top: mg.top * 1mm, bottom: mg.bottom * 1mm), fill: paper)
-#set text(font: serif, lang: i18n.lang, size: 10pt * ts, fill: ink)
+#set text(font: body-font, lang: i18n.lang, size: 10pt * ts, fill: ink)
 
 #place(top + left, image("/" + p.image.path, width: cw, height: ch))
 #if display.at("boundary", default: false) {
@@ -173,7 +198,6 @@
 #let card-fill = paper.transparentize(if full { 3% } else { (1 - title_opacity) * 100% })
 #let card-width = if full { 470mm * gs } else { 340mm * gs }
 #let card-inset = if full { 15mm * gs } else { 10mm * gs }
-#let title-size = if full { 92pt * ts } else { 80pt * ts }
 #let rule-width = if full { 180mm * gs } else { 140mm * gs }
 
 #if display.at("poster", default: true) and title_mode != "none" {
@@ -183,43 +207,43 @@
   )[
     #if full [
       #if brand-show [
-        #text(size: 13pt * ts, tracking: 0.24em, fill: green)[#brand-text]
+        #text(size: brand-size, tracking: brand-tracking, fill: green)[#brand-text]
         #v(5mm * gs)
       ]
       #if title-show [
-        #text(font: display-font, size: title-size, fill: ink)[#title-text]
+        #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
         #v(4mm * gs)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
       #v(4mm * gs)
       #if subtitle-show [
-        #text(size: 27pt * ts, fill: muted)[#subtitle-text]
+        #text(size: subtitle-size, fill: muted)[#subtitle-text]
         #v(2.5mm * gs)
       ]
       #if coords-show [
-        #text(size: 17pt * ts, fill: muted)[#coords-text]
+        #text(size: coords-size, fill: muted)[#coords-text]
         #v(8mm * gs)
       ]
       #if notes-show [
-        #text(size: 16pt * ts)[#notes-text]
+        #text(size: notes-size)[#notes-text]
         #v(7mm * gs)
       ]
     ] else [
       #if title-show [
-        #text(font: display-font, size: title-size, fill: ink)[#title-text]
+        #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
         #v(4mm * gs)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
       #v(4mm * gs)
       #if coords-show [
-        #text(size: 16pt * ts, fill: muted)[#coords-text]
+        #text(size: coords-size, fill: muted)[#coords-text]
         #v(6mm * gs)
       ]
     ]
     #if legend-show and poi-show and card-legend-show and poi-items.len() > 0 [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
-      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
+      #text(font: label-font, size: legend-group-size, fill: green, weight: "bold")[#poi-title]
       #v(2.5mm * gs)
       #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
         ..poi-items.map(it => box[
@@ -229,7 +253,7 @@
     ] else if legend-show and poi-show and card-legend-show [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
-      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
+      #text(font: label-font, size: legend-group-size, fill: green, weight: "bold")[#poi-title]
       #v(2.5mm * gs)
       #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
         ..pl.values().map(l => box[
@@ -252,7 +276,7 @@
   fill: paper.transparentize(3%), inset: 8mm * gs, radius: 3mm * gs,
   stroke: 0.6pt * ts + ink.transparentize(62%),
 )[
-  #text(size: 18pt * ts, weight: "bold", fill: green)[#legend-title]
+  #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm * gs)
   #if grid-show or (levels-show and level-items.len() > 0) [
     #let grid-cell = if grid-show {
@@ -270,28 +294,28 @@
   ]
   #if show-amap and poi-show and poi-items.len() > 0 [
     #v(3mm * gs)
-    #text(size: 11pt * ts, weight: "bold", fill: green)[#poi-title]
+    #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
       ..poi-items.map(it => box[
-        #image("/" + it.icon, width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+        #image("/" + it.icon, width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
       ]).flatten()
     )
   ]
   #if show-transit and transit-items.len() > 0 [
     #v(3mm * gs)
-    #text(size: 11pt * ts, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
+    #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 7mm * gs,
-      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#transit-station-label]],
+      box[#image("/assets/amap-icons/badges/metro.png", width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#transit-station-label]],
       ..transit-items.map(it => box[
-        #image("/" + it.icon, width: 9mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+        #image("/" + it.icon, width: legend-line-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
       ]).flatten()
     )
   ]
   #if show-trip [
     #v(3mm * gs)
-    #text(size: 11pt * ts, weight: "bold", fill: green)[路线]
+    #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[路线]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 8mm * gs,
       box(fill: paper, inset: (x: 2mm * gs, y: 0.8mm * gs), radius: 2mm * gs, stroke: 0.5pt * ts + accent.transparentize(50%))[
@@ -326,4 +350,4 @@
 
 // 出处
 #place(bottom + right, dx: -10mm * gs, dy: if compact { -18mm * gs } else { -10mm * gs },
-  text(size: 9.5pt * ts, fill: muted)[#meta.at("attribution", default: "")　·　#meta.generated_at.slice(0, 10)])
+  text(size: attribution-size, fill: muted)[#meta.at("attribution", default: "")　·　#meta.generated_at.slice(0, 10)])

@@ -74,6 +74,7 @@ def _make_ir(
     transit_path=None,
     boundary_path=None,
     legend_path=None,
+    layout_path=None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -185,6 +186,11 @@ def _make_ir(
 
         doc = yaml.safe_load(Path(legend_path).read_text(encoding="utf-8")) or {}
         bundle["legend_content"] = doc.get("legend", doc) or {}
+    if layout_path and Path(layout_path).exists():
+        import yaml
+
+        doc = yaml.safe_load(Path(layout_path).read_text(encoding="utf-8")) or {}
+        bundle["layout_content"] = doc
     if display and display.get("boundary"):
         from .boundary import attach_boundary
 
@@ -313,6 +319,7 @@ def plan(
     transit_path = None
     boundary_path = None
     legend_path = None
+    layout_path = None
     if place_id:
         try:
             place = resolve_place(place_id)
@@ -325,6 +332,7 @@ def plan(
         transit_path = place.transit
         boundary_path = place.boundary
         legend_path = place.legend
+        layout_path = place.layout
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -337,7 +345,7 @@ def plan(
             lang=lang, labels=labels, theme=theme_obj, poi_data=poi_data,
             poster_title=poster_title, poster_title_opacity=poster_title_opacity,
             poster_path=poster_path, display=display, transit_path=transit_path,
-            boundary_path=boundary_path, legend_path=legend_path,
+            boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
         )
         problems = validate_ir(ir)
         if problems:
@@ -383,6 +391,7 @@ def _build_once(
     transit_path=None,
     boundary_path=None,
     legend_path=None,
+    layout_path=None,
 ) -> Path:
     from .ir import validate_ir, write_ir
     from .postprocess import add_bookmarks
@@ -394,7 +403,7 @@ def _build_once(
         lang=lang, labels=labels, theme=theme, poi_data=poi_data,
         poster_title=poster_title, poster_title_opacity=poster_title_opacity,
         poster_path=poster_path, display=display, transit_path=transit_path,
-        boundary_path=boundary_path, legend_path=legend_path,
+        boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
     )
     problems = validate_ir(ir)
     if problems:
@@ -505,6 +514,7 @@ def build(
     transit_path = None
     boundary_path = None
     legend_path = None
+    layout_path = None
     slug_override = None
     if place_id:
         try:
@@ -518,6 +528,7 @@ def build(
         transit_path = place.transit
         boundary_path = place.boundary
         legend_path = place.legend
+        layout_path = place.layout
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -543,7 +554,7 @@ def build(
                     poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                     poster_path=poster_path, display=display, transit_path=transit_path,
-                    boundary_path=boundary_path, legend_path=legend_path,
+                    boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
                 )
         else:
             theme_obj = load_theme(theme_name) if theme_name else None
@@ -555,7 +566,7 @@ def build(
                 poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                 poster_path=poster_path, display=display, transit_path=transit_path,
-                boundary_path=boundary_path, legend_path=legend_path,
+                boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
             )
     except (ValueError, OSError) as exc:
         typer.echo(f"build 失败：{exc}", err=True)
