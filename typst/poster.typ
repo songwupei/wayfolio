@@ -47,6 +47,9 @@
 #let card-offset = card-lay.at("offset_mm", default: (-14, 14))
 #let card-opacity = card-lay.at("opacity", default: 0.70)
 #let card-rule-gap = card-lay.at("rule_gap_pt", default: 11.3) * 1pt
+#let card-anchor = card-lay.at("anchor", default: none)
+#let card-x = card-lay.at("x_mm", default: 14) * 1mm
+#let card-y = card-lay.at("y_mm", default: 14) * 1mm
 #let legend-pos = legend-lay.at("position", default: "bottom-left")
 #let legend-offset = legend-lay.at("offset_mm", default: (14, -28))
 #let legend-bg-opacity = legend-lay.at("background_opacity", default: 0.95)
@@ -218,7 +221,7 @@
 #let rule-width = if full { 180mm } else { 140mm }
 
 #if display.at("poster", default: true) and title_mode != "none" {
-  place(card-align, dx: card-offset.at(0) * 1mm, dy: card-offset.at(1) * 1mm, block(
+  let card-body = block(
     width: card-width, fill: card-fill, inset: card-inset, radius: 3mm,
     stroke: 0.4pt + ink.transparentize(45%),
   )[
@@ -278,7 +281,19 @@
         ]).flatten()
       )
     ]
-  ])
+  ]
+  if card-anchor != none {
+    context {
+      let sz = measure(card-body)
+      let has-right = card-anchor == "top-right" or card-anchor == "bottom-right"
+      let has-bottom = card-anchor == "bottom-left" or card-anchor == "bottom-right"
+      let cx = if has-right { cw - card-x - sz.width } else { card-x }
+      let cy = if has-bottom { ch - card-y - sz.height } else { card-y }
+      place(top + left, dx: cx, dy: cy, card-body)
+    }
+  } else {
+    place(card-align, dx: card-offset.at(0) * 1mm, dy: card-offset.at(1) * 1mm, card-body)
+  }
 }
 
 // 左下：动态图例
