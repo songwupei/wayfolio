@@ -106,7 +106,7 @@ if (cfg.transit_geojson) {
       filter: ['==', ['get', 'kind'], 'station'],
       layout: {
         'icon-image': ['get', 'station_icon'],
-        'icon-size': 0.30 * (cfg.visual_scale || 1),
+        'icon-size': 0.36,
         'icon-allow-overlap': true,
         'icon-padding': 2
       }
@@ -120,7 +120,7 @@ if (cfg.transit_geojson) {
         'text-field': ['get', 'name'],
         'text-font': ['IBM Plex Sans'],
         'text-size': 10,
-        'text-offset': [0, 1.35],
+        'text-offset': [0, 2.15],
         'text-anchor': 'top',
         'text-padding': 3,
         'text-allow-overlap': false

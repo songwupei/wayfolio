@@ -77,6 +77,7 @@ station_badges:
   station-4-9-16:
     file: badges/station-4-9-16.png
     label: 4/9/16
+    layout: stacked
   station-16:
     file: badges/station-16.png
     label: '16'
