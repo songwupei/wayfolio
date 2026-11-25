@@ -15,6 +15,7 @@ const ICONS = Object.assign(
   Object.fromEntries(Object.entries(POI).filter(([, o]) => o.icon).map(([cat]) => [cat, `/icons/${cat}.png`])),
   LINE_ICONS
 );
+const TSTYLE = cfg.transit_style || 'color';
 const C = Object.assign({
   paper: '#F7F3EA', ink: '#1E2A22', green: '#3C6E52', accent: '#B65C3A',
   muted: '#6E7A6B', water: '#CFE0DC', land: '#F2EFE8', forest: '#DCEBCB',
@@ -68,7 +69,7 @@ if (cfg.transit_geojson) {
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
         'line-color': C.paper,
-        'line-width': ['+', ['*', ['get', 'width'], cfg.visual_scale || 1], 1.0],
+        'line-width': TSTYLE === 'road' ? 3.4 : ['+', ['*', ['get', 'width'], cfg.visual_scale || 1], 1.0],
         'line-opacity': 0.95
       }
     },
@@ -77,8 +78,8 @@ if (cfg.transit_geojson) {
       filter: ['==', ['get', 'kind'], 'line'],
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
-        'line-color': ['get', 'color'],
-        'line-width': ['*', ['get', 'width'], cfg.visual_scale || 1],
+        'line-color': TSTYLE === 'road' ? C.road_major : ['get', 'color'],
+        'line-width': TSTYLE === 'road' ? 2.0 : ['*', ['get', 'width'], cfg.visual_scale || 1],
         'line-opacity': 0.95
       }
     },
@@ -193,21 +194,40 @@ if (cfg.amap_labels !== false) {
 }
 
 if (cfg.transit_geojson) {
-  style.layers.push({
-    id: 'transit-line-name', type: 'symbol', source: 'transit',
-    filter: ['==', ['get', 'kind'], 'line-name'],
-    layout: {
-      'icon-image': 'line-label-pill',
-      'icon-text-fit': 'both',
-      'icon-text-fit-padding': [2, 5, 2, 5],
-      'text-field': ['get', 'label'],
-      'text-font': ['IBM Plex Sans'],
-      'text-size': 10,
-      'text-allow-overlap': true,
-      'text-padding': 2
-    },
-    paint: {'text-color': ['get', 'color']}
-  });
+  if (TSTYLE === 'road') {
+    style.layers.push({
+      id: 'transit-line-name', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line-name'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': 10,
+        'text-allow-overlap': true,
+        'text-padding': 2
+      },
+      paint: {
+        'text-color': C.muted,
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.6
+      }
+    });
+  } else {
+    style.layers.push({
+      id: 'transit-line-name', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line-name'],
+      layout: {
+        'icon-image': 'line-label-pill',
+        'icon-text-fit': 'both',
+        'icon-text-fit-padding': [2, 5, 2, 5],
+        'text-field': ['get', 'label'],
+        'text-font': ['IBM Plex Sans'],
+        'text-size': 10,
+        'text-allow-overlap': true,
+        'text-padding': 2
+      },
+      paint: {'text-color': ['get', 'color']}
+    });
+  }
   // 地铁线压在道路名下面，车站/线路名仍在上面
   const lineLayers = style.layers.filter(l => l.id === 'transit-line-casing' || l.id === 'transit-line');
   style.layers = style.layers.filter(l => !lineLayers.includes(l));

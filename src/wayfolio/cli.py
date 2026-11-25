@@ -88,6 +88,16 @@ def _make_ir(
         raise ValueError("--theme 目前只支持 --basemap vector")
 
     paper_obj = get_paper(paper)
+    import yaml
+    layout_doc = {}
+    if layout_path and Path(layout_path).exists():
+        layout_doc = yaml.safe_load(Path(layout_path).read_text(encoding="utf-8")) or {}
+    transit_style = (
+        layout_doc.get("papers", {})
+        .get(paper_obj.name.lower(), {})
+        .get("transit", {})
+        .get("style", "color")
+    )
     if basemap == "stub":
         provider = StubProvider()
     elif basemap == "osm":
@@ -120,6 +130,7 @@ def _make_ir(
             transit=(display or {}).get("transit", True),
             transit_stations=(display or {}).get("transit_stations", True),
             visual_scale=paper_obj.visual_scale,
+            transit_style=transit_style,
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")
@@ -186,11 +197,8 @@ def _make_ir(
 
         doc = yaml.safe_load(Path(legend_path).read_text(encoding="utf-8")) or {}
         bundle["legend_content"] = doc.get("legend", doc) or {}
-    if layout_path and Path(layout_path).exists():
-        import yaml
-
-        doc = yaml.safe_load(Path(layout_path).read_text(encoding="utf-8")) or {}
-        bundle["layout_content"] = doc
+    if layout_doc:
+        bundle["layout_content"] = layout_doc
     if display and display.get("boundary"):
         from .boundary import attach_boundary
 

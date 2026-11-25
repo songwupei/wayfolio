@@ -64,6 +64,7 @@ class VectorProvider:
         transit: bool = True,
         transit_stations: bool = True,
         visual_scale: float = 1.0,
+        transit_style: str = "color",
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -74,6 +75,7 @@ class VectorProvider:
         self.transit = transit
         self.transit_stations = transit_stations
         self.visual_scale = visual_scale
+        self.transit_style = transit_style
 
     def fetch(
         self,
@@ -108,7 +110,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|base{base:.0f}|v15".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|ts{self.transit_style}|base{base:.0f}|v16".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -282,6 +284,7 @@ class VectorProvider:
                     args["transit_geojson"] = transit_geojson
                     args["transit_stations"] = self.transit_stations
                     args["visual_scale"] = self.visual_scale
+                    args["transit_style"] = self.transit_style
                     line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
                     line_icons.append("line-label-pill")
                     line_icons += [
