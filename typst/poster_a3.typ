@@ -46,10 +46,13 @@
 #let poi-title = poi-cfg.at("title", default: "POI 分类 / Categories")
 #let poi-items = poi-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
 #let grid-cfg = lg.at("grid", default: (:))
+#let grid-show = grid-cfg.at("show", default: true)
 #let grid-label = grid-cfg.at("label", default: "网格格线")
-#let level-labels = lg.at("levels", default: ()).map(it => it.at("label", default: ""))
-#let level-1 = if level-labels.len() > 0 { level-labels.at(0) } else { "一级 POI" }
-#let level-2 = if level-labels.len() > 1 { level-labels.at(1) } else { "二级 / 三级 POI" }
+// 兼容旧写法：levels 既可能是列表，也可能是 {show, items}
+#let level-raw = lg.at("levels", default: ())
+#let level-cfg = if type(level-raw) == dictionary { level-raw } else { ("show": true, "items": level-raw) }
+#let levels-show = level-cfg.at("show", default: true)
+#let level-items = level-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
 #let footer-raw = pc.at("footer", default: (:))
 #let footer-cfg = if type(footer-raw) == array { ("show": true, "lines": footer-raw) } else { footer-raw }
 #let footer-show = footer-cfg.at("show", default: true)
@@ -250,11 +253,20 @@
 )[
   #text(size: 18pt * ts, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm * gs)
-  #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * 1.0,
-    rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [#grid-label],
-    circle(radius: 6.5pt * ts, fill: green), [#level-1],
-    circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [#level-2],
-  )
+  #if grid-show or (levels-show and level-items.len() > 0) [
+    #let grid-cell = if grid-show {
+      (rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [#grid-label])
+    } else { () }
+    #let level-cell(it) = if it.at("style", default: "filled") == "filled" {
+      (circle(radius: 6.5pt * ts, fill: green), [#it.at("label", default: "")])
+    } else {
+      (circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [#it.at("label", default: "")])
+    }
+    #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * 1.0,
+      ..grid-cell,
+      ..level-items.map(level-cell).flatten()
+    )
+  ]
   #if show-amap and poi-show and poi-items.len() > 0 [
     #v(3mm * gs)
     #text(size: 11pt * ts, weight: "bold", fill: green)[#poi-title]
