@@ -14,7 +14,7 @@ Image.MAX_IMAGE_PIXELS = None
 
 import geopandas as gpd
 import yaml
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, box, shape
 from shapely.ops import unary_union
 
 from ..crs import BBox
@@ -78,6 +78,7 @@ class VectorProvider:
         transit_label_halo_color: str = "paper",
         poi_icon_scale: float = 1.0,
         poi_label_scale: float = 1.0,
+        road_label_max_per_name: int = 2,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -102,6 +103,7 @@ class VectorProvider:
         self.transit_label_halo_color = transit_label_halo_color
         self.poi_icon_scale = poi_icon_scale
         self.poi_label_scale = poi_label_scale
+        self.road_label_max_per_name = road_label_max_per_name
 
     def fetch(
         self,
@@ -136,7 +138,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -158,6 +160,18 @@ class VectorProvider:
                     }
                     for _, row in gdf.iterrows()
                 ]
+                if name == "roads":
+                    groups = {}
+                    for feat in feats:
+                        nm = feat["properties"].get("name")
+                        if nm:
+                            groups.setdefault(nm, []).append(feat)
+                    max_n = max(0, self.road_label_max_per_name)
+                    for group in groups.values():
+                        ranked = sorted(group, key=lambda f: shape(f["geometry"]).length, reverse=True)
+                        keep = {id(f) for f in ranked[:max_n]}
+                        for feat in group:
+                            feat["properties"]["label_ok"] = id(feat) in keep
                 (work / f"{name}.geojson").write_text(
                     json.dumps({"type": "FeatureCollection", "features": feats}, ensure_ascii=False)
                 )
@@ -348,6 +362,7 @@ class VectorProvider:
                     args["transit_label_halo_color"] = self.transit_label_halo_color
                     args["poi_icon_scale"] = self.poi_icon_scale
                     args["poi_label_scale"] = self.poi_label_scale
+                    args["road_label_max_per_name"] = self.road_label_max_per_name
                     line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
                     line_icons.append("line-label-pill")
                     line_icons += [

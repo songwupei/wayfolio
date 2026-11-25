@@ -57,7 +57,7 @@ const style = {
       'line-color': ['match', ['get', 'highway'], ['trunk','primary','motorway'], C.road_major, ['tertiary','secondary'], C.road_minor, ['residential','unclassified'], C.road_minor, ['footway','cycleway','path','steps'], C.road_path, C.road_minor],
       'line-width': ['match', ['get', 'highway'], ['trunk','primary','motorway'], 4.4, ['tertiary','secondary'], 3, ['residential','unclassified','service'], 2, ['footway','cycleway','path'], 1.1, 1.4]},
       layout: {'line-cap': 'round', 'line-join': 'round'}},
-    {id: 'road-label', type: 'symbol', source: 'road', filter: ['has', 'name'], layout: {
+    {id: 'road-label', type: 'symbol', source: 'road', filter: ['all', ['has', 'name'], ['==', ['get', 'label_ok'], true]], layout: {
       'text-field': ['get', 'name'], 'text-font': [RL.font || 'IBM Plex Sans'],
       'text-size': ['match', ['get', 'highway'], ['trunk','primary'], RL.size_major || 13, ['tertiary','secondary'], RL.size_secondary || 12, RL.size_minor || 10],
       'symbol-placement': cfg.transit_label_placement || 'line', 'text-padding': RL.padding ?? 2,

@@ -105,6 +105,7 @@ def _make_ir(
         .get(paper_obj.name.lower(), {})
         .get("pois", {})
     )
+    road_cfg = layout_doc.get("road_labels", {})
     if transit_label_path and Path(transit_label_path).exists():
         doc = yaml.safe_load(Path(transit_label_path).read_text(encoding="utf-8")) or {}
         transit_labels.update(doc.get("transit_label", doc) or {})
@@ -154,6 +155,7 @@ def _make_ir(
             transit_label_halo_color=transit_labels.get("halo_color", "paper"),
             poi_icon_scale=poi_cfg.get("icon_scale", paper_obj.visual_scale),
             poi_label_scale=poi_cfg.get("label_scale", 1.0),
+            road_label_max_per_name=road_cfg.get("max_per_name", 2),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")
