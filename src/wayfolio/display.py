@@ -13,7 +13,7 @@ DEFAULTS = {
     "amap_labels": True,
     "transit": True,
     "transit_stations": True,
-    "trip": True,
+    "trip": False,
     "boundary": False,
 }
 

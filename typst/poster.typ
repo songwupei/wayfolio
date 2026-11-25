@@ -80,7 +80,7 @@
         #text(size: 22pt, weight: "bold", fill: green)[#c.label]])
   }
   let days = p.at("day_labels", default: (:)).at(c.label, default: ())
-  if display.at("trip", default: true) and days.len() > 0 {
+  if display.at("trip", default: false) and days.len() > 0 {
     place(top + left, dx: (c.x + c.w) * cw - 38mm, dy: c.y * ch + 4mm,
       box(fill: paper.transparentize(4%), inset: (x: 3.5mm, y: 1.5mm), radius: 2mm,
         stroke: 0.8pt + accent.transparentize(50%))[
@@ -89,7 +89,7 @@
 }
 
 // 路线：Day 1 实线 / Day 2 虚线
-#if display.at("trip", default: true) [
+#if display.at("trip", default: false) [
 #for seg in p.route {
   let pts = seg.at("points")
   let day = seg.at("day", default: 1)
@@ -214,7 +214,7 @@
 #let show-pois = display.at("pois", default: true)
 #let show-amap = display.at("amap_pois", default: true)
 #let show-transit = display.at("transit", default: true)
-#let show-trip = display.at("trip", default: true)
+#let show-trip = display.at("trip", default: false)
 #let show-boundary = display.at("boundary", default: false)
 
 #place(bottom + left, dx: 14mm, dy: if compact { -28mm } else { -18mm }, block(

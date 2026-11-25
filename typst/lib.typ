@@ -265,7 +265,7 @@
       let layer = layer-defs.at(id, default: (:))
       let t = layer.at("type", default: "")
       if t == "cell_rect" { draw-grid(p) }
-      else if t == "polyline" { if display.at("trip", default: true) { draw-route(p) } }
+      else if t == "polyline" { if display.at("trip", default: false) { draw-route(p) } }
       else if t == "fade" {
         fade-top(fade-top-mm * 1mm)
         fade-bottom(fade-bottom-mm * 1mm)
@@ -285,7 +285,7 @@
 
   // 格号与天标签始终压在最上层，不参与图层顺序
   draw-cell-labels(p)
-  if p.type == "global_overview" and display.at("trip", default: true) {
+  if p.type == "global_overview" and display.at("trip", default: false) {
     let labels = p.at("day_labels", default: (:))
     for c in p.cells {
       let days = labels.at(c.label, default: ())
