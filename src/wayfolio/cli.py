@@ -92,12 +92,13 @@ def _make_ir(
     layout_doc = {}
     if layout_path and Path(layout_path).exists():
         layout_doc = yaml.safe_load(Path(layout_path).read_text(encoding="utf-8")) or {}
-    transit_style = (
+    transit_cfg = (
         layout_doc.get("papers", {})
         .get(paper_obj.name.lower(), {})
         .get("transit", {})
-        .get("style", "color")
     )
+    transit_style = transit_cfg.get("style", "color")
+    transit_labels = transit_cfg.get("labels", {})
     if basemap == "stub":
         provider = StubProvider()
     elif basemap == "osm":
@@ -131,6 +132,9 @@ def _make_ir(
             transit_stations=(display or {}).get("transit_stations", True),
             visual_scale=paper_obj.visual_scale,
             transit_style=transit_style,
+            transit_label_mode=transit_labels.get("mode", "auto"),
+            transit_label_spacing=transit_labels.get("spacing", 400),
+            transit_label_allow_overlap=transit_labels.get("allow_overlap", False),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

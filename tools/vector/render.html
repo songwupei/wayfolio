@@ -194,24 +194,47 @@ if (cfg.amap_labels !== false) {
 }
 
 if (cfg.transit_geojson) {
-  style.layers.push({
-    id: 'transit-line-name', type: 'symbol', source: 'transit',
-    filter: ['==', ['get', 'kind'], 'line-label'],
-    layout: {
-      'text-field': ['get', 'label'],
-      'text-font': ['IBM Plex Sans'],
-      'symbol-placement': 'line',
-      'text-size': 10,
-      'text-padding': 2,
-      'text-allow-overlap': true,
-      'text-keep-upright': true
-    },
-    paint: {
-      'text-color': TSTYLE === 'road' ? C.muted : ['get', 'color'],
-      'text-halo-color': C.paper,
-      'text-halo-width': 1.6
-    }
-  });
+  if ((cfg.transit_label_mode || 'auto') === 'auto') {
+    style.layers.push({
+      id: 'transit-line-name', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line-auto'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['IBM Plex Sans'],
+        'symbol-placement': 'line',
+        'symbol-spacing': cfg.transit_label_spacing || 400,
+        'text-size': 10,
+        'text-padding': 2,
+        'text-allow-overlap': cfg.transit_label_allow_overlap === true,
+        'text-ignore-placement': cfg.transit_label_allow_overlap === true,
+        'text-keep-upright': true
+      },
+      paint: {
+        'text-color': ['get', 'color'],
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.6
+      }
+    });
+  } else {
+    style.layers.push({
+      id: 'transit-line-name', type: 'symbol', source: 'transit',
+      filter: ['==', ['get', 'kind'], 'line-label'],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': ['IBM Plex Sans'],
+        'symbol-placement': 'line',
+        'text-size': 10,
+        'text-padding': 2,
+        'text-allow-overlap': true,
+        'text-keep-upright': true
+      },
+      paint: {
+        'text-color': ['get', 'color'],
+        'text-halo-color': C.paper,
+        'text-halo-width': 1.6
+      }
+    });
+  }
   // 地铁线压在道路名下面，车站/线路名仍在上面
   const lineLayers = style.layers.filter(l => l.id === 'transit-line-casing' || l.id === 'transit-line');
   style.layers = style.layers.filter(l => !lineLayers.includes(l));
