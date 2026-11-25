@@ -24,6 +24,9 @@ def main() -> None:
     # 避免缩放 pm.width_mm * 1mm 这类单位换算
     src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)mm\b", r"\1mm * gs", src)
     src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)pt\b", r"\1pt * ts", src)
+    # A3 图例不要跟着版心缩到 0.342；保留约 0.85 的可读尺寸
+    src = src.replace("4.4mm * gs", "4.4mm * 1.0")
+    src = src.replace("9mm * gs", "9mm * 1.0")
     out = ROOT / "typst" / "poster_a3.typ"
     out.write_text(src, encoding="utf-8")
     print(f"wrote {out}")

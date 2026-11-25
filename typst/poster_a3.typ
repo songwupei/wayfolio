@@ -237,7 +237,7 @@
 )[
   #text(size: 18pt * ts, weight: "bold", fill: green)[#i18n.poster.legend_title]
   #v(2.5mm * gs)
-  #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * gs,
+  #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * 1.0,
     rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [网格格线],
     circle(radius: 6.5pt * ts, fill: green), [一级 POI],
     circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [二级 / 三级 POI],
@@ -248,7 +248,7 @@
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
       ..legend-items.map(it => box[
-        #image("/" + it.icon, width: 4.4mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+        #image("/" + it.icon, width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
       ]).flatten()
     )
   ]
@@ -257,9 +257,9 @@
     #text(size: 11pt * ts, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 7mm * gs,
-      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[地铁站]],
+      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[地铁站]],
       ..transit-items.map(it => box[
-        #image("/" + it.icon, width: 9mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+        #image("/" + it.icon, width: 9mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
       ]).flatten()
     )
   ]
