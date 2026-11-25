@@ -51,6 +51,9 @@
 #let legend-offset = legend-lay.at("offset_mm", default: (14, -28))
 #let legend-bg-opacity = legend-lay.at("background_opacity", default: 0.95)
 #let legend-border-opacity = legend-lay.at("border_opacity", default: 0.35)
+#let legend-anchor = legend-lay.at("anchor", default: none)
+#let legend-x = legend-lay.at("x_mm", default: 14) * 1mm
+#let legend-y = legend-lay.at("y_mm", default: 28) * 1mm
 #let positions = (
   "top-left": top + left,
   "top-right": top + right,
@@ -289,7 +292,7 @@
 #let show-boundary = display.at("boundary", default: false)
 
 #if legend-show [
-#place(legend-align, dx: legend-offset.at(0) * 1mm, dy: legend-offset.at(1) * 1mm, block(
+#let legend-body = block(
   fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm * gs, radius: 3mm * gs,
   stroke: 0.6pt * ts + ink.transparentize((1 - legend-border-opacity) * 100%),
 )[
@@ -347,7 +350,19 @@
       rect(width: 28pt * ts, height: 15pt * ts, stroke: (paint: green, thickness: 1.2pt * ts, dash: (4pt * ts, 2pt * ts))), [#boundary-label],
     )
   ]
-])
+]
+#if legend-anchor != none [
+  #context {
+    let sz = measure(legend-body)
+    let has-right = legend-anchor == "top-right" or legend-anchor == "bottom-right"
+    let has-bottom = legend-anchor == "bottom-left" or legend-anchor == "bottom-right"
+    let lx = if has-right { cw - legend-x - sz.width } else { legend-x }
+    let ly = if has-bottom { ch - legend-y - sz.height } else { legend-y }
+    place(top + left, dx: lx, dy: ly, legend-body)
+  }
+] else [
+  #place(legend-align, dx: legend-offset.at(0) * 1mm, dy: legend-offset.at(1) * 1mm, legend-body)
+]
 ]
 
 // 底部说明（独立页脚，不进标题卡）
