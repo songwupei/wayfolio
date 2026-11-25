@@ -46,6 +46,7 @@
 #let card-pos = card-lay.at("position", default: "top-right")
 #let card-offset = card-lay.at("offset_mm", default: (-14, 14))
 #let card-opacity = card-lay.at("opacity", default: 0.70)
+#let card-rule-gap = card-lay.at("rule_gap_pt", default: 11.3) * 1pt
 #let legend-pos = legend-lay.at("position", default: "bottom-left")
 #let legend-offset = legend-lay.at("offset_mm", default: (14, -28))
 #let legend-bg-opacity = legend-lay.at("background_opacity", default: 0.95)
@@ -228,7 +229,7 @@
       ]
       #if title-show [
         #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
-        #v(4mm * gs)
+        #v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
       #v(4mm * gs)
@@ -247,7 +248,7 @@
     ] else [
       #if title-show [
         #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
-        #v(4mm * gs)
+        #v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
       #v(4mm * gs)
