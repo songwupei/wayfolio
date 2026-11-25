@@ -117,6 +117,7 @@ def _make_ir(
             transit_path=transit_path,
             transit=(display or {}).get("transit", True),
             transit_stations=(display or {}).get("transit_stations", True),
+            visual_scale=paper_obj.visual_scale,
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

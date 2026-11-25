@@ -68,7 +68,7 @@ if (cfg.transit_geojson) {
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
         'line-color': C.paper,
-        'line-width': ['+', ['get', 'width'], 1.0],
+        'line-width': ['+', ['*', ['get', 'width'], cfg.visual_scale || 1], 1.0],
         'line-opacity': 0.95
       }
     },
@@ -78,7 +78,7 @@ if (cfg.transit_geojson) {
       layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {
         'line-color': ['get', 'color'],
-        'line-width': ['get', 'width'],
+        'line-width': ['*', ['get', 'width'], cfg.visual_scale || 1],
         'line-opacity': 0.95
       }
     },
@@ -106,7 +106,7 @@ if (cfg.transit_geojson) {
       filter: ['==', ['get', 'kind'], 'station'],
       layout: {
         'icon-image': ['get', 'station_icon'],
-        'icon-size': 0.30,
+        'icon-size': 0.30 * (cfg.visual_scale || 1),
         'icon-allow-overlap': true,
         'icon-padding': 2
       }
@@ -158,7 +158,7 @@ for (const [cat, opt] of Object.entries(POI)) {
     filter: ['==', ['get', 'category'], cat],
     layout: {
       'icon-image': hasIcon ? `poi-${cat}` : '',
-      'icon-size': opt.icon_size || 0.10,
+      'icon-size': (opt.icon_size || 0.10) * (cfg.visual_scale || 1),
       'icon-allow-overlap': false,
       'icon-padding': 2,
       'symbol-sort-key': ['coalesce', ['get', 'level'], 1],

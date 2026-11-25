@@ -79,6 +79,8 @@
   ```text
   out/Beijing/Haidian/Zizhuyuan/a3/vector_mediterranean_summer_plus.pdf
   ```
+- [x] **A3 图标/线宽放大**（`PaperProfile.visual_scale=1.35`）
+
 - [ ] **A3 视觉精调**
   - 标题卡宽度/字号/图例在 420×297 上是否仍偏大；
   - `gs=0.342`、`ts=0.75` 是否合适；

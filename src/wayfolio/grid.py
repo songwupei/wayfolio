@@ -30,6 +30,7 @@ class PaperProfile:
     margin_top: float
     margin_bottom: float
     mode: str = "booklet"
+    visual_scale: float = 1.0
 
     @property
     def content_w_mm(self) -> float:
@@ -83,6 +84,7 @@ A3 = PaperProfile(
     margin_top=15.0,
     margin_bottom=15.0,
     mode="poster",
+    visual_scale=1.35,
 )
 
 PAPERS = {"a4": A4, "a0": A0, "a3": A3}
