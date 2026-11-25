@@ -14,5 +14,11 @@ cd "$ROOT"
 PAPER="${1:-a0}"
 THEME="${2:-mediterranean_summer_plus}"
 DPI="${3:-150}"
+PLACE="${PLACE:-beijing/haidian/zizhuyuan}"
+
+# 地铁线随 place.bbox 自动重生成（500m 外扩，保留完整线路）
+if [[ "${REFRESH_TRANSIT:-1}" == "1" && -f .venv/bin/python ]]; then
+  .venv/bin/python tools/build_transit.py --place "$PLACE" >/dev/null
+fi
 
 exec bash scripts/build_one.sh "$PAPER" "$THEME" "$DPI"

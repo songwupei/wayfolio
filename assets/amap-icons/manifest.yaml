@@ -77,3 +77,12 @@ station_badges:
   station-4-9-16:
     file: badges/station-4-9-16.png
     label: 4/9/16
+  station-16:
+    file: badges/station-16.png
+    label: '16'
+  station-4:
+    file: badges/station-4.png
+    label: '4'
+  station-9:
+    file: badges/station-9.png
+    label: '9'
