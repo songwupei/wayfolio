@@ -190,23 +190,31 @@ class VectorProvider:
                                 },
                                 "geometry": {"type": "LineString", "coordinates": coords},
                             })
-                    # 票签式线路名：取线路在地图 bbox 内的一段中点
+                    # 顺线标签：每条线在地图 bbox 内取 1–2 个 30m 小段
                     if m.get("lines"):
                         line = unary_union([LineString(seg) for seg in m["lines"] if len(seg) > 1])
                         inside = line.intersection(box(bbox.west, bbox.south, bbox.east, bbox.north))
                         if not inside.is_empty:
                             parts = list(inside.geoms) if hasattr(inside, "geoms") else [inside]
                             part = max(parts, key=lambda g: g.length)
-                            pt = part.interpolate(0.5, normalized=True)
-                            tfeatures.append({
-                                "type": "Feature",
-                                "properties": {
-                                    "kind": "line-name",
-                                    "label": m.get("label", m.get("name", "")),
-                                    "color": m.get("color", "#666666"),
-                                },
-                                "geometry": {"type": "Point", "coordinates": [pt.x, pt.y]},
-                            })
+                            name = m.get("label", m.get("name", ""))
+                            fractions = (0.33, 0.67) if name != "16号线" and part.length > 0.004 else (0.5,)
+                            for frac in fractions:
+                                d = part.length * frac
+                                half = 0.0006  # 约 100m 的经纬度半长
+                                p1 = part.interpolate(max(0, d - half), normalized=False)
+                                p2 = part.interpolate(min(part.length, d + half), normalized=False)
+                                if p1.distance(p2) <= 1e-7:
+                                    continue
+                                tfeatures.append({
+                                    "type": "Feature",
+                                    "properties": {
+                                        "kind": "line-label",
+                                        "label": name,
+                                        "color": m.get("color", "#666666"),
+                                    },
+                                    "geometry": {"type": "LineString", "coordinates": [[p1.x, p1.y], [p2.x, p2.y]]},
+                                })
                 if self.transit_stations:
                     metro_by_id = {m.get("id"): m for m in tdata.get("metro", [])}
                     for st in tdata.get("stations", []):
