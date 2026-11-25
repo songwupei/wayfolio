@@ -13,7 +13,7 @@ ASSETS = ROOT / "assets" / "amap-icons"
 class TestAmapIcons(unittest.TestCase):
     def test_manifest(self):
         data = yaml.safe_load((ASSETS / "manifest.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(set(data["badges"]), {"sight", "food", "parking", "bus", "toilet", "shop"})
+        self.assertEqual(set(data["badges"]), {"sight", "food", "parking", "bus", "toilet", "shop", "metro"})
         for item in data["badges"].values():
             path = ASSETS / item["file"]
             self.assertTrue(path.exists(), path)

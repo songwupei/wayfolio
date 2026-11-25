@@ -3,7 +3,7 @@
 
 用法：
   python tools/boundary_overlay.py
-  python tools/boundary_overlay.py --boundary data/.../boundary_park.geojson
+  python tools/boundary_overlay.py --boundary data/.../boundary.geojson
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from shapely.ops import transform
 from wayfolio.crs import wgs84_to_gcj02
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BOUNDARY = ROOT / "data/Beijing/Haidian/Zizhuyuan/boundary_park.geojson"
+DEFAULT_BOUNDARY = ROOT / "data/Beijing/Haidian/Zizhuyuan/boundary.geojson"
 DEFAULT_PDF = ROOT / "out/Beijing/Haidian/Zizhuyuan/a0/amap.pdf"
 DEFAULT_IR = ROOT / "cache/ir_a0_amap.json"
 DEFAULT_OUT = ROOT / "out/_preview/boundary_tune.png"

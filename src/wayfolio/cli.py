@@ -72,6 +72,7 @@ def _make_ir(
     poster_path=None,
     display=None,
     transit_path=None,
+    boundary_path=None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -180,9 +181,9 @@ def _make_ir(
     if display and display.get("boundary"):
         from .boundary import attach_boundary
 
-        boundary_path = poster_path.parent / "boundary.geojson" if poster_path else None
-        if boundary_path:
-            attach_boundary(plan_obj, boundary_path, crs_name=crs)
+        boundary_file = boundary_path or (poster_path.parent / "boundary.geojson" if poster_path else None)
+        if boundary_file:
+            attach_boundary(plan_obj, boundary_file, crs_name=crs)
     ir = build_ir(plan_obj, provider, paper_obj, dpi=dpi, style=None, config=bundle)
     if theme is not None:
         ir["meta"]["theme"] = theme.id
@@ -303,6 +304,7 @@ def plan(
     poster_path = None
     display = None
     transit_path = None
+    boundary_path = None
     if place_id:
         try:
             place = resolve_place(place_id)
@@ -313,6 +315,7 @@ def plan(
         poi_data = place.pois
         poster_path = place.poster
         transit_path = place.transit
+        boundary_path = place.boundary
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -325,6 +328,7 @@ def plan(
             lang=lang, labels=labels, theme=theme_obj, poi_data=poi_data,
             poster_title=poster_title, poster_title_opacity=poster_title_opacity,
             poster_path=poster_path, display=display, transit_path=transit_path,
+            boundary_path=boundary_path,
         )
         problems = validate_ir(ir)
         if problems:
@@ -368,6 +372,7 @@ def _build_once(
     poster_path=None,
     display=None,
     transit_path=None,
+    boundary_path=None,
 ) -> Path:
     from .ir import validate_ir, write_ir
     from .postprocess import add_bookmarks
@@ -379,6 +384,7 @@ def _build_once(
         lang=lang, labels=labels, theme=theme, poi_data=poi_data,
         poster_title=poster_title, poster_title_opacity=poster_title_opacity,
         poster_path=poster_path, display=display, transit_path=transit_path,
+        boundary_path=boundary_path,
     )
     problems = validate_ir(ir)
     if problems:
@@ -482,6 +488,7 @@ def build(
     poster_path = None
     display = None
     transit_path = None
+    boundary_path = None
     slug_override = None
     if place_id:
         try:
@@ -493,6 +500,7 @@ def build(
         poi_data = place.pois
         poster_path = place.poster
         transit_path = place.transit
+        boundary_path = place.boundary
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -518,6 +526,7 @@ def build(
                     poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                     poster_path=poster_path, display=display, transit_path=transit_path,
+                    boundary_path=boundary_path,
                 )
         else:
             theme_obj = load_theme(theme_name) if theme_name else None
@@ -529,6 +538,7 @@ def build(
                 poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                 poster_path=poster_path, display=display, transit_path=transit_path,
+                boundary_path=boundary_path,
             )
     except (ValueError, OSError) as exc:
         typer.echo(f"build 失败：{exc}", err=True)

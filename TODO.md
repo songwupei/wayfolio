@@ -28,13 +28,13 @@
   - A4 同理，`a4.poster` 对 A4 模板无效。
 
 - [ ] **最终确认公园边界**
-  - 当前使用：`data/.../boundary_park.geojson`
+  - 当前使用：`data/.../boundary.geojson`
   - 状态：手描近似边界，不是测绘边界。
   - 已知问题：东侧可能压到国家图书馆/国图影院，南侧可能压到紫竹院路。
   - 调参：
     ```bash
     python tools/boundary_overlay.py
-    # 改 boundary_park.geojson
+    # 改 boundary.geojson
     python tools/amap_labels.py inventory \
       --place beijing/haidian/zizhuyuan --zoom 18
     ```
@@ -47,7 +47,7 @@
   - 文件：
     - 数据：`data/.../pois_amap.yaml` 的 `L-WATER-*`
     - 盘点：`cache/amap_labels/inventory_z18.csv`
-    - 状态表：`data/.../labels_water_review.csv`
+    - 状态表：`data/.../review/water_labels.csv`
 
 - [ ] **重出正式 PDF**
   ```bash
@@ -100,14 +100,14 @@
 - [ ] **补测试**
   - `feature_type: label` 的 schema/merge；
   - `display.amap_labels` 开关；
-  - `boundary_park.geojson` 是否有效/闭合；
+  - `boundary.geojson` 是否有效/闭合；
   - `merge` 跳过 `current_id` 的行为。
 
 - [ ] **更新文档**
   - `data/.../README.md` 已写文件说明、边界微调、inventory 流程。
   - 需要补：
     - `run.sh` 用法；
-    - `labels_water_review.csv` 的字段说明；
+    - `review/water_labels.csv` 的字段说明；
     - `boundary.geojson` 已废弃的说明。
 
 - [ ] **修正 `place.yaml` 顶部注释**
@@ -123,7 +123,7 @@
 
 - 高德公开 Place API 不返回“北小湖/南小湖/南长河”这类地图注记；`keywords=北小湖` count 0。
 - `amap_pois: false` 只对 `--basemap vector` 生效；`amap`/`osm` 瓦片上的字是烘死的。
-- `boundary_park.geojson` 是近似边界，印刷前需在 A0 上目视确认。
+- `boundary.geojson` 是近似边界，印刷前需在 A0 上目视确认。
 - `out/` 目录目前产物较少（之前被清理过）；需要时用 `./run.sh` 或 `build_one.sh` 重出。
 
 ## 快速命令
