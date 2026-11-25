@@ -73,6 +73,9 @@ class VectorProvider:
         transit_label_halo_width: float = 1.6,
         transit_label_padding: float = 2,
         transit_label_keep_upright: bool = True,
+        transit_label_placement: str = "line",
+        transit_label_color: str = "line",
+        transit_label_halo_color: str = "paper",
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -92,6 +95,9 @@ class VectorProvider:
         self.transit_label_halo_width = transit_label_halo_width
         self.transit_label_padding = transit_label_padding
         self.transit_label_keep_upright = transit_label_keep_upright
+        self.transit_label_placement = transit_label_placement
+        self.transit_label_color = transit_label_color
+        self.transit_label_halo_color = transit_label_halo_color
 
     def fetch(
         self,
@@ -126,7 +132,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}|base{base:.0f}|v18".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v19".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -333,6 +339,9 @@ class VectorProvider:
                     args["transit_label_halo_width"] = self.transit_label_halo_width
                     args["transit_label_padding"] = self.transit_label_padding
                     args["transit_label_keep_upright"] = self.transit_label_keep_upright
+                    args["transit_label_placement"] = self.transit_label_placement
+                    args["transit_label_color"] = self.transit_label_color
+                    args["transit_label_halo_color"] = self.transit_label_halo_color
                     line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
                     line_icons.append("line-label-pill")
                     line_icons += [

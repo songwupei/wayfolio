@@ -75,6 +75,7 @@ def _make_ir(
     boundary_path=None,
     legend_path=None,
     layout_path=None,
+    transit_label_path=None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -98,7 +99,10 @@ def _make_ir(
         .get("transit", {})
     )
     transit_style = transit_cfg.get("style", "color")
-    transit_labels = transit_cfg.get("labels", {})
+    transit_labels = dict(transit_cfg.get("labels", {}))
+    if transit_label_path and Path(transit_label_path).exists():
+        doc = yaml.safe_load(Path(transit_label_path).read_text(encoding="utf-8")) or {}
+        transit_labels.update(doc.get("transit_label", doc) or {})
     if basemap == "stub":
         provider = StubProvider()
     elif basemap == "osm":
@@ -140,6 +144,9 @@ def _make_ir(
             transit_label_halo_width=transit_labels.get("halo_width", 1.6),
             transit_label_padding=transit_labels.get("padding", 2),
             transit_label_keep_upright=transit_labels.get("keep_upright", True),
+            transit_label_placement=transit_labels.get("placement", "line"),
+            transit_label_color=transit_labels.get("color", "line"),
+            transit_label_halo_color=transit_labels.get("halo_color", "paper"),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")
@@ -337,6 +344,7 @@ def plan(
     boundary_path = None
     legend_path = None
     layout_path = None
+    transit_label_path = None
     if place_id:
         try:
             place = resolve_place(place_id)
@@ -350,6 +358,7 @@ def plan(
         boundary_path = place.boundary
         legend_path = place.legend
         layout_path = place.layout
+        transit_label_path = place.transit_label
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -363,6 +372,7 @@ def plan(
             poster_title=poster_title, poster_title_opacity=poster_title_opacity,
             poster_path=poster_path, display=display, transit_path=transit_path,
             boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
+            transit_label_path=transit_label_path,
         )
         problems = validate_ir(ir)
         if problems:
@@ -409,6 +419,7 @@ def _build_once(
     boundary_path=None,
     legend_path=None,
     layout_path=None,
+    transit_label_path=None,
 ) -> Path:
     from .ir import validate_ir, write_ir
     from .postprocess import add_bookmarks
@@ -421,6 +432,7 @@ def _build_once(
         poster_title=poster_title, poster_title_opacity=poster_title_opacity,
         poster_path=poster_path, display=display, transit_path=transit_path,
         boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
+        transit_label_path=transit_label_path,
     )
     problems = validate_ir(ir)
     if problems:
@@ -532,6 +544,7 @@ def build(
     boundary_path = None
     legend_path = None
     layout_path = None
+    transit_label_path = None
     slug_override = None
     if place_id:
         try:
@@ -546,6 +559,7 @@ def build(
         boundary_path = place.boundary
         legend_path = place.legend
         layout_path = place.layout
+        transit_label_path = place.transit_label
         from .display import load_display
 
         display = load_display(place.display, paper)
@@ -572,6 +586,7 @@ def build(
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                     poster_path=poster_path, display=display, transit_path=transit_path,
                     boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
+                    transit_label_path=transit_label_path,
                 )
         else:
             theme_obj = load_theme(theme_name) if theme_name else None
@@ -584,6 +599,7 @@ def build(
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                 poster_path=poster_path, display=display, transit_path=transit_path,
                 boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
+                transit_label_path=transit_label_path,
             )
     except (ValueError, OSError) as exc:
         typer.echo(f"build 失败：{exc}", err=True)

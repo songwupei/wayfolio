@@ -23,6 +23,8 @@ const C = Object.assign({
   grass: '#E8F1DC', building: '#D9D4CA', road_major: '#BE917C',
   road_minor: '#D0AE99', road_path: '#C9BAAB', halo: '#FBF9F4'
 }, cfg.colors || {});
+const TL_COLOR = (cfg.transit_label_color || 'line') === 'line' ? ['get', 'color'] : (C[cfg.transit_label_color] || cfg.transit_label_color);
+const TL_HALO = C[cfg.transit_label_halo_color || 'paper'] || C.paper;
 document.body.style.background = C.paper;
 document.getElementById('map').style.width = cfg.cssWidth + 'px';
 document.getElementById('map').style.height = cfg.cssHeight + 'px';
@@ -58,7 +60,7 @@ const style = {
     {id: 'road-label', type: 'symbol', source: 'road', filter: ['has', 'name'], layout: {
       'text-field': ['get', 'name'], 'text-font': [RL.font || 'IBM Plex Sans'],
       'text-size': ['match', ['get', 'highway'], ['trunk','primary'], RL.size_major || 13, ['tertiary','secondary'], RL.size_secondary || 12, RL.size_minor || 10],
-      'symbol-placement': 'line', 'text-padding': RL.padding ?? 2,
+      'symbol-placement': cfg.transit_label_placement || 'line', 'text-padding': RL.padding ?? 2,
       'symbol-spacing': RL.spacing || 250,
       'text-allow-overlap': RL.allow_overlap === true,
       'visibility': RL.show === false ? 'none' : 'visible'}, paint: {'text-color': C[RL.color] || C.muted, 'text-halo-color': C[RL.halo] || C.halo, 'text-halo-width': RL.halo_width ?? 1.4}}
@@ -205,7 +207,7 @@ if (cfg.transit_geojson) {
       layout: {
         'text-field': ['get', 'label'],
         'text-font': [cfg.transit_label_font || 'IBM Plex Sans'],
-        'symbol-placement': 'line',
+        'symbol-placement': cfg.transit_label_placement || 'line',
         'symbol-spacing': cfg.transit_label_spacing || 400,
         'text-size': cfg.transit_label_size || 10,
         'text-padding': cfg.transit_label_padding ?? 2,
@@ -214,8 +216,8 @@ if (cfg.transit_geojson) {
         'text-keep-upright': cfg.transit_label_keep_upright !== false
       },
       paint: {
-        'text-color': ['get', 'color'],
-        'text-halo-color': C.paper,
+        'text-color': TL_COLOR,
+        'text-halo-color': TL_HALO,
         'text-halo-width': cfg.transit_label_halo_width || 1.6
       }
     });
@@ -226,15 +228,15 @@ if (cfg.transit_geojson) {
       layout: {
         'text-field': ['get', 'label'],
         'text-font': [cfg.transit_label_font || 'IBM Plex Sans'],
-        'symbol-placement': 'line',
+        'symbol-placement': cfg.transit_label_placement || 'line',
         'text-size': cfg.transit_label_size || 10,
         'text-padding': cfg.transit_label_padding ?? 2,
         'text-allow-overlap': true,
         'text-keep-upright': cfg.transit_label_keep_upright !== false
       },
       paint: {
-        'text-color': ['get', 'color'],
-        'text-halo-color': C.paper,
+        'text-color': TL_COLOR,
+        'text-halo-color': TL_HALO,
         'text-halo-width': cfg.transit_label_halo_width || 1.6
       }
     });
