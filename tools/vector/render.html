@@ -16,6 +16,7 @@ const ICONS = Object.assign(
   LINE_ICONS
 );
 const TSTYLE = cfg.transit_style || 'color';
+const RL = (cfg.layout_content && cfg.layout_content.road_labels) || {};
 const C = Object.assign({
   paper: '#F7F3EA', ink: '#1E2A22', green: '#3C6E52', accent: '#B65C3A',
   muted: '#6E7A6B', water: '#CFE0DC', land: '#F2EFE8', forest: '#DCEBCB',
@@ -55,9 +56,12 @@ const style = {
       'line-width': ['match', ['get', 'highway'], ['trunk','primary','motorway'], 4.4, ['tertiary','secondary'], 3, ['residential','unclassified','service'], 2, ['footway','cycleway','path'], 1.1, 1.4]},
       layout: {'line-cap': 'round', 'line-join': 'round'}},
     {id: 'road-label', type: 'symbol', source: 'road', filter: ['has', 'name'], layout: {
-      'text-field': ['get', 'name'], 'text-font': ['IBM Plex Sans'],
-      'text-size': ['match', ['get', 'highway'], ['trunk','primary'], 13, ['tertiary','secondary'], 12, 10],
-      'symbol-placement': 'line', 'text-padding': 2}, paint: {'text-color': C.muted, 'text-halo-color': C.halo, 'text-halo-width': 1.4}}
+      'text-field': ['get', 'name'], 'text-font': [RL.font || 'IBM Plex Sans'],
+      'text-size': ['match', ['get', 'highway'], ['trunk','primary'], RL.size_major || 13, ['tertiary','secondary'], RL.size_secondary || 12, RL.size_minor || 10],
+      'symbol-placement': 'line', 'text-padding': RL.padding ?? 2,
+      'symbol-spacing': RL.spacing || 250,
+      'text-allow-overlap': RL.allow_overlap === true,
+      'visibility': RL.show === false ? 'none' : 'visible'}, paint: {'text-color': C[RL.color] || C.muted, 'text-halo-color': C[RL.halo] || C.halo, 'text-halo-width': RL.halo_width ?? 1.4}}
   ]
 };
 if (cfg.transit_geojson) {
