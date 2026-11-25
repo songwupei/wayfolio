@@ -23,6 +23,7 @@ class Place:
     display: Path
     poster: Path
     transit: Path
+    legend: Path
 
 
 def available_places() -> list[Place]:
@@ -41,6 +42,7 @@ def available_places() -> list[Place]:
             display=base / item.get("display", "display.yaml"),
             poster=base / item.get("poster", "display.yaml"),
             transit=base / item.get("transit", "transit.yaml"),
+            legend=base / item.get("legend", "legend.yaml"),
         ))
     return out
 

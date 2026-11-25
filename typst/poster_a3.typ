@@ -37,17 +37,29 @@
 #let notes-cfg = pc.at("notes", default: (:))
 #let notes-text = notes-cfg.at("text", default: i18n.poster.notes)
 #let notes-show = notes-cfg.at("show", default: true)
-#let legend-cfg = pc.at("legend", default: (:))
-#let legend-show = legend-cfg.at("show", default: true)
-#let legend-title = legend-cfg.at("title", default: "POI 分类 / Categories")
-#let legend-items = legend-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+// 图例独立配置 legend.yaml（旧 IR 回落到 poster_content.legend）
+#let lg = cfg.at("legend_content", default: pc.at("legend", default: (:)))
+#let legend-show = display.at("legend", default: true) and lg.at("show", default: true)
+#let legend-title = lg.at("title", default: i18n.poster.legend_title)
+#let poi-cfg = lg.at("categories", default: pc.at("legend", default: (:)))
+#let poi-show = poi-cfg.at("show", default: true)
+#let poi-title = poi-cfg.at("title", default: "POI 分类 / Categories")
+#let poi-items = poi-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+#let grid-cfg = lg.at("grid", default: (:))
+#let grid-label = grid-cfg.at("label", default: "网格格线")
+#let level-labels = lg.at("levels", default: ()).map(it => it.at("label", default: ""))
+#let level-1 = if level-labels.len() > 0 { level-labels.at(0) } else { "一级 POI" }
+#let level-2 = if level-labels.len() > 1 { level-labels.at(1) } else { "二级 / 三级 POI" }
 #let footer-raw = pc.at("footer", default: (:))
 #let footer-cfg = if type(footer-raw) == array { ("show": true, "lines": footer-raw) } else { footer-raw }
 #let footer-show = footer-cfg.at("show", default: true)
 #let footer-lines = footer-cfg.at("lines", default: ())
-#let transit-cfg = pc.at("transit_legend", default: (:))
+#let transit-cfg = lg.at("transit", default: pc.at("transit_legend", default: (:)))
 #let transit-show = transit-cfg.at("show", default: false)
 #let transit-items = transit-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+#let transit-station-label = transit-cfg.at("station_label", default: "地铁站")
+#let boundary-cfg = lg.at("boundary", default: (:))
+#let boundary-label = boundary-cfg.at("label", default: "公园边界")
 
 #let cw = pm.content.at(0) * 1mm
 #let ch = pm.content.at(1) * 1mm
@@ -200,20 +212,20 @@
         #v(6mm * gs)
       ]
     ]
-    #if legend-show and legend-items.len() > 0 [
+    #if legend-show and poi-show and poi-items.len() > 0 [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
-      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#legend-title]
+      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
       #v(2.5mm * gs)
       #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
-        ..legend-items.map(it => box[
+        ..poi-items.map(it => box[
           #image("/" + it.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#it.label]
         ]).flatten()
       )
-    ] else if legend-show [
+    ] else if legend-show and poi-show [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
       #v(4mm * gs)
-      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#legend-title]
+      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#poi-title]
       #v(2.5mm * gs)
       #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
         ..pl.values().map(l => box[
@@ -231,23 +243,24 @@
 #let show-trip = display.at("trip", default: false)
 #let show-boundary = display.at("boundary", default: false)
 
+#if legend-show [
 #place(bottom + left, dx: 14mm * gs, dy: if compact { -28mm * gs } else { -18mm * gs }, block(
   fill: paper.transparentize(3%), inset: 8mm * gs, radius: 3mm * gs,
   stroke: 0.6pt * ts + ink.transparentize(62%),
 )[
-  #text(size: 18pt * ts, weight: "bold", fill: green)[#i18n.poster.legend_title]
+  #text(size: 18pt * ts, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm * gs)
   #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * 1.0,
-    rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [网格格线],
-    circle(radius: 6.5pt * ts, fill: green), [一级 POI],
-    circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [二级 / 三级 POI],
+    rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [#grid-label],
+    circle(radius: 6.5pt * ts, fill: green), [#level-1],
+    circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [#level-2],
   )
-  #if show-amap and legend-items.len() > 0 [
+  #if show-amap and poi-show and poi-items.len() > 0 [
     #v(3mm * gs)
-    #text(size: 11pt * ts, weight: "bold", fill: green)[POI]
+    #text(size: 11pt * ts, weight: "bold", fill: green)[#poi-title]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
-      ..legend-items.map(it => box[
+      ..poi-items.map(it => box[
         #image("/" + it.icon, width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
       ]).flatten()
     )
@@ -257,7 +270,7 @@
     #text(size: 11pt * ts, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #v(1.2mm * gs)
     #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 7mm * gs,
-      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[地铁站]],
+      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#transit-station-label]],
       ..transit-items.map(it => box[
         #image("/" + it.icon, width: 9mm * 1.0) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
       ]).flatten()
@@ -277,10 +290,11 @@
   #if show-boundary [
     #v(3mm * gs)
     #grid(columns: (auto, auto), column-gutter: 8mm * gs,
-      rect(width: 28pt * ts, height: 15pt * ts, stroke: (paint: green, thickness: 1.2pt * ts, dash: (4pt * ts, 2pt * ts))), [公园边界],
+      rect(width: 28pt * ts, height: 15pt * ts, stroke: (paint: green, thickness: 1.2pt * ts, dash: (4pt * ts, 2pt * ts))), [#boundary-label],
     )
   ]
 ])
+]
 
 // 底部说明（独立页脚，不进标题卡）
 #if compact {

@@ -17,6 +17,7 @@ DEFAULTS = {
     "boundary": False,
     "grid": True,
     "grid_style": "solid",
+    "legend": True,
 }
 
 
