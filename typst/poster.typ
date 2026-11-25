@@ -42,6 +42,22 @@
 #let legend-item-size = legend-lay.at("item_pt", default: 9.5) * 1pt
 #let legend-icon-width = legend-lay.at("icon_mm", default: 4.4) * 1mm
 #let legend-line-width = legend-lay.at("line_mm", default: 9) * 1mm
+#let card-lay = lay.at("card", default: (:))
+#let card-pos = card-lay.at("position", default: "top-right")
+#let card-offset = card-lay.at("offset_mm", default: (-14, 14))
+#let card-opacity = card-lay.at("opacity", default: 0.70)
+#let legend-pos = legend-lay.at("position", default: "bottom-left")
+#let legend-offset = legend-lay.at("offset_mm", default: (14, -28))
+#let legend-bg-opacity = legend-lay.at("background_opacity", default: 0.95)
+#let legend-border-opacity = legend-lay.at("border_opacity", default: 0.35)
+#let positions = (
+  "top-left": top + left,
+  "top-right": top + right,
+  "bottom-left": bottom + left,
+  "bottom-right": bottom + right,
+)
+#let card-align = positions.at(card-pos, default: top + right)
+#let legend-align = positions.at(legend-pos, default: bottom + left)
 #let footer-size = lay.at("footer", default: (:)).at("size_pt", default: 11.5) * 1pt
 #let attribution-size = lay.at("attribution", default: (:)).at("size_pt", default: 9.5) * 1pt
 
@@ -192,13 +208,13 @@
 #let compact = title_mode == "compact"
 #let full = title_mode == "full"
 #let pl = cfg.at("poi_layers", default: (:))
-#let card-fill = paper.transparentize(if full { 3% } else { (1 - title_opacity) * 100% })
+#let card-fill = paper.transparentize((1 - card-opacity) * 100%)
 #let card-width = if full { 470mm } else { 340mm }
 #let card-inset = if full { 15mm } else { 10mm }
 #let rule-width = if full { 180mm } else { 140mm }
 
 #if display.at("poster", default: true) and title_mode != "none" {
-  place(top + right, dx: -14mm, dy: 14mm, block(
+  place(card-align, dx: card-offset.at(0) * 1mm, dy: card-offset.at(1) * 1mm, block(
     width: card-width, fill: card-fill, inset: card-inset, radius: 3mm,
     stroke: 0.4pt + ink.transparentize(45%),
   )[
@@ -269,9 +285,9 @@
 #let show-boundary = display.at("boundary", default: false)
 
 #if legend-show [
-#place(bottom + left, dx: 14mm, dy: if compact { -28mm } else { -18mm }, block(
-  fill: paper.transparentize(3%), inset: 8mm, radius: 3mm,
-  stroke: 0.6pt + ink.transparentize(62%),
+#place(legend-align, dx: legend-offset.at(0) * 1mm, dy: legend-offset.at(1) * 1mm, block(
+  fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm, radius: 3mm,
+  stroke: 0.6pt + ink.transparentize((1 - legend-border-opacity) * 100%),
 )[
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm)

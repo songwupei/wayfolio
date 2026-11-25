@@ -83,25 +83,6 @@ if (cfg.transit_geojson) {
       }
     },
     {
-      id: 'transit-line-label', type: 'symbol', source: 'transit',
-      filter: ['==', ['get', 'kind'], 'line'],
-      layout: {
-        'symbol-placement': 'line',
-        'text-field': ['get', 'label'],
-        'text-font': ['IBM Plex Sans'],
-        'text-size': 9,
-        'text-letter-spacing': 0.06,
-        'symbol-spacing': 380,
-        'text-keep-upright': true,
-        'text-padding': 4
-      },
-      paint: {
-        'text-color': ['get', 'color'],
-        'text-halo-color': C.paper,
-        'text-halo-width': 1.5
-      }
-    },
-    {
       id: 'transit-station', type: 'symbol', source: 'transit',
       filter: ['==', ['get', 'kind'], 'station'],
       layout: {
@@ -209,6 +190,29 @@ if (cfg.amap_labels !== false) {
       }
     });
   }
+}
+
+if (cfg.transit_geojson) {
+  style.layers.push({
+    id: 'transit-line-name', type: 'symbol', source: 'transit',
+    filter: ['==', ['get', 'kind'], 'line-name'],
+    layout: {
+      'icon-image': 'line-label-pill',
+      'icon-text-fit': 'both',
+      'icon-text-fit-padding': [2, 5, 2, 5],
+      'text-field': ['get', 'label'],
+      'text-font': ['IBM Plex Sans'],
+      'text-size': 10,
+      'text-allow-overlap': true,
+      'text-padding': 2
+    },
+    paint: {'text-color': ['get', 'color']}
+  });
+  // 地铁线压在道路名下面，车站/线路名仍在上面
+  const lineLayers = style.layers.filter(l => l.id === 'transit-line-casing' || l.id === 'transit-line');
+  style.layers = style.layers.filter(l => !lineLayers.includes(l));
+  const roadIdx = style.layers.findIndex(l => l.id === 'road-label');
+  if (roadIdx >= 0) style.layers.splice(roadIdx, 0, ...lineLayers);
 }
 
 const map = new maplibregl.Map({

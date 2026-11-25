@@ -14,7 +14,8 @@ Image.MAX_IMAGE_PIXELS = None
 
 import geopandas as gpd
 import yaml
-from shapely.geometry import box
+from shapely.geometry import LineString, box
+from shapely.ops import unary_union
 
 from ..crs import BBox
 from ..style import Style
@@ -94,6 +95,7 @@ class VectorProvider:
         render_files = [ROOT / "tools" / "vector" / "render.html", ROOT / "tools" / "vector" / "render-one.cjs"]
         if all(f.exists() for f in render_files):
             render_tag = hashlib.sha1(b"".join(f.read_bytes() for f in render_files)).hexdigest()[:10]
+        provider_tag = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:10]
         poi_tag = poi_tag + ("1" if self.amap_pois else "0") + ("1" if self.amap_labels else "0")
         transit_tag = "0"
         if self.transit and self.transit_path and self.transit_path.exists():
@@ -106,7 +108,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|vs{self.visual_scale:.2f}|base{base:.0f}|v14".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|base{base:.0f}|v15".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -186,6 +188,23 @@ class VectorProvider:
                                 },
                                 "geometry": {"type": "LineString", "coordinates": coords},
                             })
+                    # 票签式线路名：取线路在地图 bbox 内的一段中点
+                    if m.get("lines"):
+                        line = unary_union([LineString(seg) for seg in m["lines"] if len(seg) > 1])
+                        inside = line.intersection(box(bbox.west, bbox.south, bbox.east, bbox.north))
+                        if not inside.is_empty:
+                            parts = list(inside.geoms) if hasattr(inside, "geoms") else [inside]
+                            part = max(parts, key=lambda g: g.length)
+                            pt = part.interpolate(0.5, normalized=True)
+                            tfeatures.append({
+                                "type": "Feature",
+                                "properties": {
+                                    "kind": "line-name",
+                                    "label": m.get("label", m.get("name", "")),
+                                    "color": m.get("color", "#666666"),
+                                },
+                                "geometry": {"type": "Point", "coordinates": [pt.x, pt.y]},
+                            })
                 if self.transit_stations:
                     metro_by_id = {m.get("id"): m for m in tdata.get("metro", [])}
                     for st in tdata.get("stations", []):
@@ -264,6 +283,7 @@ class VectorProvider:
                     args["transit_stations"] = self.transit_stations
                     args["visual_scale"] = self.visual_scale
                     line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
+                    line_icons.append("line-label-pill")
                     line_icons += [
                         "station-" + "-".join(sorted((x.replace("M", "") for x in st.get("lines", [])), key=int))
                         for st in tdata.get("stations", []) if st.get("lines")
