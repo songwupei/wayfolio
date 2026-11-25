@@ -131,8 +131,13 @@
   }
 }
 
+#let grid-style = display.at("grid_style", default: "solid")
 #let grid-stroke(state) = {
-  if state == "partial" {
+  if grid-style == "dashed" {
+    (paint: green.transparentize(55%), thickness: 0.35pt, dash: (3pt, 2pt))
+  } else if grid-style == "dotted" {
+    (paint: green.transparentize(55%), thickness: 0.35pt, dash: (1pt, 2pt))
+  } else if state == "partial" {
     (paint: green.transparentize(55%), thickness: 0.35pt, dash: "dashed")
   } else {
     (paint: green.transparentize(45%), thickness: 0.35pt)
@@ -168,6 +173,7 @@
 }
 
 #let draw-grid(p) = {
+  if not display.at("grid", default: true) { return }
   for c in p.cells {
     place(top + left, dx: c.x * content-w, dy: c.y * content-h,
       rect(width: c.w * content-w, height: c.h * content-h,

@@ -73,10 +73,20 @@
   }
 }
 
-// 网格
+// 网格：底图之上、图例之下
+#let grid-show = display.at("grid", default: true)
+#let grid-style = display.at("grid_style", default: "solid")
+#let grid-line-stroke = if grid-style == "dashed" {
+  (paint: green.transparentize(58%), thickness: 0.7pt * ts, dash: (4pt * ts, 3pt * ts))
+} else if grid-style == "dotted" {
+  (paint: green.transparentize(58%), thickness: 0.7pt * ts, dash: (1pt * ts, 2.5pt * ts))
+} else {
+  0.9pt * ts + green.transparentize(50%)
+}
+#if grid-show [
 #for c in p.cells {
   place(top + left, dx: c.x * cw, dy: c.y * ch,
-    rect(width: c.w * cw, height: c.h * ch, stroke: 0.9pt * ts + green.transparentize(50%)))
+    rect(width: c.w * cw, height: c.h * ch, stroke: grid-line-stroke))
   if c.w > 0.08 and c.h > 0.08 {
     place(top + left, dx: c.x * cw + 6mm * gs, dy: c.y * ch + 4mm * gs,
       box(fill: paper.transparentize(6%), inset: (x: 3mm * gs, y: 1.5mm * gs), radius: 1.5mm * gs)[
@@ -90,6 +100,7 @@
         #text(size: 15pt * ts, fill: accent, weight: "bold")[#days.map(d => "D" + str(d)).join(" ")]])
   }
 }
+]
 
 // 路线：Day 1 实线 / Day 2 虚线
 #if display.at("trip", default: false) [

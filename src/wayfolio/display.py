@@ -15,6 +15,8 @@ DEFAULTS = {
     "transit_stations": True,
     "trip": False,
     "boundary": False,
+    "grid": True,
+    "grid_style": "solid",
 }
 
 
@@ -29,8 +31,13 @@ def load_display(path: Path | str | None, paper: str) -> dict[str, bool]:
     root = data.get("display", data) or {}
     section = root.get(paper.lower(), {}) or {}
     for key in DEFAULTS:
-        if key in section:
-            if not isinstance(section[key], bool):
-                raise ValueError(f"{file.name} {paper}.{key} 必须是布尔值")
-            result[key] = section[key]
+        if key not in section:
+            continue
+        value = section[key]
+        if key == "grid_style":
+            if value not in ("solid", "dashed", "dotted"):
+                raise ValueError(f"{file.name} {paper}.grid_style 只能是 solid / dashed / dotted")
+        elif not isinstance(value, bool):
+            raise ValueError(f"{file.name} {paper}.{key} 必须是布尔值")
+        result[key] = value
     return result
