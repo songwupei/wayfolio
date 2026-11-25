@@ -27,7 +27,7 @@ def _check_blank_pages(doc, ir: dict) -> list[str]:
 
 def _check_dpi(ir: dict) -> list[str]:
     problems = []
-    floors = {"a4": 120, "a0": 100}
+    floors = {"a4": 120, "a0": 100, "a3": 110}
     floor = floors.get(ir["meta"]["paper"].lower(), 100)
     if "amap" in str(ir["meta"].get("basemap", "")):
         floor = 60

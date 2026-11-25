@@ -1,0 +1,291 @@
+// 途册 Wayfolio · A0 单张挂图
+// 编译：typst compile typst/poster.typ out/zizhuyuan_a0_osm.pdf \
+//         --input ir_path=cache/ir_a0_osm.json --root .
+
+#let ir = json("/" + sys.inputs.ir_path)
+#let meta = ir.meta
+#let i18n = meta.at("i18n", default: (:))
+#let p = ir.pages.at(0)
+#let cfg = meta.at("config", default: (:))
+#let display = cfg.at("display", default: (:))
+#let pm = cfg.paper
+#let pal = cfg.at("style", default: (:)).at("palette", default: (:))
+#let fonts = cfg.at("style", default: (:)).at("fonts", default: (:))
+#let paper = rgb(pal.at("paper", default: "#F7F3EA"))
+#let ink = rgb(pal.at("ink", default: "#1E2A22"))
+#let green = rgb(pal.at("green", default: "#3C6E52"))
+#let accent = rgb(pal.at("accent", default: "#B65C3A"))
+#let muted = rgb(pal.at("muted", default: "#6E7A6B"))
+#let serif = fonts.at("text", default: (:)).at("family", default: ("Noto Serif CJK SC",))
+#let sans = fonts.at("label", default: (:)).at("family", default: ("Noto Sans CJK SC",))
+#let display-font = fonts.at("display", default: (:)).at("family", default: serif)
+
+// 右上标题卡内容（place 目录 poster.yaml）
+#let pc = cfg.at("poster_content", default: (:))
+#let pc-title = pc.at("title", default: (:))
+#let title-text = pc-title.at("text", default: p.title)
+#let title-show = pc-title.at("show", default: true)
+#let sub-cfg = pc.at("subtitle", default: (:))
+#let subtitle-text = sub-cfg.at("text", default: meta.at("trip", default: "") + i18n.poster.trip_suffix)
+#let subtitle-show = sub-cfg.at("show", default: true)
+#let coord-cfg = pc.at("coordinates", default: (:))
+#let coords-text = coord-cfg.at("text", default: meta.center_label)
+#let coords-show = coord-cfg.at("show", default: true)
+#let brand-cfg = pc.at("brand", default: (:))
+#let brand-text = brand-cfg.at("text", default: i18n.poster.brand)
+#let brand-show = brand-cfg.at("show", default: true)
+#let notes-cfg = pc.at("notes", default: (:))
+#let notes-text = notes-cfg.at("text", default: i18n.poster.notes)
+#let notes-show = notes-cfg.at("show", default: true)
+#let legend-cfg = pc.at("legend", default: (:))
+#let legend-show = legend-cfg.at("show", default: true)
+#let legend-title = legend-cfg.at("title", default: "POI 分类 / Categories")
+#let legend-items = legend-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+#let footer-raw = pc.at("footer", default: (:))
+#let footer-cfg = if type(footer-raw) == array { ("show": true, "lines": footer-raw) } else { footer-raw }
+#let footer-show = footer-cfg.at("show", default: true)
+#let footer-lines = footer-cfg.at("lines", default: ())
+#let transit-cfg = pc.at("transit_legend", default: (:))
+#let transit-show = transit-cfg.at("show", default: false)
+#let transit-items = transit-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
+
+#let cw = pm.content.at(0) * 1mm
+#let ch = pm.content.at(1) * 1mm
+// A3: 版面按 A0 版心等比缩放，字号用较温和的 type scale
+#let gs = 0.342
+#let ts = 0.75
+
+#let mg = pm.margins_mm
+#set page(width: pm.width_mm * 1mm, height: pm.height_mm * 1mm,
+  margin: (inside: mg.inside * 1mm, outside: mg.outside * 1mm,
+           top: mg.top * 1mm, bottom: mg.bottom * 1mm), fill: paper)
+#set text(font: serif, lang: i18n.lang, size: 10pt * ts, fill: ink)
+
+#place(top + left, image("/" + p.image.path, width: cw, height: ch))
+#if display.at("boundary", default: false) {
+  for ring in p.at("boundary", default: ()) {
+    for i in range(1, ring.len()) {
+      place(top + left, line(
+        start: (ring.at(i - 1).at(0) * cw, ring.at(i - 1).at(1) * ch),
+        end: (ring.at(i).at(0) * cw, ring.at(i).at(1) * ch),
+        stroke: (paint: green, thickness: 2.2pt * ts, dash: (5pt * ts, 3pt * ts))))
+    }
+  }
+}
+
+// 网格
+#for c in p.cells {
+  place(top + left, dx: c.x * cw, dy: c.y * ch,
+    rect(width: c.w * cw, height: c.h * ch, stroke: 0.9pt * ts + green.transparentize(50%)))
+  if c.w > 0.08 and c.h > 0.08 {
+    place(top + left, dx: c.x * cw + 6mm * gs, dy: c.y * ch + 4mm * gs,
+      box(fill: paper.transparentize(6%), inset: (x: 3mm * gs, y: 1.5mm * gs), radius: 1.5mm * gs)[
+        #text(size: 22pt * ts, weight: "bold", fill: green)[#c.label]])
+  }
+  let days = p.at("day_labels", default: (:)).at(c.label, default: ())
+  if display.at("trip", default: false) and days.len() > 0 {
+    place(top + left, dx: (c.x + c.w) * cw - 38mm * gs, dy: c.y * ch + 4mm * gs,
+      box(fill: paper.transparentize(4%), inset: (x: 3.5mm * gs, y: 1.5mm * gs), radius: 2mm * gs,
+        stroke: 0.8pt * ts + accent.transparentize(50%))[
+        #text(size: 15pt * ts, fill: accent, weight: "bold")[#days.map(d => "D" + str(d)).join(" ")]])
+  }
+}
+
+// 路线：Day 1 实线 / Day 2 虚线
+#if display.at("trip", default: false) [
+#for seg in p.route {
+  let pts = seg.at("points")
+  let day = seg.at("day", default: 1)
+  for i in range(1, pts.len()) {
+    let a = (pts.at(i - 1).at(0) * cw, pts.at(i - 1).at(1) * ch)
+    let b = (pts.at(i).at(0) * cw, pts.at(i).at(1) * ch)
+    place(top + left, line(start: a, end: b, stroke: 5.4pt * ts + paper.transparentize(8%)))
+    place(top + left, line(start: a, end: b, stroke: if day == 1 {
+      2.4pt * ts + accent
+    } else {
+      (paint: green, thickness: 2.4pt * ts, dash: (5pt * ts, 3pt * ts))
+    }))
+  }
+}
+]
+
+// POI：只画点 + 编号，名字交给索引
+#let halo-id(body, size, colour) = box(baseline: 0.3em)[
+  #for (dx, dy) in ((-1.2pt * ts, -1pt * ts), (0pt * ts, -1.3pt * ts), (1.2pt * ts, -1pt * ts),
+                     (-1.4pt * ts, 0pt * ts), (1.4pt * ts, 0pt * ts),
+                     (-1.2pt * ts, 1pt * ts), (0pt * ts, 1.3pt * ts), (1.2pt * ts, 1pt * ts)) {
+    place(dx: dx, dy: dy, text(size: size, weight: "bold", fill: paper)[#body])
+  }
+  #text(size: size, weight: "bold", fill: colour)[#body]
+]
+
+#if display.at("pois", default: true) [
+#for q in p.pois {
+  let lvl = q.at("level", default: 1)
+  let dot = circle(radius: if lvl == 1 { 7pt * ts } else { 5pt * ts },
+    fill: if lvl == 1 { green } else { paper },
+    stroke: if lvl == 1 { 1.8pt * ts + paper } else { 1.8pt * ts + green })
+  let label = halo-id(q.id, if lvl == 1 { 15pt * ts } else { 12pt * ts }, if lvl == 1 { green } else { ink })
+  if q.at("anchor", default: "left") == "right" {
+    place(top + right, dx: -(1 - q.x) * cw - 5pt * ts, dy: q.y * ch,
+      box(baseline: 0.3em)[#label #h(4pt * ts) #dot])
+  } else {
+    place(top + left, dx: q.x * cw, dy: q.y * ch,
+      box(baseline: 0.3em)[#dot #h(4pt * ts) #label])
+  }
+}
+]
+
+// 标题卡 / 页脚
+#let poster_cfg = cfg.at("poster", default: (:))
+#let title_mode = poster_cfg.at("title_mode", default: "compact")
+#let title_opacity = poster_cfg.at("title_opacity", default: 0.70)
+#let compact = title_mode == "compact"
+#let full = title_mode == "full"
+#let pl = cfg.at("poi_layers", default: (:))
+#let card-fill = paper.transparentize(if full { 3% } else { (1 - title_opacity) * 100% })
+#let card-width = if full { 470mm * gs } else { 340mm * gs }
+#let card-inset = if full { 15mm * gs } else { 10mm * gs }
+#let title-size = if full { 92pt * ts } else { 80pt * ts }
+#let rule-width = if full { 180mm * gs } else { 140mm * gs }
+
+#if display.at("poster", default: true) and title_mode != "none" {
+  place(top + right, dx: -14mm * gs, dy: 14mm * gs, block(
+    width: card-width, fill: card-fill, inset: card-inset, radius: 3mm * gs,
+    stroke: 0.4pt * ts + ink.transparentize(45%),
+  )[
+    #if full [
+      #if brand-show [
+        #text(size: 13pt * ts, tracking: 0.24em, fill: green)[#brand-text]
+        #v(5mm * gs)
+      ]
+      #if title-show [
+        #text(font: display-font, size: title-size, fill: ink)[#title-text]
+        #v(4mm * gs)
+      ]
+      #line(length: rule-width, stroke: 3.2pt * ts + accent)
+      #v(4mm * gs)
+      #if subtitle-show [
+        #text(size: 27pt * ts, fill: muted)[#subtitle-text]
+        #v(2.5mm * gs)
+      ]
+      #if coords-show [
+        #text(size: 17pt * ts, fill: muted)[#coords-text]
+        #v(8mm * gs)
+      ]
+      #if notes-show [
+        #text(size: 16pt * ts)[#notes-text]
+        #v(7mm * gs)
+      ]
+    ] else [
+      #if title-show [
+        #text(font: display-font, size: title-size, fill: ink)[#title-text]
+        #v(4mm * gs)
+      ]
+      #line(length: rule-width, stroke: 3.2pt * ts + accent)
+      #v(4mm * gs)
+      #if coords-show [
+        #text(size: 16pt * ts, fill: muted)[#coords-text]
+        #v(6mm * gs)
+      ]
+    ]
+    #if legend-show and legend-items.len() > 0 [
+      #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
+      #v(4mm * gs)
+      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#legend-title]
+      #v(2.5mm * gs)
+      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
+        ..legend-items.map(it => box[
+          #image("/" + it.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#it.label]
+        ]).flatten()
+      )
+    ] else if legend-show [
+      #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
+      #v(4mm * gs)
+      #text(size: if full { 12pt * ts } else { 10pt * ts }, fill: green, weight: "bold")[#legend-title]
+      #v(2.5mm * gs)
+      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
+        ..pl.values().map(l => box[
+          #image("/assets/amap-icons/" + l.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#l.name]
+        ]).flatten()
+      )
+    ]
+  ])
+}
+
+// 左下：动态图例
+#let show-pois = display.at("pois", default: true)
+#let show-amap = display.at("amap_pois", default: true)
+#let show-transit = display.at("transit", default: true)
+#let show-trip = display.at("trip", default: false)
+#let show-boundary = display.at("boundary", default: false)
+
+#place(bottom + left, dx: 14mm * gs, dy: if compact { -28mm * gs } else { -18mm * gs }, block(
+  fill: paper.transparentize(3%), inset: 8mm * gs, radius: 3mm * gs,
+  stroke: 0.6pt * ts + ink.transparentize(62%),
+)[
+  #text(size: 18pt * ts, weight: "bold", fill: green)[#i18n.poster.legend_title]
+  #v(2.5mm * gs)
+  #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * gs,
+    rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [网格格线],
+    circle(radius: 6.5pt * ts, fill: green), [一级 POI],
+    circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [二级 / 三级 POI],
+  )
+  #if show-amap and legend-items.len() > 0 [
+    #v(3mm * gs)
+    #text(size: 11pt * ts, weight: "bold", fill: green)[POI]
+    #v(1.2mm * gs)
+    #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
+      ..legend-items.map(it => box[
+        #image("/" + it.icon, width: 4.4mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+      ]).flatten()
+    )
+  ]
+  #if show-transit and transit-items.len() > 0 [
+    #v(3mm * gs)
+    #text(size: 11pt * ts, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
+    #v(1.2mm * gs)
+    #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 7mm * gs,
+      box[#image("/assets/amap-icons/badges/metro.png", width: 4.4mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[地铁站]],
+      ..transit-items.map(it => box[
+        #image("/" + it.icon, width: 9mm * gs) #h(1mm * gs) #text(size: 9.5pt * ts)[#it.label]
+      ]).flatten()
+    )
+  ]
+  #if show-trip [
+    #v(3mm * gs)
+    #text(size: 11pt * ts, weight: "bold", fill: green)[路线]
+    #v(1.2mm * gs)
+    #grid(columns: (auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 8mm * gs,
+      box(fill: paper, inset: (x: 2mm * gs, y: 0.8mm * gs), radius: 2mm * gs, stroke: 0.5pt * ts + accent.transparentize(50%))[
+        #text(size: 12pt * ts, fill: accent, weight: "bold")[D1 D2]], [所属天],
+      line(length: 28pt * ts, stroke: 2.2pt * ts + accent), [Day 1],
+      line(length: 28pt * ts, stroke: (paint: green, thickness: 2.2pt * ts, dash: (5pt * ts, 3pt * ts))), [Day 2],
+    )
+  ]
+  #if show-boundary [
+    #v(3mm * gs)
+    #grid(columns: (auto, auto), column-gutter: 8mm * gs,
+      rect(width: 28pt * ts, height: 15pt * ts, stroke: (paint: green, thickness: 1.2pt * ts, dash: (4pt * ts, 2pt * ts))), [公园边界],
+    )
+  ]
+])
+
+// 底部说明（独立页脚，不进标题卡）
+#if compact {
+  let lines = if footer-lines.len() > 0 { footer-lines } else {
+    ("3×3 网格：列 A–C，行 1–3；D1/D2 为所属天。", "先在图上定顺序，再翻 A4 册子的概览与详图。")
+  }
+  place(bottom + center, dy: -5mm * gs, block(width: 640mm * gs, align(center)[
+    #text(size: 11.5pt * ts, fill: muted)[
+      #for (i, line) in lines.enumerate() {
+        if i > 0 { linebreak() }
+        text(line)
+      }
+    ]
+  ]))
+}
+
+// 出处
+#place(bottom + right, dx: -10mm * gs, dy: if compact { -18mm * gs } else { -10mm * gs },
+  text(size: 9.5pt * ts, fill: muted)[#meta.at("attribution", default: "")　·　#meta.generated_at.slice(0, 10)])

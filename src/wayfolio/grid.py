@@ -29,6 +29,7 @@ class PaperProfile:
     margin_outside: float
     margin_top: float
     margin_bottom: float
+    mode: str = "booklet"
 
     @property
     def content_w_mm(self) -> float:
@@ -57,6 +58,7 @@ A4 = PaperProfile(
     margin_outside=14.0,
     margin_top=16.0,
     margin_bottom=20.0,
+    mode="booklet",
 )
 
 #: A0 挂图：1189×841 横版，四边 25mm（普通纸 + 胶带防水）→ 1139×791
@@ -68,16 +70,29 @@ A0 = PaperProfile(
     margin_outside=25.0,
     margin_top=25.0,
     margin_bottom=25.0,
+    mode="poster",
 )
 
-PAPERS = {"a4": A4, "a0": A0}
+#: A3 挂图：420×297 横版，四边 15mm → 390×267
+A3 = PaperProfile(
+    name="A3",
+    width_mm=420.0,
+    height_mm=297.0,
+    margin_inside=15.0,
+    margin_outside=15.0,
+    margin_top=15.0,
+    margin_bottom=15.0,
+    mode="poster",
+)
+
+PAPERS = {"a4": A4, "a0": A0, "a3": A3}
 
 
 def get_paper(name: str) -> PaperProfile:
     try:
         return PAPERS[name.lower()]
     except KeyError:
-        raise ValueError(f"未知纸型：{name}（可选 a4 / a0）") from None
+        raise ValueError(f"未知纸型：{name}（可选 a4 / a0 / a3）") from None
 
 
 def split_cells(

@@ -1,0 +1,33 @@
+"""从 typst/poster.typ 生成 A3 缩放模板 typst/poster_a3.typ。
+
+A3 版心 390×267mm，A0 版心 1139×791mm：
+- 几何按 390/1139 ≈ 0.342 缩放；
+- 字号用 0.75 的 type scale，避免缩得太小。
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    src = (ROOT / "typst" / "poster.typ").read_text(encoding="utf-8")
+    src = src.replace(
+        "#let cw = pm.content.at(0) * 1mm\n#let ch = pm.content.at(1) * 1mm",
+        "#let cw = pm.content.at(0) * 1mm\n#let ch = pm.content.at(1) * 1mm\n"
+        "// A3: 版面按 A0 版心等比缩放，字号用较温和的 type scale\n"
+        "#let gs = 0.342\n#let ts = 0.75",
+    )
+    # 避免缩放 pm.width_mm * 1mm 这类单位换算
+    src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)mm\b", r"\1mm * gs", src)
+    src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)pt\b", r"\1pt * ts", src)
+    out = ROOT / "typst" / "poster_a3.typ"
+    out.write_text(src, encoding="utf-8")
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()

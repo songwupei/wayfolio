@@ -113,7 +113,8 @@ def main() -> None:
     bbox = list(park["park"]["bbox"])
     gen_bbox = expand_bbox(bbox, args.margin_m)
     metro = load_lines(gen_bbox)
-    stations = load_stations(gen_bbox, metro)
+    # 站点只保留在公园自身 bbox 内的，图外站不生成（如万寿寺）
+    stations = load_stations(bbox, metro)
     out = args.out or (place.dir / "transit.yaml")
     data = {
         "version": 1,

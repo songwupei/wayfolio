@@ -190,6 +190,27 @@ class VectorProvider:
                         if not st.get("show", True):
                             continue
                         lines = st.get("lines", [])
+                        lon, lat = st.get("lonlat", [0, 0])
+                        eps = 0.0012
+                        arrow = ""
+                        if lat > bbox.north:
+                            lat, arrow = bbox.north - eps, "↑"
+                        elif lat < bbox.south:
+                            lat, arrow = bbox.south + eps, "↓"
+                        if lon < bbox.west:
+                            lon, arrow = bbox.west + eps, "←"
+                        elif lon > bbox.east:
+                            lon, arrow = bbox.east - eps, "→"
+                        if arrow:
+                            tfeatures.append({
+                                "type": "Feature",
+                                "properties": {
+                                    "kind": "station-edge", "name": st.get("name", ""),
+                                    "arrow": arrow,
+                                },
+                                "geometry": {"type": "Point", "coordinates": [lon, lat]},
+                            })
+                            continue
                         tfeatures.append({
                             "type": "Feature",
                             "properties": {
@@ -197,7 +218,9 @@ class VectorProvider:
                                 "lines": ",".join(lines),
                                 "color": colors.get((lines or [""])[0], "#666666"),
                                 "interchange": bool(st.get("interchange", False)),
-                                "station_icon": "station-" + "-".join(x.replace("M", "") for x in lines) if lines else "poi-metro",
+                                "station_icon": "station-" + "-".join(
+                                    sorted((x.replace("M", "") for x in lines), key=int)
+                                ) if lines else "poi-metro",
                             },
                             "geometry": {"type": "Point", "coordinates": st.get("lonlat", [])},
                         })
@@ -238,7 +261,10 @@ class VectorProvider:
                     args["transit_geojson"] = transit_geojson
                     args["transit_stations"] = self.transit_stations
                     line_icons = [f"line-{m.get('id','').lower()}" for m in tdata.get("metro", [])]
-                    line_icons += ["station-" + "-".join(x.replace("M", "") for x in st.get("lines", [])) for st in tdata.get("stations", []) if st.get("lines")]
+                    line_icons += [
+                        "station-" + "-".join(sorted((x.replace("M", "") for x in st.get("lines", [])), key=int))
+                        for st in tdata.get("stations", []) if st.get("lines")
+                    ]
                     args["line_icons"] = sorted(set(line_icons))
                 if colors is not None:
                     args["colors"] = colors

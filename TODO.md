@@ -38,7 +38,7 @@
     python tools/amap_labels.py inventory \
       --place beijing/haidian/zizhuyuan --zoom 18
     ```
-  - 旧文件 `boundary.geojson` 是 SinoGDB `landuse=park` 面，**不要再用**。
+  - 旧文件在 `archive/boundary_sinogdb_landuse.geojson`，**不要再用**。
 
 - [ ] **复核水系 label 落点**
   - [x] 南小湖 → tile `215774/99298`，px `100`，py `150`，已在水面。
@@ -48,6 +48,10 @@
     - 数据：`data/.../pois_amap.yaml` 的 `L-WATER-*`
     - 盘点：`cache/amap_labels/inventory_z18.csv`
     - 状态表：`data/.../review/water_labels.csv`
+
+- [x] **万寿寺站已从 transit.yaml 移除**
+  - 当前只保留 `国家图书馆` 站；generator 只取 place bbox 内站点。
+  - `station-edge` 代码暂留，当前无图外站。
 
 - [ ] **重出正式 PDF**
   ```bash
@@ -63,7 +67,36 @@
   - `verify：全部通过`
   - `out/manifest.yaml` 已更新
 
+## P0.5：A3 原生排版
+
+- [x] `config/paper_a3.yaml`：420×297 横版，15mm 边距；
+- [x] `grid.py` 增加 `A3` profile 和 `mode=poster`；
+- [x] `_make_ir` / `_build_once` 按 `paper.mode` 选 poster 版式，不再写死 A0；
+- [x] `typst/poster_a3.typ` 由 `tools/build_poster_a3.py` 从 `poster.typ` 生成；
+- [x] `verify` 增加 A3 DPI 下限；
+- [x] `display.yaml` 增加 `a3` 段；
+- [x] A3 正式输出：
+  ```text
+  out/Beijing/Haidian/Zizhuyuan/a3/vector_mediterranean_summer_plus.pdf
+  ```
+- [ ] **A3 视觉精调**
+  - 标题卡宽度/字号/图例在 420×297 上是否仍偏大；
+  - `gs=0.342`、`ts=0.75` 是否合适；
+  - 左下角图例和页脚是否碰撞；
+  - 改 `poster.typ` 后要重新运行：
+    ```bash
+    python tools/build_poster_a3.py
+    bash scripts/build_one.sh a3 mediterranean_summer_plus 150
+    ```
+- [ ] **A3 300dpi 样张**
+  - 当前 A3 只出了 150dpi；
+  - 需要补 `-o ..._300dpi.pdf`。
+
 ## P1：内容补全
+
+- [ ] **旅途线路重做（暂缓）**
+  - 当前 `display.trip: false`，D1/D2 与路线默认关闭；
+  - 代码保留，等路线方案重做后再启用。
 
 - [ ] **第二轮注记：道路名**
   - 候选：紫竹院路、中关村南大街、西三环北路、万寿寺路、长河路…

@@ -132,6 +132,23 @@ if (cfg.transit_geojson) {
       }
     });
   }
+  style.layers.push({
+    id: 'transit-station-edge', type: 'symbol', source: 'transit',
+    filter: ['==', ['get', 'kind'], 'station-edge'],
+    layout: {
+      'text-field': ['concat', ['get', 'name'], '站 ', ['get', 'arrow']],
+      'text-font': ['IBM Plex Sans'],
+      'text-size': 11,
+      'text-padding': 3,
+      'text-allow-overlap': true,
+      'text-anchor': 'top'
+    },
+    paint: {
+      'text-color': C.ink,
+      'text-halo-color': C.paper,
+      'text-halo-width': 1.8
+    }
+  });
 }
 
 for (const [cat, opt] of Object.entries(POI)) {

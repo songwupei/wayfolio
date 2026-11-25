@@ -3,6 +3,7 @@ import unittest
 from wayfolio.crs import BBox, bbox_aspect, bbox_to_mercator, transform_bbox, wgs84_to_gcj02
 from wayfolio.grid import (
     A0,
+    A3,
     A4,
     cell_order,
     cell_states,
@@ -36,11 +37,17 @@ class TestPaper(unittest.TestCase):
         self.assertAlmostEqual(A0.content_h_mm, 791.0)
         self.assertTrue(A0.landscape)
 
+    def test_a3_content(self):
+        self.assertAlmostEqual(A3.content_w_mm, 390.0)
+        self.assertAlmostEqual(A3.content_h_mm, 267.0)
+        self.assertEqual(A3.mode, "poster")
+
     def test_get_paper(self):
         self.assertIs(get_paper("A4"), A4)
         self.assertIs(get_paper("a0"), A0)
+        self.assertIs(get_paper("a3"), A3)
         with self.assertRaises(ValueError):
-            get_paper("A3")
+            get_paper("a2")
 
 
 class TestSplitCells(unittest.TestCase):

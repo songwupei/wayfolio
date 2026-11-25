@@ -1,0 +1,12 @@
+version: 1
+id: a3-poster
+mode: poster
+width: 420mm
+height: 297mm
+margins: 15mm
+content: auto
+duplex: false
+binding: none
+type_scale: 0.75
+bleed: 0mm
+crop_marks: false

@@ -142,11 +142,11 @@ def _make_ir(
     crs = "gcj02" if basemap in ("amap", "amap-en") else "wgs84"
     plan_obj = (
         build_poster_plan(park_obj, trip_obj, paper_obj, crs_name=crs, lang=lang, labels=labels, router=router)
-        if paper_obj.name == "A0"
+        if paper_obj.mode == "poster"
         else build_plan(park_obj, trip_obj, paper_obj, crs_name=crs, router=router, lang=lang, labels=labels)
     )
-    paper_cfg = "config/paper_a0.yaml" if paper_obj.name == "A0" else "config/paper_a4.yaml"
-    layers_cfg = "config/layers_poster.yaml" if paper_obj.name == "A0" else "config/layers_booklet.yaml"
+    paper_cfg = f"config/paper_{paper_obj.name.lower()}.yaml"
+    layers_cfg = "config/layers_poster.yaml" if paper_obj.mode == "poster" else "config/layers_booklet.yaml"
     bundle = load_bundle(
         Path(paper_cfg), Path(style), Path(layers_cfg), Path("config/vector.yaml")
     )
@@ -286,7 +286,7 @@ def plan(
     place_id: str | None = typer.Option(None, "--place", help="地点 id，如 beijing/haidian/zizhuyuan"),
     poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
     poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
-    paper: str = typer.Option("a4", "--paper", help="a4 / a0"),
+    paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),
     basemap: str = typer.Option("stub", "--basemap", help="stub / osm / osm-hot / osm-full / amap / amap-en / vector"),
     style: Path = typer.Option(Path("config/style_paper_b.yaml"), "--style"),
     route: str = typer.Option("auto", "--route", help="auto / amap / straight"),
@@ -435,7 +435,12 @@ def _build_once(
     if basemap_only:
         template = "typst/basemap.typ"
     else:
-        template = "typst/poster.typ" if paper_obj.name == "A0" else "typst/main.typ"
+        if paper_obj.name == "A3":
+            template = "typst/poster_a3.typ"
+        elif paper_obj.mode == "poster":
+            template = "typst/poster.typ"
+        else:
+            template = "typst/main.typ"
     cmd = [
         typst, "compile", template, str(target),
         "--input", f"ir_path={ir_path}", "--root", ".",
@@ -467,7 +472,7 @@ def build(
     place_id: str | None = typer.Option(None, "--place", help="地点 id，如 beijing/haidian/zizhuyuan"),
     poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
     poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
-    paper: str = typer.Option("a4", "--paper", help="a4 / a0"),
+    paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),
     basemap: str = typer.Option("osm", "--basemap", help="osm / osm-hot / osm-full / amap / amap-en / vector / stub"),
     style: Path = typer.Option(Path("config/style_paper_b.yaml"), "--style"),
     route: str = typer.Option("auto", "--route", help="auto / amap / straight"),
