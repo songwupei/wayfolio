@@ -11,6 +11,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Anchor = Literal["top-left", "top-right", "bottom-left", "bottom-right", "top-center", "bottom-center"]
+CornerAnchor = Literal["top-left", "top-right", "bottom-left", "bottom-right"]
 Valign = Literal["top", "center", "bottom"]
 
 
@@ -38,7 +39,7 @@ class Typography(_Base):
 
 
 class CardLayout(_Base):
-    anchor: Anchor = "top-right"
+    anchor: CornerAnchor = "top-right"
     x_mm: float = 0
     y_mm: float = 0
     width_mm: float = Field(default=340, gt=0, le=2000)
@@ -50,7 +51,7 @@ class CardLayout(_Base):
 
 
 class LegendLayout(_Base):
-    anchor: Anchor = "bottom-left"
+    anchor: CornerAnchor = "bottom-left"
     x_mm: float = 0
     y_mm: float = 0
     background_opacity: float = Field(default=0.95, ge=0, le=1)
