@@ -129,6 +129,8 @@ function syncInputs() {
   set("cardX", card.x_mm);
   set("cardY", card.y_mm);
   set("cardW", card.width_mm);
+  set("cardH", card.height_mm === "auto" || card.height_mm == null ? "" : card.height_mm);
+  if (document.activeElement !== $("cardValign")) $("cardValign").value = card.valign || "top";
   set("cardOpacity", card.opacity);
   set("gapTitle", card.gap?.title_rule_pt);
   set("gapCoords", card.gap?.rule_coords_pt);
@@ -141,6 +143,10 @@ function syncInputs() {
   const legend = doc.legend || {};
   set("legendX", legend.x_mm);
   set("legendY", legend.y_mm);
+  set("legendW", legend.width_mm === "auto" || legend.width_mm == null ? "" : legend.width_mm);
+  set("legendH", legend.height_mm === "auto" || legend.height_mm == null ? "" : legend.height_mm);
+  set("catCols", legend.columns?.categories ?? 3);
+  set("transitCols", legend.columns?.transit ?? 4);
 
   const footer = doc.footer || {};
   const attribution = doc.attribution || {};
@@ -336,7 +342,7 @@ function renderBoxes() {
     el.append(tag);
 
     attachDrag(el, kind, box);
-    if (kind === "card") attachResize(el, box);
+    if (kind === "card" || kind === "legend") attachHandles(el, kind, box);
     overlay.append(el);
   }
   if (S.selected && !S.boxes.boxes[S.selected]) S.selected = null;
@@ -421,32 +427,95 @@ function attachDrag(el, kind, box) {
   });
 }
 
-function attachResize(el, box) {
-  const handle = document.createElement("span");
-  handle.className = "handle";
-  el.append(handle);
-  handle.addEventListener("pointerdown", (ev) => {
-    ev.preventDefault();
-    ev.stopPropagation();
-    const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
-    const [pageW] = S.boxes.page_mm;
-    const startX = ev.clientX;
-    let width = box.w;
-    function move(e) {
-      width = clamp(box.w + (e.clientX - startX) / scale, 40, pageW - box.x);
-      width = snapMm(width);
-      el.style.width = `${(width / pageW) * 100}%`;
-      showGuides(box.x + width, null, S.boxes.page_mm[0], S.boxes.page_mm[1]);
+function attachHandles(el, kind, box) {
+  const defs = [
+    ["n", 0.5, 0, "ns"], ["s", 0.5, 1, "ns"],
+    ["e", 1, 0.5, "ew"], ["w", 0, 0.5, "ew"],
+    ["ne", 1, 0, "nesw"], ["nw", 0, 0, "nesw"],
+    ["se", 1, 1, "nesw"], ["sw", 0, 1, "nesw"],
+  ];
+  for (const [edge, fx, fy, cursor] of defs) {
+    const handle = document.createElement("span");
+    handle.className = `handle ${edge}`;
+    handle.style.left = `${fx * 100}%`;
+    handle.style.top = `${fy * 100}%`;
+    handle.style.cursor = `${cursor}-resize`;
+    el.append(handle);
+    handle.addEventListener("pointerdown", (ev) => startHandle(ev, el, kind, box, edge));
+  }
+}
+
+function startHandle(ev, el, kind, box, edge) {
+  ev.preventDefault();
+  ev.stopPropagation();
+  S.selected = kind;
+  $("overlay").querySelectorAll(".box").forEach((node) => node.classList.remove("selected"));
+  el.classList.add("selected");
+  const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
+  const [pageW, pageH] = S.boxes.page_mm;
+  const start = { x: ev.clientX, y: ev.clientY };
+  const minW = 30;
+  const minH = 10;
+  let current = { ...box };
+
+  function move(e) {
+    const dx = (e.clientX - start.x) / scale;
+    const dy = (e.clientY - start.y) / scale;
+    let left = box.x;
+    let top = box.y;
+    let right = box.x + box.w;
+    let bottom = box.y + box.h;
+    if (edge.includes("e")) right = snapMm(right + dx);
+    if (edge.includes("w")) left = snapMm(left + dx);
+    if (edge.includes("s")) bottom = snapMm(bottom + dy);
+    if (edge.includes("n")) top = snapMm(top + dy);
+    left = clamp(left, 0, pageW - minW);
+    top = clamp(top, 0, pageH - minH);
+    right = clamp(right, left + minW, pageW);
+    bottom = clamp(bottom, top + minH, pageH);
+    current = { x: left, y: top, w: right - left, h: bottom - top };
+    el.style.left = `${(left / pageW) * 100}%`;
+    el.style.top = `${(top / pageH) * 100}%`;
+    el.style.width = `${(current.w / pageW) * 100}%`;
+    el.style.height = `${(current.h / pageH) * 100}%`;
+    showGuides(
+      edge.includes("e") ? right : edge.includes("w") ? left : null,
+      edge.includes("s") ? bottom : edge.includes("n") ? top : null,
+      pageW, pageH,
+    );
+  }
+
+  function up() {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    clearGuides();
+    if ((edge.includes("n") || edge.includes("s")) && current.h < box.h - 0.5) {
+      S.warn = `高度 ${round1(current.h)}mm 小于当前内容 ${round1(box.h)}mm，可能溢出`;
+    } else {
+      S.warn = "";
     }
-    function up() {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      clearGuides();
-      preview([{ path: layoutPath("card", "width_mm"), value: round1(width) }]);
+    const off = offsets(kind, current);
+    const patches = [
+      { path: layoutPath(kind, "x_mm"), value: round1(off.x_mm) },
+      { path: layoutPath(kind, "y_mm"), value: round1(off.y_mm) },
+      { path: layoutPath(kind, "width_mm"), value: round1(current.w) },
+    ];
+    if (edge.includes("n") || edge.includes("s")) {
+      patches.push({ path: layoutPath(kind, "height_mm"), value: round1(current.h) });
     }
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up, { once: true });
-  });
+    if (kind === "legend" && (edge.includes("e") || edge.includes("w"))) {
+      const cats = clamp(Math.round((current.w - 10) / 12), 2, 5);
+      const transit = clamp(Math.round((current.w - 10) / 10), 2, 6);
+      patches.push(
+        { path: layoutPath("legend", "columns", "categories"), value: cats },
+        { path: layoutPath("legend", "columns", "transit"), value: transit },
+      );
+    }
+    preview(patches);
+  }
+
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up, { once: true });
 }
 
 function preview(patches) {
@@ -471,7 +540,8 @@ async function pump() {
     pushUndo(before);
     applyPayload(data);
     const ms = data.total_ms ?? data.elapsed_ms;
-    setStatus(`预览 ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
+    const warn = S.warn ? ` · ⚠ ${S.warn}` : "";
+    setStatus(`预览 ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}${warn}`);
   } catch (err) {
     if (String(err.message).includes("过期")) {
       await load();
@@ -492,6 +562,19 @@ function bindNumber(id, path, transform = (v) => v) {
   });
 }
 
+function bindOptional(id, path) {
+  $(id).addEventListener("change", () => {
+    S.warn = "";
+    const raw = $(id).value.trim();
+    if (!raw) {
+      preview([{ path, value: "auto" }]);
+      return;
+    }
+    const value = parseFloat(raw);
+    if (Number.isFinite(value)) preview([{ path, value }]);
+  });
+}
+
 function bindText(id, path, delay = 450) {
   let timer = null;
   $(id).addEventListener("input", () => {
@@ -508,6 +591,10 @@ function bindAll() {
   bindNumber("cardX", layoutPath("card", "x_mm"));
   bindNumber("cardY", layoutPath("card", "y_mm"));
   bindNumber("cardW", layoutPath("card", "width_mm"));
+  bindOptional("cardH", layoutPath("card", "height_mm"));
+  $("cardValign").addEventListener("change", () => {
+    preview([{ path: layoutPath("card", "valign"), value: $("cardValign").value }]);
+  });
   bindNumber("titleSize", layoutPath("title", "size_pt"));
   bindNumber("gapTitle", layoutPath("card", "gap", "title_rule_pt"));
   bindNumber("gapCoords", layoutPath("card", "gap", "rule_coords_pt"));
@@ -518,6 +605,10 @@ function bindAll() {
   bindNumber("padLeft", layoutPath("card", "padding_mm", "left"));
   bindNumber("legendX", layoutPath("legend", "x_mm"));
   bindNumber("legendY", layoutPath("legend", "y_mm"));
+  bindOptional("legendW", layoutPath("legend", "width_mm"));
+  bindOptional("legendH", layoutPath("legend", "height_mm"));
+  bindNumber("catCols", layoutPath("legend", "columns", "categories"), (v) => Math.round(v));
+  bindNumber("transitCols", layoutPath("legend", "columns", "transit"), (v) => Math.round(v));
   bindNumber("footerX", layoutPath("footer", "x_mm"));
   bindNumber("footerY", layoutPath("footer", "y_mm"));
   bindNumber("attrX", layoutPath("attribution", "x_mm"));
@@ -628,6 +719,7 @@ async function save() {
     });
     applyPayload(data);
     clearHistory();
+    S.warn = "";
     const text = (data.changes || []).map((c) => c.diff).join("\n\n") || "没有文件差异";
     $("dialogTitle").textContent = "保存结果";
     $("diffText").textContent = text;
@@ -709,6 +801,7 @@ async function reload() {
     const data = await fetchJSON("/api/reload", { method: "POST" });
     applyPayload(data);
     clearHistory();
+    S.warn = "";
     setStatus("已从 YAML 重载");
   } catch (err) {
     setStatus(`重载失败：${err.message}`, true);
