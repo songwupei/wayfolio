@@ -1,6 +1,6 @@
 # 标签编辑器（Label Editor）方案
 
-> 状态：L0/L1 已实现（2026-11-26）；L2–L4 待做。上一阶段是 card/图例/页脚等版式覆盖层。
+> 状态：L0/L1/L2 已实现（2026-11-26）；L3/L4 待做。上一阶段是 card/图例/页脚等版式覆盖层。
 
 ## 0. 已确认决策
 
@@ -157,7 +157,7 @@ roads:
 
 - **L0 完成**：`labels_override.yaml` schema/loader；`make_ir` 自动加载；`VectorProvider` 应用 lonlat/text/angle/size/show；缓存 key 含覆盖 hash；单测覆盖。
 - **L1 完成**：水系/区域标签在编辑器“标签模式”里显示、拖动、改字/字号/角度/显示；`/api/apply_labels` 重建 IR+底图（实测约 20s）；保存写 `labels_override.yaml`。
-- **L2 待做**：POI 名称偏移（图标保持真实坐标）。
+- **L2 完成**：POI 名称偏移（`offset` em）、文字/字号/角度/显隐；图标保持真实经纬度；矢量层用 `label_offset/label_size/label_angle/label_hide` 属性。
 - **L3 待做**：道路手动沿线标签。
 - **L4 待做**：其他标签、批量、视觉回归。
 
@@ -166,3 +166,10 @@ L1 已知限制：
 - 标签模式会把所有水系/区域标签用 HTML 覆盖在原图上；未应用的拖动会暂时出现“旧烘焙标签 + 新覆盖标签”两份。
 - 应用标签 = 重建底图，约 10–30s；后续可把 manual 标签移到 Typst 覆盖层做到秒级。
 - 目前只列 `feature_type: label` 的 water/area；POI/道路尚未进入列表。
+
+### L2 补充（2026-11-26）
+
+- `labels_override.yaml` 的 `poi_labels.<id>.offset: [x_em, y_em]`；
+- MapLibre POI 图层读取 `label_offset/label_size/label_angle/label_hide`，图标仍按真实坐标；
+- 编辑器标签列表包含 4 个水系/区域 + 37 个带名称的 POI；拖 POI 只改 offset，不改图标经纬度；
+- 实测偏移 `[1.0,1.6]em` 后 x/y 正确变化，应用底图约 10s（缓存热）。
