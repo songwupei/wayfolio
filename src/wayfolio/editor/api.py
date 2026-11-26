@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from ..place import Place
+from ..theme import PALETTE_KEYS
 from .patch import Docs, apply_patches, load_docs, save_patches
 from .preview import PreviewSession
 
@@ -38,9 +40,15 @@ def create_app(
     paper: str,
     session: PreviewSession,
     docs: Docs,
+    rebuild_ir=None,
 ) -> FastAPI:
     app = FastAPI(title="wayfolio editor", docs_url=None, redoc_url=None)
     pending: dict[str, Any] = {}
+
+    def effective_palette() -> dict[str, str]:
+        cfg = session.ir.get("meta", {}).get("config", {})
+        palette = cfg.get("style", {}).get("palette", {})
+        return {key: palette[key] for key in PALETTE_KEYS if key in palette}
 
     if WEB.exists():
         app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
@@ -62,6 +70,7 @@ def create_app(
             "boxes": st["boxes"],
             "rev": st["rev"],
             "pending": pending,
+            "palette": effective_palette(),
             "png": f"/api/page.png?rev={st['rev']}",
         }
 
@@ -95,18 +104,33 @@ def create_app(
         if body.base_rev != session.rev:
             raise HTTPException(409, "预览版本已过期，请重新加载")
         patches = [p.model_dump() for p in body.patches]
+        t0 = time.perf_counter()
         try:
-            if patches:
-                docs.raw = apply_patches(docs.raw, patches)
-                for item in patches:
-                    pending[item["path"]] = item["value"]
-            result = session.update(docs.raw)
+            new_raw = apply_patches(docs.raw, patches) if patches else docs.raw
+            theme_changed = any(str(item["path"]).startswith("/theme/") for item in patches)
+            if theme_changed:
+                if rebuild_ir is None:
+                    raise ValueError("当前会话不支持配色预览")
+                ir = rebuild_ir(new_raw["theme"].get("palette", {}))
+                cfg = ir.setdefault("meta", {}).setdefault("config", {})
+                cfg["layout_content"] = new_raw["layout"]
+                cfg["card_content"] = new_raw["card"]
+                cfg["footer_content"] = new_raw["footer"]
+                cfg["legend_content"] = new_raw["legend"]
+                result = session.rebuild(ir)
+            else:
+                result = session.update(new_raw)
         except Exception as exc:  # noqa: BLE001 - 返回给前端展示
             raise HTTPException(422, str(exc)) from exc
+        docs.raw = new_raw
+        for item in patches:
+            pending[item["path"]] = item["value"]
         return {
             **result,
+            "total_ms": round((time.perf_counter() - t0) * 1000, 1),
             "docs": docs.raw,
             "pending": pending,
+            "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
@@ -126,17 +150,29 @@ def create_app(
         return {
             "changes": changes, "docs": docs.raw, "pending": pending,
             "rev": result["rev"], "boxes": result["boxes"],
+            "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
     @app.post("/api/reload")
     def reload_docs():
+        had_theme = any(path.startswith("/theme/") for path in pending)
         fresh = load_docs(place)
         docs.raw = fresh.raw
         pending.clear()
-        result = session.update(docs.raw)
+        if had_theme and rebuild_ir is not None:
+            ir = rebuild_ir(docs.raw["theme"].get("palette", {}))
+            cfg = ir.setdefault("meta", {}).setdefault("config", {})
+            cfg["layout_content"] = docs.raw["layout"]
+            cfg["card_content"] = docs.raw["card"]
+            cfg["footer_content"] = docs.raw["footer"]
+            cfg["legend_content"] = docs.raw["legend"]
+            result = session.rebuild(ir)
+        else:
+            result = session.update(docs.raw)
         return {
             **result, "docs": docs.raw, "pending": pending,
+            "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 

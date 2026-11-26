@@ -1,6 +1,6 @@
 # 版式编辑器（Layout Editor）设计稿
 
-> 状态：**v0.3（M1 进行中）**，2026-11-26。M0 完成，M1 垂直切片已可用。
+> 状态：**v0.4（M2 完成）**，2026-11-26。M0/M1/M2 均已落地，待合并与打磨。
 > 关联：[配置规范](config-spec.md)、[交接](handover.md)、[项目方案](plan.md)、[TODO](../TODO.md)。
 
 ## 0. 决策记录（已确认，不再反复）
@@ -357,7 +357,8 @@ git switch -c feat/layout-editor
 2. ~~开 `feat/layout-editor`~~（已开）；
 3. ~~M0 spike~~（报告：[layout-editor-m0.md](spikes/layout-editor-m0.md)）；
 4. ~~M1 垂直切片：抽 build service、补 schema、watch 预览、卡片/图例/页脚拖拽、文案/字号/保存~~（已提交 `45b116c`）；
-5. 下一步：配色（M2）、A0、视觉回归。
+5. ~~M2：地点级配色 + A0 适配~~（已提交）；
+6. 下一步：M1+M2 合并回 `main`、视觉回归、watch 进程硬化。
 
 ## 17. M1 实现进度（2026-11-26）
 
@@ -373,8 +374,16 @@ git switch -c feat/layout-editor
 
 已知限制：
 
-- 只支持 A3 / 紫竹院；A0 复用同一套但未做 UI 适配。
+- A3/A0 + 紫竹院；A4 没有标题卡，不做。
 - 副标题/品牌/说明字段只在 full 标题卡渲染；当前构建用 compact。
-- 配色未接入（M2）；改色需要重绘底图。
+- 配色重建走完整 IR + 底图重绘，约 10–30s；文字/几何预览仍是 1–3s。
 - 盒模型仍是 PDF 启发式；页脚/出处贴近时已改按行提取，但长期要换 Typst metadata。
 - 一个地点/纸型同时只建议开一个编辑器会话（共用 `cache/editor/`）。
+
+## 18. M2 配色与 A0（2026-11-26）
+
+- 新增地点级 `theme_override.yaml`（只写覆盖色）；`make_ir` 自动检测并与主题调色板合并。
+- `Theme.with_palette()` 校验 14 个主题色；`VectorProvider` 的缓存 key 含颜色 hash，改色自动重绘底图。
+- 编辑器配色面板列出 14 色；“应用配色”会完整重建 IR（含底图），实测 **约 14s**；保存写 `theme_override.yaml`。
+- A0 适配：`--paper a0`；修正 A0 25mm 版心与图例识别；预览栅格 A0 用 70dpi。
+- 单测增至 **84 条**；A3/A0 出图 `verify` 通过。

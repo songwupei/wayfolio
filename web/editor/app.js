@@ -32,10 +32,12 @@ async function fetchJSON(url, options) {
 async function load() {
   try {
     S = await fetchJSON("/api/state");
+    S.palette = S.palette || {};
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
     if (!fontsLoaded) loadFonts();
     syncInputs();
+    renderPalette();
     renderBoxes();
     setStatus(`就绪 · 待保存 ${Object.keys(S.pending || {}).length}`);
   } catch (err) {
@@ -119,7 +121,56 @@ function syncInputs() {
     if (el && el !== document.activeElement) el.checked = !!S.docs.card?.[key]?.show;
   }
   $("opacityOut").textContent = Number(card.opacity ?? 0).toFixed(2);
-  $("cardHeight").textContent = box ? `实测高度 ${box.h.toFixed(1)} mm（内容驱动，不可拖）` : "";
+  $("cardHeight").textContent = box
+    ? `实测高度 ${box.h.toFixed(1)} mm（内容驱动，不可拖）`
+    : "当前纸型未显示标题卡（display.card=false）";
+}
+
+const PALETTE_LABELS = {
+  paper: "纸", ink: "墨", green: "主色", accent: "强调", muted: "次灰",
+  water: "水", land: "陆地", forest: "林", grass: "草", building: "建筑",
+  road_major: "主路", road_minor: "次路", road_path: "园路", halo: "描边",
+};
+
+function renderPalette() {
+  const grid = $("paletteGrid");
+  if (!grid) return;
+  const palette = S?.palette || {};
+  const keys = Object.keys(palette);
+  if (!keys.length) {
+    grid.innerHTML = '<p class="muted">当前主题没有 palette。</p>';
+    return;
+  }
+  grid.innerHTML = "";
+  for (const key of keys) {
+    const label = document.createElement("label");
+    label.textContent = PALETTE_LABELS[key] || key;
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = palette[key];
+    input.dataset.key = key;
+    label.prepend(input);
+    grid.append(label);
+  }
+}
+
+function applyTheme() {
+  const grid = $("paletteGrid");
+  if (!grid) return;
+  const patches = [];
+  grid.querySelectorAll("input[type=color]").forEach((input) => {
+    const key = input.dataset.key;
+    const before = (S.palette?.[key] || "").toLowerCase();
+    if (input.value.toLowerCase() !== before) {
+      patches.push({ path: `/theme/palette/${key}`, value: input.value.toUpperCase() });
+    }
+  });
+  if (!patches.length) {
+    setStatus("配色没有变化");
+    return;
+  }
+  setStatus("重建底图…");
+  preview(patches);
 }
 
 function renderBoxes() {
@@ -265,11 +316,14 @@ async function pump() {
     S.docs = data.docs;
     S.pending = data.pending || {};
     S.boxes = data.boxes;
+    S.palette = data.palette || S.palette || {};
     $("pageImg").src = data.png;
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     syncInputs();
+    renderPalette();
     renderBoxes();
-    setStatus(`预览 ${data.elapsed_ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
+    const ms = data.total_ms ?? data.elapsed_ms;
+    setStatus(`预览 ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
   } catch (err) {
     if (String(err.message).includes("过期")) {
       await load();
@@ -352,6 +406,7 @@ function bindAll() {
     preview([{ path: "/layout/fonts/title", value: [$("titleFont").value] }]);
   });
 
+  $("applyTheme").addEventListener("click", applyTheme);
   $("save").addEventListener("click", save);
   $("reload").addEventListener("click", reload);
 }
@@ -393,8 +448,10 @@ async function reload() {
     S.docs = data.docs;
     S.pending = data.pending || {};
     S.boxes = data.boxes;
+    S.palette = data.palette || S.palette || {};
     $("pageImg").src = data.png;
     syncInputs();
+    renderPalette();
     renderBoxes();
     setStatus("已从 YAML 重载");
   } catch (err) {

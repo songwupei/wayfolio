@@ -38,6 +38,7 @@ def raw_docs():
         "card": {"title": {"show": True, "text": "紫竹院公园"}},
         "footer": {"show": False, "lines": ["a", "b"]},
         "legend": {"show": True},
+        "theme": {"version": 1, "palette": {}},
     }
 
 
@@ -67,6 +68,24 @@ class PatchTests(unittest.TestCase):
     def test_version_is_readonly(self):
         with self.assertRaises(ValueError):
             check_patch_path("/layout/version")
+
+    def test_theme_override_save_creates_file(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "theme_override.yaml"
+            docs = Docs(place=None, raw=raw_docs(), files={"theme": path})  # type: ignore[arg-type]
+            changes = save_patches(docs, [
+                {"path": "/theme/palette/accent", "value": "#BB3E03"},
+            ])
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("version: 1", text)
+            self.assertIn("accent: '#BB3E03'", text)
+            self.assertEqual(len(changes), 1)
+
+    def test_invalid_theme_color(self):
+        with self.assertRaises(ValidationError):
+            apply_patches(raw_docs(), [
+                {"path": "/theme/palette/accent", "value": "red"},
+            ])
 
     def test_save_preserves_comments(self):
         with TemporaryDirectory() as tmp:

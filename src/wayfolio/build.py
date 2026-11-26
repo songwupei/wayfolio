@@ -28,6 +28,7 @@ def make_ir(
     legend_path=None,
     layout_path=None,
     transit_label_path=None,
+    theme_override_path=None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -36,7 +37,16 @@ def make_ir(
     from .models import load_park, load_trip, validate_pair
     from .planner import build_plan
     from .routing import AmapWalkingRouter, StraightRouter
-    
+    from .theme import load_palette_override
+
+    if theme_override_path is None and card_path:
+        candidate = Path(card_path).parent / "theme_override.yaml"
+        if candidate.exists():
+            theme_override_path = candidate
+    palette_override = load_palette_override(theme_override_path)
+    if palette_override and theme is not None:
+        theme = theme.with_palette(palette_override)
+
     if theme is not None and basemap != "vector":
         raise ValueError("--theme 目前只支持 --basemap vector")
 
@@ -143,6 +153,8 @@ def make_ir(
     )
     if theme is not None:
         theme.apply_typst(bundle)
+    elif palette_override:
+        bundle.setdefault("style", {}).setdefault("palette", {}).update(palette_override)
     poi_cfg = Path("config/poi_layers.yaml")
     if basemap == "vector" and poi_cfg.exists():
         import yaml

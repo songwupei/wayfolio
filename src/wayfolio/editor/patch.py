@@ -21,6 +21,7 @@ ROOT_KEYS = {
     "card": "card",
     "footer": "footer",
     "legend": "legend",
+    "theme": None,
 }
 
 
@@ -46,8 +47,14 @@ def load_docs(place: Place) -> Docs:
         "card": place.card,
         "footer": place.footer,
         "legend": place.legend,
+        "theme": place.theme_override,
     }
-    raw = {name: _read(path, ROOT_KEYS[name]) for name, path in files.items()}
+    raw = {}
+    for name, path in files.items():
+        if not path.exists() and name == "theme":
+            raw[name] = {"version": 1, "palette": {}}
+        else:
+            raw[name] = _read(path, ROOT_KEYS[name])
     validate_docs(raw)
     return Docs(place=place, raw=raw, files=files)
 
@@ -88,8 +95,14 @@ def save_patches(docs: Docs, patches: list[dict]) -> list[dict]:
     changes = []
     for doc, items in grouped.items():
         path = docs.files[doc]
-        before = path.read_text(encoding="utf-8")
-        data = ry.load(before)
+        if path.exists():
+            before = path.read_text(encoding="utf-8")
+            data = ry.load(before)
+        elif doc == "theme":
+            before = ""
+            data = ry.load("version: 1\npalette: {}\n")
+        else:
+            raise FileNotFoundError(path)
         root = ROOT_KEYS[doc]
         container = data[root] if root else data
         for item in items:
@@ -100,6 +113,7 @@ def save_patches(docs: Docs, patches: list[dict]) -> list[dict]:
         after = stream.getvalue()
         if after == before:
             continue
+        path.parent.mkdir(parents=True, exist_ok=True)
         _atomically_write(path, after)
         diff = "\n".join(
             difflib.unified_diff(

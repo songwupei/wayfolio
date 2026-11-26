@@ -136,7 +136,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 ```
 
 - 预览用常驻 `typst watch`，松手后约 1–3s 出新图；点“保存到 YAML”才动仓库文件。
-- 目前只支持 A3 + 紫竹院；配色、A0 在 M2。
+- 支持 A3 / A0（`--paper a0`）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`。
 - 设计稿与里程碑：[docs/layout-editor.md](docs/layout-editor.md)
 
 ## 环境

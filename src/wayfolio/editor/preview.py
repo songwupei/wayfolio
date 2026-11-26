@@ -32,6 +32,10 @@ class PreviewSession:
         self.paper = paper.lower()
         self.ir = copy.deepcopy(ir)
         self.dpi = dpi
+        paper_cfg = self.ir.get("meta", {}).get("config", {}).get("paper", {}) or {}
+        margins = paper_cfg.get("margins_mm", {}) or {}
+        self.margin_mm = float(margins.get("inside", 15.0))
+        self.raster_dpi = 110 if self.paper == "a3" else 70
         self._lock = threading.Lock()
         self._rev = 0
         self._log = None
@@ -140,36 +144,59 @@ class PreviewSession:
             self.rev_path.write_text(str(self._rev), encoding="utf-8")
             self._wait_recompile(old_mtime)
             self._raster()
-            boxes = extract_boxes(self.pdf_path)
+            boxes = extract_boxes(self.pdf_path, self.margin_mm)
             return {
                 "rev": self._rev,
                 "boxes": boxes,
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
             }
 
-    def _raster(self, dpi: int = 110) -> None:
+    def _raster(self, dpi: int | None = None) -> None:
         doc = pymupdf.open(self.pdf_path)
-        pix = doc[0].get_pixmap(dpi=dpi)
+        pix = doc[0].get_pixmap(dpi=dpi or self.raster_dpi)
         pix.save(self.png_path)
 
     @property
     def rev(self) -> int:
         return self._rev
 
+    def rebuild(self, ir: dict) -> dict:
+        """用新的基础 IR（如配色变化触发底图重绘）重启 watch。"""
+        with self._lock:
+            t0 = time.perf_counter()
+            self._stop_watch()
+            self.ir = copy.deepcopy(ir)
+            self._write_ir()
+            self._start_watch()
+            self._wait_initial()
+            self._raster()
+            self._rev += 1
+            boxes = extract_boxes(self.pdf_path, self.margin_mm)
+            return {
+                "rev": self._rev,
+                "boxes": boxes,
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+            }
+
     def state(self) -> dict:
         if not self.pdf_path.exists():
             self._wait_initial()
         if not self.png_path.exists():
             self._raster()
-        boxes = extract_boxes(self.pdf_path)
+        boxes = extract_boxes(self.pdf_path, self.margin_mm)
         return {"rev": self._rev, "boxes": boxes}
 
-    def close(self) -> None:
+    def _stop_watch(self) -> None:
         if self._proc is not None and self._proc.poll() is None:
             self._proc.terminate()
             try:
                 self._proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 self._proc.kill()
+        self._proc = None
         if self._log is not None:
             self._log.close()
+            self._log = None
+
+    def close(self) -> None:
+        self._stop_watch()

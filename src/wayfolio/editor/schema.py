@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ..theme import PALETTE_KEYS
+
 Anchor = Literal["top-left", "top-right", "bottom-left", "bottom-right", "top-center", "bottom-center"]
 CornerAnchor = Literal["top-left", "top-right", "bottom-left", "bottom-right"]
 Valign = Literal["top", "center", "bottom"]
@@ -112,12 +114,28 @@ class LegendContent(_Base):
     show: bool = True
 
 
-EDITABLE_ROOTS = ("/layout", "/card", "/footer", "/legend")
+class ThemeOverride(_Base):
+    version: int = 1
+    palette: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("palette")
+    @classmethod
+    def _palette(cls, v: dict[str, str]) -> dict[str, str]:
+        for key, value in v.items():
+            if key not in PALETTE_KEYS:
+                raise ValueError(f"未知主题色：{key}")
+            if not isinstance(value, str) or len(value) != 7 or not value.startswith("#"):
+                raise ValueError(f"颜色 {key}={value} 不是 #RRGGBB")
+        return v
+
+
+EDITABLE_ROOTS = ("/layout", "/card", "/footer", "/legend", "/theme")
 DOC_KEYS = {
     "layout": "layout",
     "card": "card",
     "footer": "footer",
     "legend": "legend",
+    "theme": "theme",
 }
 
 
@@ -128,6 +146,7 @@ def validate_docs(docs: dict[str, dict]) -> dict[str, Any]:
         "card": CardContent.model_validate(docs["card"]),
         "footer": FooterContent.model_validate(docs["footer"]),
         "legend": LegendContent.model_validate(docs["legend"]),
+        "theme": ThemeOverride.model_validate(docs["theme"]),
     }
 
 

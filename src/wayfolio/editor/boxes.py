@@ -45,7 +45,7 @@ def extract_boxes(pdf_path: Path | str, margin_mm: float = 15.0) -> dict:
         x, y = rect.x0 / MM, rect.y0 / MM
         if x < 90 and y < 100 and w > 80:
             boxes["card"] = _rect(rect)
-        elif x < 90 and y > page_h - 130 and w < 130:
+        elif x < 120 and y > page_h - 220 and w < 220:
             boxes["legend"] = _rect(rect)
 
     footer_lines = []
