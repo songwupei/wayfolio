@@ -16,7 +16,7 @@ from ..display import load_display
 from ..place import Place, available_places, resolve_place
 from ..theme import load_theme
 from .patch import Docs, load_docs
-from .preview import PreviewSession
+from .preview import PreviewSession, content_texts
 
 ROOT = Path(__file__).resolve().parents[3]
 PAPERS = ("a3", "a0")
@@ -97,6 +97,7 @@ class EditorManager:
         session = PreviewSession(
             place, paper, ir, dpi=self.dpi,
             footer_text=docs.raw.get("footer", {}).get("lines", []),
+            texts=content_texts(docs.raw),
         )
         return Context(
             place=place, paper=paper, theme_name=self.theme_name, dpi=self.dpi,

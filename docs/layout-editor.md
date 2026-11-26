@@ -444,4 +444,12 @@ git switch -c feat/layout-editor
 - card 的 shrink 与 `valign` 正交：先缩放内容，再按 top/center/bottom 对齐。
 - 图例走同一机制，支持 width/height 固定 + shrink。
 - A3/A0 编译与 `verify` 通过；A3 card 20mm + shrink、legend 30mm + shrink 实测可容纳。
-- **精确溢出检测尚未完成**：当前仍是“新高度 < 上次内容高度”的启发式警告；下一步用 Typst metadata/`typst query` 或 PDF 文本 bbox 做精确判断。
+- **精确溢出检测完成**：从 PDF 文本 bbox 匹配卡片/图例已知文字，与盒子比较；超出 0.3mm 即标红并提示。缩小图例的盒子检测阈值已放宽到 12mm。
+
+### Phase B 收尾（2026-11-26）
+
+- 精确溢出：`boxes.extract_boxes` 接收卡片/图例文字，按行匹配 PDF 文本，返回 `overflow` + `text_rect`；
+- 卡片文字匹配用 20mm 裁剪，图例用 6mm，避免把底图道路名/POI 名误算；
+- 编辑器红框标出溢出盒子，状态栏提示“内容溢出：card / legend”；
+- 批量：标签模式支持按类型“隐藏本类 / 显示本类”；
+- `tools/visual_check.py`：对比两份 PDF 的页面栅格平均差，可做视觉回归。

@@ -90,6 +90,8 @@ main {
 }
 .box.legend { border-color: #b65c3a; background: rgb(182 92 58 / 5%); }
 .box.selected { outline: 2px solid var(--gold); outline-offset: 1px; }
+.box.overflow { border-color: #c0392b; box-shadow: 0 0 0 1px #c0392b inset; }
+.box.overflow .tag { background: #c0392b; }
 .label-box {
   position: absolute;
   transform: translate(-50%, -50%);
