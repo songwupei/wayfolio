@@ -289,6 +289,9 @@ class VectorProvider:
                 json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False)
             )
             transit_geojson = None
+            manual_transit = []
+            manual_transit_layers = []
+            hidden_transit_names = []
             if self.transit and self.transit_path and self.transit_path.exists():
                 tdata = yaml.safe_load(self.transit_path.read_text(encoding="utf-8")) or {}
                 tfeatures = []
@@ -406,6 +409,33 @@ class VectorProvider:
                     json.dumps({"type": "FeatureCollection", "features": tfeatures}, ensure_ascii=False)
                 )
                 transit_geojson = "/data/transit.geojson"
+                if self.labels_override is not None and self.labels_override.transit:
+                    by_name = {}
+                    for feat in tfeatures:
+                        if feat["properties"].get("kind") not in ("line-auto", "line-label"):
+                            continue
+                        name = str(feat["properties"].get("label", ""))
+                        by_name.setdefault(name, []).append(feat)
+                    for spec in self.labels_override.transit:
+                        name = str(spec.get("name", ""))
+                        if name:
+                            hidden_transit_names.append(name)
+                        if name not in by_name or not spec.get("show", True):
+                            continue
+                        text = str(spec.get("text") or name)
+                        spacing = float(spec.get("spacing", 400))
+                        size = float(spec.get("size", 10))
+                        manual_transit_layers.append({"name": name, "spacing": spacing, "size": size})
+                        for feat in by_name[name]:
+                            manual_transit.append({
+                                "type": "Feature",
+                                "properties": {"text": text, "road": name},
+                                "geometry": feat["geometry"],
+                            })
+                    if manual_transit:
+                        (work / "manual_transit.geojson").write_text(
+                            json.dumps({"type": "FeatureCollection", "features": manual_transit}, ensure_ascii=False)
+                        )
             scale = px[0] / base
             colors = self.theme.colors if self.theme is not None else None
 
@@ -427,6 +457,11 @@ class VectorProvider:
                     args["manual_roads_layers"] = manual_road_layers
                 if hidden_road_names:
                     args["road_labels_hidden"] = hidden_road_names
+                if manual_transit:
+                    args["manual_transit_geojson"] = "/data/manual_transit.geojson"
+                    args["manual_transit_layers"] = manual_transit_layers
+                if hidden_transit_names:
+                    args["transit_labels_hidden"] = hidden_transit_names
                 if transit_geojson:
                     args["transit_geojson"] = transit_geojson
                     args["transit_stations"] = self.transit_stations

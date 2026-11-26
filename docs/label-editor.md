@@ -1,6 +1,6 @@
 # 标签编辑器（Label Editor）方案
 
-> 状态：L0–L3 已实现（2026-11-26）；L4 待做。上一阶段是 card/图例/页脚等版式覆盖层。
+> 状态：L0–L4 主体已实现（2026-11-26）；批量多选/视觉回归待做。上一阶段是 card/图例/页脚等版式覆盖层。
 
 ## 0. 已确认决策
 
@@ -159,7 +159,7 @@ roads:
 - **L1 完成**：水系/区域标签在编辑器“标签模式”里显示、拖动、改字/字号/角度/显示；`/api/apply_labels` 重建 IR+底图（实测约 20s）；保存写 `labels_override.yaml`。
 - **L2 完成**：POI 名称偏移（`offset` em）、文字/字号/角度/显隐；图标保持真实经纬度；矢量层用 `label_offset/label_size/label_angle/label_hide` 属性。
 - **L3 完成**：道路名 manual 沿线标签；隐藏自动道路名，按原道路几何生成 manual 线，per-road spacing/size。
-- **L4 待做**：其他标签、批量、视觉回归。
+- **L4 主体完成**：地铁线路 manual 沿线、单标签“恢复自动”、标签类型筛选；多选批量/视觉回归待做。
 
 L1 已知限制：
 
@@ -182,3 +182,12 @@ L1 已知限制：
 - 自动 `road-label` 层按 `road_labels_hidden` 过滤，避免重名；
 - 编辑器“道路标签”面板：选道路、勾选手动、改文字/间距/字号，更新后点“应用标签”重建底图。
 - 实测 manual 紫竹院路 spacing 160/size 14，应用约 5s（缓存热）。
+
+### L4 补充（2026-11-26）
+
+- `labels_override.yaml` 增加 `transit` 列表，字段同 roads（name/text/spacing/size/show）；
+- 自动 `transit-line-name` 层按名隐藏，manual 地铁线每条独立 symbol 层；
+- 编辑器“地铁标签”面板：4/9/16 号线，勾选手动、改文字/间距/字号；
+- 点标签面板新增“恢复自动”：把当前标签的 text/size/angle/offset/lonlat/show 写回基础值；
+- 标签列表增加类型筛选（water/area/sight/food…），避免 41 条混在一起。
+- 实测 16 号线 spacing 200 应用约 7s。
