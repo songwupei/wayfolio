@@ -4,6 +4,9 @@ let S = null;
 let busy = false;
 const queue = new Map();
 let fontsLoaded = false;
+const undoStack = [];
+const redoStack = [];
+const HISTORY_LIMIT = 50;
 
 const pk = () => (S?.paper || "a3").toLowerCase();
 const layoutPath = (...parts) => `/layout/papers/${pk()}/${parts.join("/")}`;
@@ -29,13 +32,52 @@ async function fetchJSON(url, options) {
   return res.json();
 }
 
+function snapshotDocs() {
+  return structuredClone(S.docs);
+}
+
+function updateHistoryButtons() {
+  $("undo").disabled = undoStack.length === 0;
+  $("redo").disabled = redoStack.length === 0;
+}
+
+function clearHistory() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+
+function pushUndo(before) {
+  undoStack.push(before);
+  if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+
+function applyPayload(data) {
+  S.rev = data.rev;
+  S.docs = data.docs;
+  S.pending = data.pending || {};
+  S.boxes = data.boxes;
+  S.palette = data.palette || S.palette || {};
+  $("pageImg").src = data.png;
+  $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
+  syncInputs();
+  renderPalette();
+  renderLegend();
+  renderBoxes();
+  updateHistoryButtons();
+}
+
 async function load() {
   try {
     S = await fetchJSON("/api/state");
     S.palette = S.palette || {};
+    S.selected = S.selected || null;
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
     if (!fontsLoaded) loadFonts();
+    clearHistory();
     syncInputs();
     renderPalette();
     renderLegend();
@@ -245,6 +287,32 @@ function renderLegend() {
   }
 }
 
+function snapMm(value) {
+  if (!$("snapGrid").checked) return value;
+  const snapped = Math.round(value / 5) * 5;
+  return Math.abs(snapped - value) <= 1.5 ? snapped : value;
+}
+
+function clearGuides() {
+  $("overlay").querySelectorAll(".guide").forEach((el) => el.remove());
+}
+
+function showGuides(xMm, yMm, pageW, pageH) {
+  clearGuides();
+  if (xMm != null) {
+    const v = document.createElement("div");
+    v.className = "guide v";
+    v.style.left = `${(xMm / pageW) * 100}%`;
+    $("overlay").append(v);
+  }
+  if (yMm != null) {
+    const h = document.createElement("div");
+    h.className = "guide h";
+    h.style.top = `${(yMm / pageH) * 100}%`;
+    $("overlay").append(h);
+  }
+}
+
 function renderBoxes() {
   if (!S?.boxes?.boxes) return;
   const overlay = $("overlay");
@@ -261,6 +329,7 @@ function renderBoxes() {
     el.style.width = `${(box.w / pageW) * 100}%`;
     el.style.height = `${(box.h / pageH) * 100}%`;
 
+    if (S.selected === kind) el.classList.add("selected");
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = `${names[kind]} ${box.w.toFixed(1)}×${box.h.toFixed(1)}`;
@@ -270,6 +339,7 @@ function renderBoxes() {
     if (kind === "card") attachResize(el, box);
     overlay.append(el);
   }
+  if (S.selected && !S.boxes.boxes[S.selected]) S.selected = null;
   const cardSection = $("cardSection");
   if (cardSection) cardSection.style.display = S.boxes.boxes.card ? "" : "none";
 }
@@ -310,23 +380,30 @@ function attachDrag(el, kind, box) {
   el.addEventListener("pointerdown", (ev) => {
     if (ev.target.classList.contains("handle")) return;
     ev.preventDefault();
+    S.selected = kind;
+    $("overlay").querySelectorAll(".box").forEach((node) => node.classList.remove("selected"));
+    el.classList.add("selected");
     const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
     const [pageW, pageH] = S.boxes.page_mm;
     const start = { x: ev.clientX, y: ev.clientY };
     let moved = false;
 
     function move(e) {
-      const nx = clamp(box.x + (e.clientX - start.x) / scale, 0, pageW - box.w);
-      const ny = clamp(box.y + (e.clientY - start.y) / scale, 0, pageH - box.h);
+      let nx = clamp(box.x + (e.clientX - start.x) / scale, 0, pageW - box.w);
+      let ny = clamp(box.y + (e.clientY - start.y) / scale, 0, pageH - box.h);
+      nx = clamp(snapMm(nx), 0, pageW - box.w);
+      ny = clamp(snapMm(ny), 0, pageH - box.h);
       el.style.left = `${(nx / pageW) * 100}%`;
       el.style.top = `${(ny / pageH) * 100}%`;
       el.dataset.x = nx;
       el.dataset.y = ny;
+      showGuides(nx, ny, pageW, pageH);
       moved = true;
     }
     function up() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      clearGuides();
       if (!moved) return;
       const next = {
         ...box,
@@ -357,11 +434,14 @@ function attachResize(el, box) {
     let width = box.w;
     function move(e) {
       width = clamp(box.w + (e.clientX - startX) / scale, 40, pageW - box.x);
+      width = snapMm(width);
       el.style.width = `${(width / pageW) * 100}%`;
+      showGuides(box.x + width, null, S.boxes.page_mm[0], S.boxes.page_mm[1]);
     }
     function up() {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      clearGuides();
       preview([{ path: layoutPath("card", "width_mm"), value: round1(width) }]);
     }
     window.addEventListener("pointermove", move);
@@ -380,6 +460,7 @@ async function pump() {
   const items = [...queue.values()];
   queue.clear();
   const theme = items.some((item) => item.path.startsWith("/theme/"));
+  const before = snapshotDocs();
   setStatus(theme ? "重建底图与预览（约 10–30s）…" : "预览中…");
   try {
     const data = await fetchJSON("/api/preview", {
@@ -387,16 +468,8 @@ async function pump() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ base_rev: S.rev, patches: items }),
     });
-    S.rev = data.rev;
-    S.docs = data.docs;
-    S.pending = data.pending || {};
-    S.boxes = data.boxes;
-    S.palette = data.palette || S.palette || {};
-    $("pageImg").src = data.png;
-    $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
-    syncInputs();
-    renderPalette();
-    renderBoxes();
+    pushUndo(before);
+    applyPayload(data);
     const ms = data.total_ms ?? data.elapsed_ms;
     setStatus(`预览 ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
   } catch (err) {
@@ -499,6 +572,45 @@ function bindAll() {
   $("save").addEventListener("click", save);
   $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
+  $("undo").addEventListener("click", undo);
+  $("redo").addEventListener("click", redo);
+
+  document.addEventListener("keydown", (ev) => {
+    const target = ev.target;
+    if (target.closest("input, textarea, select") || $("diffDialog").open) return;
+    if (ev.key === "Escape") {
+      S.selected = null;
+      renderBoxes();
+      return;
+    }
+    if (!S.selected) return;
+    const step = ev.shiftKey ? 5 : 0.5;
+    const dx = ev.key === "ArrowLeft" ? -step : ev.key === "ArrowRight" ? step : 0;
+    const dy = ev.key === "ArrowUp" ? -step : ev.key === "ArrowDown" ? step : 0;
+    if (!dx && !dy) return;
+    const box = S.boxes?.boxes?.[S.selected];
+    if (!box) return;
+    ev.preventDefault();
+    const [pageW, pageH] = S.boxes.page_mm;
+    const next = {
+      ...box,
+      x: clamp(box.x + dx, 0, pageW - box.w),
+      y: clamp(box.y + dy, 0, pageH - box.h),
+    };
+    const off = offsets(S.selected, next);
+    preview([
+      { path: layoutPath(S.selected, "x_mm"), value: round1(off.x_mm) },
+      { path: layoutPath(S.selected, "y_mm"), value: round1(off.y_mm) },
+    ]);
+  });
+  document.addEventListener("keydown", (ev) => {
+    const mod = ev.ctrlKey || ev.metaKey;
+    if (!mod || ev.key.toLowerCase() !== "z") return;
+    const target = ev.target;
+    if (target.closest("input, textarea, select") || $("diffDialog").open) return;
+    ev.preventDefault();
+    if (ev.shiftKey) redo(); else undo();
+  });
 }
 
 async function save() {
@@ -514,13 +626,8 @@ async function save() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ base_rev: S.rev }),
     });
-    S.docs = data.docs;
-    S.pending = data.pending || {};
-    S.rev = data.rev;
-    S.boxes = data.boxes;
-    if (data.png) $("pageImg").src = data.png;
-    syncInputs();
-    renderBoxes();
+    applyPayload(data);
+    clearHistory();
     const text = (data.changes || []).map((c) => c.diff).join("\n\n") || "没有文件差异";
     $("dialogTitle").textContent = "保存结果";
     $("diffText").textContent = text;
@@ -553,20 +660,55 @@ async function exportPdf() {
   }
 }
 
+async function restoreDocs(target, verb) {
+  try {
+    const data = await fetchJSON("/api/restore", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ base_rev: S.rev, docs: target }),
+    });
+    applyPayload(data);
+    const ms = data.total_ms ?? data.elapsed_ms;
+    setStatus(`${verb} · ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
+    return true;
+  } catch (err) {
+    setStatus(`${verb}失败：${err.message}`, true);
+    return false;
+  }
+}
+
+async function undo() {
+  if (!undoStack.length || busy) return;
+  const target = undoStack.pop();
+  redoStack.push(snapshotDocs());
+  updateHistoryButtons();
+  const ok = await restoreDocs(target, "已撤销");
+  if (!ok) {
+    undoStack.push(target);
+    redoStack.pop();
+    updateHistoryButtons();
+  }
+}
+
+async function redo() {
+  if (!redoStack.length || busy) return;
+  const target = redoStack.pop();
+  undoStack.push(snapshotDocs());
+  updateHistoryButtons();
+  const ok = await restoreDocs(target, "已重做");
+  if (!ok) {
+    redoStack.push(target);
+    undoStack.pop();
+    updateHistoryButtons();
+  }
+}
+
 async function reload() {
   if (!S) return;
   try {
     const data = await fetchJSON("/api/reload", { method: "POST" });
-    S.rev = data.rev;
-    S.docs = data.docs;
-    S.pending = data.pending || {};
-    S.boxes = data.boxes;
-    S.palette = data.palette || S.palette || {};
-    $("pageImg").src = data.png;
-    syncInputs();
-    renderPalette();
-    renderLegend();
-    renderBoxes();
+    applyPayload(data);
+    clearHistory();
     setStatus("已从 YAML 重载");
   } catch (err) {
     setStatus(`重载失败：${err.message}`, true);
