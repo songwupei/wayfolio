@@ -8,7 +8,7 @@
 | # | 决定 | 日期 |
 | --- | --- | --- |
 | 1 | 范围包含：版式几何（位置/宽度/间距）+ 文案 + 字号 + 配色 | 2026-11-26 |
-| 2 | 先 spike `typst.ts` 做即时预览；不达标退回服务端分层预览 | 2026-11-26 |
+| 2 | 先 spike `typst.ts`；M0 结论：不采用，改用原生 `typst watch` 增量预览（实测约 0.3s） | 2026-11-26 |
 | 3 | 首发只做 **A3 + 紫竹院**，A0/A4/多地点后续 | 2026-11-26 |
 | 4 | 分支用短命 `feat/layout-editor`，M0/M1 尽早合回 `main` | 2026-11-26 |
 | 5 | 最终 PDF 仍走 `./run.sh` / `wayfolio build`；编辑器只负责 YAML + 预览 | 2026-11-26 |
@@ -16,6 +16,7 @@
 | 7 | `footer` / `attribution` 的位置 token 与拖拽放进 M1 | 2026-11-26 |
 | 8 | 字体下拉列出本机已安装字体，任选；校验 family 可用 | 2026-11-26 |
 | 9 | 先收尾卡片间距改动，再开编辑器分支 | 2026-11-26 |
+| 10 | M0 四项 spike 完成，预览/写回/盒模型均有数据，结论 GO | 2026-11-26 |
 
 ## 1. 目标与非目标
 
@@ -54,7 +55,7 @@ place/*.yaml + layout.yaml + card.yaml + footer.yaml + theme.json
 3. **`layout.yaml` 目前没有 pydantic 模型**，是裸 `dict`；编辑器需要一个强 schema 才能校验和自动生成面板。
 4. **`wayfolio build` 没有 `--layout/--card/--footer` 覆盖参数**，但内部 `_build_once` 已经接受这些路径；编辑器应调用抽出来的 build service，而不是 shell。
 5. **配色同时作用于底图与 Typst**。改色会改变矢量底图缓存 key，触发 MapLibre 重绘；预览会比改文字慢很多。
-6. **版本差**：本机 Typst 是 `0.15.1`；`typst.ts` 最新 v0.7.0 内置 Typst `0.14.2`。浏览器预览可能与最终 PDF 有细微差异，必须做对比验证。
+6. **版本差已消解**：本机 Typst 是 `0.15.1`；`typst.ts` v0.7.0 内置 `0.14.2`，M0 实测输出逐像素一致，但主链路决定改用原生 `typst watch`，不再引入 WASM。
 7. **PyMuPDF 是 AGPL**。编辑器会重度用它做栅格化和盒子提取；长期分发要评估 `pypdfium2` 或商业授权。
 
 ## 3. 总体架构
@@ -69,7 +70,7 @@ place/*.yaml + layout.yaml + card.yaml + footer.yaml + theme.json
 │  FastAPI（src/wayfolio/editor）                       │
 │  ├─ schema.py      pydantic 校验                      │
 │  ├─ patch.py       ruamel.yaml 最小写回               │
-│  ├─ preview.py     临时配置 → build service → PNG     │
+│  ├─ preview.py     patch IR + rev → typst watch → PNG │
 │  ├─ boxes.py       PDF / Typst metadata 取盒模型       │
 │  └─ jobs.py        单 worker、按 rev 取消过期任务      │
 └───────────────┬──────────────────────────────────────┘
@@ -85,7 +86,7 @@ place/*.yaml + layout.yaml + card.yaml + footer.yaml + theme.json
 1. **YAML 是唯一真源**。UI 不保存第二份布局；服务端只接受 patch，校验后写回。
 2. **Typst 是唯一渲染源**。预览和最终 PDF 用同一套模板；HTML 只画手柄和底图。
 3. **锚点换算只在 Python 一处实现**。前端只做 mm ↔ px 和拖拽增量，避免又一套“盲猜”。
-4. **保存显式化**。预览改临时副本；点“保存”才动仓库文件，保存前给 diff。
+4. **保存显式化**。预览改 IR 副本；点“保存”才动仓库 YAML，保存前给 diff。
 
 ## 4. 编辑对象 → 文件映射
 
@@ -156,7 +157,7 @@ papers:
 1. **保留注释**：用 `ruamel.yaml` round-trip 模式；先拿当前 `layout.yaml` 做 fixture 测注释、空行、缩进。
 2. **最小 diff**：只改目标标量；保存前展示 `git diff --no-index` 风格的差异，确认后才写。
 3. **原子写**：写临时文件 → `os.replace`；同时留一份 `.bak`（或依赖 git）。
-4. **预览不落盘**：把 patch 应用到 `cache/editor/<session>/` 下的临时副本，通过 build service 的路径参数喂给 IR；仓库文件只有“保存”时才变。
+4. **预览不落盘**：加载基础 IR，把 layout/card/footer/legend/字号 patch 进 `meta.config`，写到 `cache/editor/<session>/ir.json`；仓库 YAML 只有“保存”时才变。涉及 planner 的改动才走完整 build。
 5. **校验前置**：pydantic + 业务校验（卡片在版心内、宽度 ≥ 内容宽、gap 不为负、颜色合法）；警告不阻止保存。
 6. **撤销/重做**：客户端维护 patch 栈；服务端无状态，按 `base_rev` 拒绝过期请求。
 7. **并发保护**：记录文件 hash；发现被外部编辑则提示“重新加载/覆盖”。
@@ -166,26 +167,38 @@ papers:
 ### 7.1 分两级
 
 - **拖拽中**：只移动卡片/图例的位图代理（从上一版 PDF 裁出的 PNG），零重编。
-- **松手后**：用临时配置重编 Typst，返回新 PDF/PNG 和盒模型；前端换底图。
-  - 实测（2026-11-26，A3，150dpi）：纯 Typst 编译 **5.4s**，110dpi 栅格化 **0.83s**，完整 build 约 **14s**。
+- **松手后**：走常驻 `typst watch`，只用 patch 后的 IR 重编，返回新 PDF/PNG 和盒模型；前端换底图。
+  - 实测（2026-11-26，A3）：watch 重编 **108ms**，110dpi 栅格化约 **150ms**，端到端 **259–297ms**。
+  - 冷启动一次性 Typst 编译约 **5.4s**；完整 build（含 planner/verify）约 **14s**，只用于最终出图。
 - **调数值（字号/间距/文案）**：输入框失焦或回车触发，防抖 300ms。
 
-### 7.2 `typst.ts` spike（M0 决策点）
+### 7.2 预览引擎（M0 已定：原生 `typst watch`）
 
-目标：浏览器内编译同一套模板，预览压到 1.5s 内。
+做法：
 
-必须验证：
+```text
+cache/editor/preview.typ
+  #let _rev = read("/cache/editor/rev.txt")
+  #include "/typst/poster_a3.typ"
 
-1. 当前 `poster_a3.typ` 在 Typst **0.14.2** 下能编译（本地是 0.15.1，存在版本差）。
-2. 通过虚拟文件系统喂 IR JSON、`basemap.png`、`card.yaml`、`footer.yaml`、`layout.yaml`。
-3. 加载 LXGW WenKai / Neo XiHei / Noto 字体（体积大，需按需加载或子集化）。
-4. 编译耗时、首帧渲染耗时、内存峰值。
-5. 与 native 0.15.1 的 PDF 做盒子对比（≤ 0.1mm）和像素对比（SSIM）。
+typst watch cache/editor/preview.typ /tmp/preview.pdf \
+  --input ir_path=cache/editor/ir_preview.json --root .
+```
 
-通过标准：p95 预览 < 1.5s，盒模型偏差 ≤ 0.1mm，文字无缺字/错位。
-不通过：退回“服务端分层预览”——把 card/legend/footer 拆成 `poster_parts.typ`，只编译透明覆盖层，前端把它叠在缓存的底图上。这个方案不依赖版本一致，预计 1–3s。
+- 编辑器加载一次基础 IR；layout/card/footer/legend/字号改动直接 patch `meta.config`，写临时 IR。
+- 写 `rev.txt` 触发 watch；`typst watch` 不跟踪 `json()` 读的文件，必须靠 `read()` 这个依赖。
+- 重编后用 PyMuPDF 栅格化 110dpi，连同盒模型一起回传。
+- 会话结束/崩溃时回收 watch 进程；错误从 stderr 解析成诊断信息。
+
+为什么不用 `typst.ts`：
+
+- M0 实测 Node 端 `typst.ts@0.7.0`（Typst 0.14.2）编译 0.54s，输出与 native **逐像素一致**；能力没问题。
+- 但浏览器还要加载约 7.6MB wasm + 4.4MB CJK 字体，且与 0.15.1 有版本差。
+- 原生 watch 108ms 重编、端到端约 0.3s，版本完全一致，复杂度更低。
+- `typst.ts` 保留为后备：如果 watch 进程在目标平台不稳定，再回到 WASM。
 
 ### 7.3 盒模型从哪来
+
 
 - **MVP**：PyMuPDF 从 PDF 取矩形/文字块（卡片 fill rect、图例 rect、页脚文字 bbox）。今天已验证可以精确到 0.1mm。
 - **目标**：Typst 里给每个覆盖层打 `metadata`，用 `typst query` 导出 `{id, x, y, w, h}`，不再靠图形启发式。
@@ -265,10 +278,11 @@ POST /api/reset
 - 保存：diff、撤销、备份；预览不覆盖 `out/`。
 - 验收：改完保存后 `./run.sh a3` 的结果与预览一致；YAML 只改目标行；单测全绿。
 
-### M1.5：即时预览（1–2 天）
+### M1.5：预览硬化（1–2 天）
 
-- `typst.ts` 通过 → 接入；不通过 → 服务端 overlay 预览。
-- 验收：拖拽松手到新图 < 1.5s（typst.ts）或 < 3s（overlay）。
+- watch 进程生命周期：启动/回收/崩溃重启/stderr 诊断。
+- 预览链路防抖、并发 rev、过期结果丢弃。
+- 验收：连续拖动 20 次不泄漏进程；松手到新图 p95 < 1s。
 
 ### M2：配色与完整版式（约 3 天）
 
@@ -294,7 +308,8 @@ POST /api/reset
 
 | 风险 | 应对 |
 | --- | --- |
-| typst.ts 落后一个 minor（0.14.2 vs 0.15.1） | M0 对比盒模型/像素；不达标走 overlay |
+| 预览 watch 进程崩溃/卡死 | 自动重启 + 诊断回传；M0 已验证 108ms 重编 |
+| typst.ts 落后一个 minor（0.14.2 vs 0.15.1） | 已实测像素一致；仅作后备，不接入主链路 |
 | 浏览器加载 CJK 字体体积大 | 按需加载/子集化；先只加载标题与正文字体 |
 | 改配色触发底图重绘，预览慢 | 提示进度；文字/字号改动不重绘底图 |
 | ruamel 重排空行/引号 | 先做 fixture 测试；不行就只对标量做行级替换 |
@@ -338,7 +353,7 @@ git switch -c feat/layout-editor
 
 ## 16. 下一步
 
-1. 收尾卡片间距改动（已提交 `c9e4c3c`）；
-2. 开 `feat/layout-editor`；
-3. 做 M0 三件 spike，写 `docs/spikes/layout-editor-m0.md`；
-4. 按结论定 M1 预览方案，再动 UI。
+1. ~~收尾卡片间距改动~~（已提交 `c9e4c3c`）；
+2. ~~开 `feat/layout-editor`~~（已开）；
+3. ~~M0 spike~~（报告：[layout-editor-m0.md](spikes/layout-editor-m0.md)）；
+4. 下一步 M1：抽 build service、补 schema、实现 watch 预览 + 静态拖拽页。
