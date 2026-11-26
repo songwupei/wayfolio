@@ -158,6 +158,7 @@ class VectorProvider:
 
         if not out.exists():
             clip = box(bbox.west, bbox.south, bbox.east, bbox.north)
+            road_feats = []
             for name, ds in self.cfg["datasets"].items():
                 gdf = gpd.read_file(ds["path"], layer=ds["layer"], bbox=tuple(bbox.as_list()))
                 gdf = gdf[gdf.geometry.notna()].copy()
@@ -173,6 +174,7 @@ class VectorProvider:
                     for _, row in gdf.iterrows()
                 ]
                 if name == "roads":
+                    road_feats = feats
                     groups = {}
                     for feat in feats:
                         nm = feat["properties"].get("name")
@@ -187,6 +189,40 @@ class VectorProvider:
                 (work / f"{name}.geojson").write_text(
                     json.dumps({"type": "FeatureCollection", "features": feats}, ensure_ascii=False)
                 )
+            manual_roads = []
+            manual_road_layers = []
+            hidden_road_names = []
+            if self.labels_override is not None and self.labels_override.roads:
+                for spec in self.labels_override.roads:
+                    name = str(spec.get("name", ""))
+                    text = str(spec.get("text") or name)
+                    if name:
+                        hidden_road_names.append(name)
+                    if not spec.get("show", True):
+                        continue
+                    spacing = float(spec.get("spacing", 250))
+                    size = float(spec.get("size", 12))
+                    manual_road_layers.append({"name": name, "spacing": spacing, "size": size})
+                    points = spec.get("points")
+                    if points:
+                        manual_roads.append({
+                            "type": "Feature",
+                            "properties": {"text": text, "road": name},
+                            "geometry": {"type": "LineString", "coordinates": points},
+                        })
+                    elif name:
+                        for feat in road_feats:
+                            if feat["properties"].get("name") == name:
+                                manual_roads.append({
+                                    "type": "Feature",
+                                    "properties": {"text": text, "road": name},
+                                    "geometry": feat["geometry"],
+                                })
+            if manual_roads:
+                (work / "manual_roads.geojson").write_text(
+                    json.dumps({"type": "FeatureCollection", "features": manual_roads}, ensure_ascii=False)
+                )
+
             poi_layers = {}
             if self.amap_pois and POI_CONFIG.exists():
                 poi_layers = {
@@ -386,6 +422,11 @@ class VectorProvider:
                     "poi_layers": poi_layers,
                     "iconDir": str(ROOT / "assets" / "amap-icons" / "badges"),
                 }
+                if manual_roads:
+                    args["manual_roads_geojson"] = "/data/manual_roads.geojson"
+                    args["manual_roads_layers"] = manual_road_layers
+                if hidden_road_names:
+                    args["road_labels_hidden"] = hidden_road_names
                 if transit_geojson:
                     args["transit_geojson"] = transit_geojson
                     args["transit_stations"] = self.transit_stations
@@ -414,12 +455,14 @@ class VectorProvider:
                     args["line_icons"] = sorted(set(line_icons))
                 if colors is not None:
                     args["colors"] = colors
-                subprocess.run(
+                proc = subprocess.run(
                     ["node", str(TOOL), json.dumps(args)],
-                    check=True,
-                    capture_output=True,
-                    text=True,
+                    capture_output=True, text=True,
                 )
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        "MapLibre 渲染失败：\n" + (proc.stderr or proc.stdout or "")[-3000:]
+                    )
 
             if px[0] > MAX_TILE_PX or px[1] > MAX_TILE_PX:
                 cols = math.ceil(px[0] / MAX_TILE_PX)

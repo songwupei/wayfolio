@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from ..labels import label_catalog, labels_from_doc, page_geometry
+from ..labels import label_catalog, labels_from_doc, page_geometry, road_catalog
 from ..theme import PALETTE_KEYS
 from .manager import EditorManager
 from .patch import apply_patches, diff_docs, load_docs, save_patches
@@ -76,6 +76,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "palette": effective_palette(),
             "labels": label_catalog(ctx.place, ctx.session.ir, labels_from_doc(ctx.docs.raw["labels"])),
             "label_geometry": _label_geometry(ctx.session.ir),
+            "roads": road_catalog(ctx.session.ir, labels_from_doc(ctx.docs.raw["labels"])),
             "png": f"/api/page.png?rev={st['rev']}",
             "options": manager.options(),
         }
