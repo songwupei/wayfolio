@@ -1,6 +1,6 @@
 # 版式编辑器（Layout Editor）设计稿
 
-> 状态：**v0.2（决策已确认）**，2026-11-26。按 M0 → M1 小步合并到 `main`。
+> 状态：**v0.3（M1 进行中）**，2026-11-26。M0 完成，M1 垂直切片已可用。
 > 关联：[配置规范](config-spec.md)、[交接](handover.md)、[项目方案](plan.md)、[TODO](../TODO.md)。
 
 ## 0. 决策记录（已确认，不再反复）
@@ -356,4 +356,25 @@ git switch -c feat/layout-editor
 1. ~~收尾卡片间距改动~~（已提交 `c9e4c3c`）；
 2. ~~开 `feat/layout-editor`~~（已开）；
 3. ~~M0 spike~~（报告：[layout-editor-m0.md](spikes/layout-editor-m0.md)）；
-4. 下一步 M1：抽 build service、补 schema、实现 watch 预览 + 静态拖拽页。
+4. ~~M1 垂直切片：抽 build service、补 schema、watch 预览、卡片/图例/页脚拖拽、文案/字号/保存~~（已提交 `45b116c`）；
+5. 下一步：配色（M2）、A0、视觉回归。
+
+## 17. M1 实现进度（2026-11-26）
+
+已落地：
+
+- `wayfolio editor --place … --paper a3` 启动本地服务；`.[editor]` 为可选依赖。
+- `src/wayfolio/build.py`：`make_ir` 从 CLI 抽出，CLI 与编辑器共用。
+- `src/wayfolio/editor/`：schema（pydantic）、patch（ruamel 保注释）、preview（typst watch）、boxes（PDF 取盒）、api（FastAPI）。
+- `web/editor/`：单页拖拽 UI；卡片/图例/页脚/出处可拖，标题文案/字号/字体/透明度/内边距/间距可改。
+- 保存前显示 diff；预览写 `cache/editor/`，不覆盖 `out/`。
+
+实测（A3 / 紫竹院）：拖拽松手到新图 **1.0–2.8s**；主要成本是 110dpi 栅格化。后续可降到 90dpi 或缓存底图。
+
+已知限制：
+
+- 只支持 A3 / 紫竹院；A0 复用同一套但未做 UI 适配。
+- 副标题/品牌/说明字段只在 full 标题卡渲染；当前构建用 compact。
+- 配色未接入（M2）；改色需要重绘底图。
+- 盒模型仍是 PDF 启发式；页脚/出处贴近时已改按行提取，但长期要换 Typst metadata。
+- 一个地点/纸型同时只建议开一个编辑器会话（共用 `cache/editor/`）。

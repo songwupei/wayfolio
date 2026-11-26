@@ -123,7 +123,7 @@ main {
 #panel h2 { margin: 4px 0 10px; font-size: 13px; letter-spacing: 0.08em; color: var(--accent); }
 
 label { display: block; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-label input, label select {
+label input, label select, label textarea {
   display: block;
   width: 100%;
   margin-top: 3px;
@@ -135,6 +135,7 @@ label input, label select {
   font: inherit;
 }
 label input[type="range"] { padding: 0; }
+label textarea { resize: vertical; font: inherit; }
 label.check { display: flex; align-items: center; gap: 6px; }
 label.check input { width: auto; margin: 0; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

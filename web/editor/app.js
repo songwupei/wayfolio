@@ -109,7 +109,15 @@ function syncInputs() {
 
   set("titleText", S.docs.card?.title?.text);
   set("coordsText", S.docs.card?.coordinates?.text);
+  set("subtitleText", S.docs.card?.subtitle?.text);
+  set("brandText", S.docs.card?.brand?.text);
+  set("notesText", S.docs.card?.notes?.text);
+  set("footerLines", (S.docs.footer?.lines || []).join("\n"));
   set("titleSize", doc.title?.size_pt);
+  for (const [id, key] of [["subtitleShow", "subtitle"], ["brandShow", "brand"], ["notesShow", "notes"]]) {
+    const el = $(id);
+    if (el && el !== document.activeElement) el.checked = !!S.docs.card?.[key]?.show;
+  }
   $("opacityOut").textContent = Number(card.opacity ?? 0).toFixed(2);
   $("cardHeight").textContent = box ? `实测高度 ${box.h.toFixed(1)} mm（内容驱动，不可拖）` : "";
 }
@@ -290,6 +298,10 @@ function bindText(id, path, delay = 450) {
   });
 }
 
+function bindCheck(id, path) {
+  $(id).addEventListener("change", () => preview([{ path, value: $(id).checked }]));
+}
+
 function bindAll() {
   bindNumber("cardX", layoutPath("card", "x_mm"));
   bindNumber("cardY", layoutPath("card", "y_mm"));
@@ -313,6 +325,21 @@ function bindAll() {
   });
   bindText("titleText", "/card/title/text");
   bindText("coordsText", "/card/coordinates/text");
+  bindText("subtitleText", "/card/subtitle/text");
+  bindText("brandText", "/card/brand/text");
+  bindText("notesText", "/card/notes/text");
+  bindCheck("subtitleShow", "/card/subtitle/show");
+  bindCheck("brandShow", "/card/brand/show");
+  bindCheck("notesShow", "/card/notes/show");
+
+  let footerTimer = null;
+  $("footerLines").addEventListener("input", () => {
+    clearTimeout(footerTimer);
+    footerTimer = setTimeout(() => {
+      const lines = $("footerLines").value.split("\n").map((x) => x.trim()).filter(Boolean);
+      preview([{ path: "/footer/lines", value: lines }]);
+    }, 500);
+  });
 
   $("cardOpacity").addEventListener("input", () => {
     $("opacityOut").textContent = Number($("cardOpacity").value).toFixed(2);

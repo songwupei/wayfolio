@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 76 条单测
+python -m unittest discover -s tests -t .   # 82 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -124,6 +124,20 @@ wayfolio plan --paper a4 --basemap osm --place beijing/haidian/zizhuyuan \
 wayfolio verify out/Beijing/Haidian/Zizhuyuan/a4/osm.pdf --ir cache/ir_a4_osm.json
 wayfolio build --paper a0 --basemap amap --route straight   # 没有高德 key 时直线兜底
 ```
+
+## 版式编辑器（实验）
+
+A3 挂图的拖拽编辑器：调位置、宽度、文案、字号、页脚/出处，写回 `layout.yaml` / `card.yaml` / `footer.yaml`。只在本地跑，不影响正式出图。
+
+```bash
+uv pip install --python .venv/bin/python -e ".[editor]"
+.venv/bin/python -m wayfolio editor --place beijing/haidian/zizhuyuan --paper a3
+# 浏览器打开 http://127.0.0.1:8765/
+```
+
+- 预览用常驻 `typst watch`，松手后约 1–3s 出新图；点“保存到 YAML”才动仓库文件。
+- 目前只支持 A3 + 紫竹院；配色、A0 在 M2。
+- 设计稿与里程碑：[docs/layout-editor.md](docs/layout-editor.md)
 
 ## 环境
 

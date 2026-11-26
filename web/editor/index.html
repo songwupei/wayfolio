@@ -43,6 +43,17 @@
         <p class="muted" id="cardHeight"></p>
 
         <details>
+          <summary>副标题 / 品牌 / 说明</summary>
+          <p class="muted">以下字段只在 full 标题卡渲染；当前构建用 compact。</p>
+          <label class="check"><input id="subtitleShow" type="checkbox"> 副标题</label>
+          <input id="subtitleText" type="text">
+          <label class="check"><input id="brandShow" type="checkbox"> 品牌</label>
+          <input id="brandText" type="text">
+          <label class="check"><input id="notesShow" type="checkbox"> 说明</label>
+          <textarea id="notesText" rows="3"></textarea>
+        </details>
+
+        <details>
           <summary>内边距 / 间距</summary>
           <div class="row">
             <label>上 <input id="padTop" type="number" step="0.1" min="0"></label>
@@ -77,6 +88,7 @@
           <label>出处 X (mm) <input id="attrX" type="number" step="0.1"></label>
           <label>出处 Y (mm) <input id="attrY" type="number" step="0.1"></label>
         </div>
+        <label>页脚文字（每行一句）<textarea id="footerLines" rows="3"></textarea></label>
         <p class="muted">页脚/出处也可以直接在画布上拖。</p>
       </section>
     </aside>
