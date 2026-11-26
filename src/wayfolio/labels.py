@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import json
+
 import yaml
 
 from .crs import BBox, lonlat_to_mercator, mercator_to_lonlat
@@ -196,3 +198,34 @@ def load_labels_override(path: Path | str | None) -> LabelsOverride:
     if not p.exists():
         return LabelsOverride()
     return labels_from_doc(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
+
+
+def road_catalog(ir: dict, overrides: LabelsOverride | None = None) -> list[dict]:
+    """可编辑的道路名：自动标注过的 + 已 manual 的。"""
+    overrides = overrides or LabelsOverride()
+    page = ir["pages"][0]
+    image = page.get("image", {}).get("path", "")
+    roads_path = (Path(__file__).resolve().parents[2] / image).parent / "roads.geojson"
+    names: set[str] = set()
+    if roads_path.exists():
+        try:
+            data = json.loads(roads_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        for feat in data.get("features", []):
+            props = feat.get("properties", {})
+            if props.get("label_ok") and props.get("name"):
+                names.add(str(props["name"]))
+    manual = {str(spec.get("name")): spec for spec in overrides.roads if spec.get("name")}
+    names.update(manual)
+    return [
+        {
+            "name": name,
+            "text": str(manual.get(name, {}).get("text") or name),
+            "spacing": float(manual.get(name, {}).get("spacing", 250)),
+            "size": float(manual.get(name, {}).get("size", 12)),
+            "show": bool(manual.get(name, {}).get("show", True)),
+            "manual": name in manual,
+        }
+        for name in sorted(names)
+    ]

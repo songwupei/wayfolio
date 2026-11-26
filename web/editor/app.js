@@ -106,6 +106,7 @@ function applyPayload(data) {
   S.boxes = data.boxes;
   S.palette = data.palette || S.palette || {};
   if (data.labels) S.labels = data.labels;
+  if (data.roads) S.roads = data.roads;
   if (data.label_geometry) S.label_geometry = data.label_geometry;
   $("pageImg").src = data.png;
   $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
@@ -122,9 +123,11 @@ async function load() {
     S.palette = S.palette || {};
     S.selected = S.selected || null;
     S.labels = S.labels || [];
+    S.roads = S.roads || [];
     S.label_geometry = S.label_geometry || null;
     renderOptions();
     renderLabelOptions();
+    renderRoadOptions();
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
     if (!fontsLoaded) loadFonts();
@@ -414,6 +417,45 @@ function renderLabelOptions() {
   if (selectedLabelId) select.value = selectedLabelId;
 }
 
+function renderRoadOptions() {
+  const select = $("roadPick");
+  if (!select || !S) return;
+  select.innerHTML = "";
+  for (const road of S.roads || []) {
+    const opt = document.createElement("option");
+    opt.value = road.name;
+    opt.textContent = road.name + (road.manual ? " · 手动" : "");
+    select.append(opt);
+  }
+  if ((S.roads || []).length) selectRoad(S.roads[0]);
+}
+
+function selectRoad(road) {
+  $("roadPick").value = road.name;
+  $("roadManual").checked = !!road.manual;
+  $("roadText").value = road.text || road.name;
+  $("roadSpacing").value = road.spacing ?? 250;
+  $("roadSize").value = road.size ?? 12;
+}
+
+function updateRoad() {
+  const name = $("roadPick").value;
+  if (!name) return;
+  const manual = $("roadManual").checked;
+  const roads = (S.docs.labels.roads || []).filter((item) => item.name !== name);
+  if (manual) {
+    roads.push({
+      name,
+      text: $("roadText").value || name,
+      spacing: parseFloat($("roadSpacing").value) || 250,
+      size: parseFloat($("roadSize").value) || 12,
+      show: true,
+    });
+  }
+  S.docs.labels.roads = roads;
+  preview([{ path: "/labels/roads", value: roads }]);
+}
+
 function selectLabel(item) {
   selectedLabelId = item.id;
   if ($("labelPick")) $("labelPick").value = item.id;
@@ -497,6 +539,7 @@ function setLabelMode(on) {
   labelMode = on;
   renderLabelOptions();
   $("labelSection").style.display = on ? "" : "none";
+  $("roadSection").style.display = on ? "" : "none";
   $("labelModeBtn").classList.toggle("primary", on);
   renderBoxes();
 }
@@ -870,6 +913,11 @@ function bindAll() {
   $("reload").addEventListener("click", reload);
   $("switchBtn").addEventListener("click", switchSession);
   $("labelModeBtn").addEventListener("click", () => setLabelMode(!labelMode));
+  $("roadPick").addEventListener("change", () => {
+    const road = (S.roads || []).find((x) => x.name === $("roadPick").value);
+    if (road) selectRoad(road);
+  });
+  $("applyRoad").addEventListener("click", updateRoad);
   $("labelPick").addEventListener("change", () => {
     const item = (S.labels || []).find((x) => x.id === $("labelPick").value);
     if (item) selectLabel(item);

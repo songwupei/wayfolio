@@ -1,6 +1,6 @@
 # 标签编辑器（Label Editor）方案
 
-> 状态：L0/L1/L2 已实现（2026-11-26）；L3/L4 待做。上一阶段是 card/图例/页脚等版式覆盖层。
+> 状态：L0–L3 已实现（2026-11-26）；L4 待做。上一阶段是 card/图例/页脚等版式覆盖层。
 
 ## 0. 已确认决策
 
@@ -158,7 +158,7 @@ roads:
 - **L0 完成**：`labels_override.yaml` schema/loader；`make_ir` 自动加载；`VectorProvider` 应用 lonlat/text/angle/size/show；缓存 key 含覆盖 hash；单测覆盖。
 - **L1 完成**：水系/区域标签在编辑器“标签模式”里显示、拖动、改字/字号/角度/显示；`/api/apply_labels` 重建 IR+底图（实测约 20s）；保存写 `labels_override.yaml`。
 - **L2 完成**：POI 名称偏移（`offset` em）、文字/字号/角度/显隐；图标保持真实经纬度；矢量层用 `label_offset/label_size/label_angle/label_hide` 属性。
-- **L3 待做**：道路手动沿线标签。
+- **L3 完成**：道路名 manual 沿线标签；隐藏自动道路名，按原道路几何生成 manual 线，per-road spacing/size。
 - **L4 待做**：其他标签、批量、视觉回归。
 
 L1 已知限制：
@@ -173,3 +173,12 @@ L1 已知限制：
 - MapLibre POI 图层读取 `label_offset/label_size/label_angle/label_hide`，图标仍按真实坐标；
 - 编辑器标签列表包含 4 个水系/区域 + 37 个带名称的 POI；拖 POI 只改 offset，不改图标经纬度；
 - 实测偏移 `[1.0,1.6]em` 后 x/y 正确变化，应用底图约 10s（缓存热）。
+
+### L3 补充（2026-11-26）
+
+- `labels_override.yaml` 的 `roads` 支持 `name/text/spacing/size/show/points`；
+- 未给 `points` 时用 `roads.geojson` 中同名道路几何；
+- Python 生成 `manual_roads.geojson`，render.html 为每条道路加独立 symbol 层（固定 spacing/size，避免数据驱动 layout 限制）；
+- 自动 `road-label` 层按 `road_labels_hidden` 过滤，避免重名；
+- 编辑器“道路标签”面板：选道路、勾选手动、改文字/间距/字号，更新后点“应用标签”重建底图。
+- 实测 manual 紫竹院路 spacing 160/size 14，应用约 5s（缓存热）。
