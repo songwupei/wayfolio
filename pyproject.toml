@@ -26,6 +26,13 @@ dependencies = [
   "shapely>=2.0",
 ]
 
+[project.optional-dependencies]
+editor = [
+  "fastapi>=0.110",
+  "uvicorn>=0.27",
+  "ruamel.yaml>=0.18",
+]
+
 [project.scripts]
 wayfolio = "wayfolio.cli:app"
 

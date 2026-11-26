@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 THEMES_DIR = ROOT / "themes" / "vector"
@@ -43,6 +46,21 @@ class Theme:
             "halo": self.palette["halo"],
         }
 
+    def with_palette(self, overrides: dict[str, str]) -> "Theme":
+        """返回替换部分颜色的新主题；未知键或非法颜色直接报错。"""
+        palette = dict(self.palette)
+        for key, value in overrides.items():
+            if key not in PALETTE_KEYS:
+                raise ValueError(f"未知主题色：{key}")
+            value = str(value).upper()
+            if not _COLOR.match(value):
+                raise ValueError(f"颜色 {key}={value} 不是 #RRGGBB")
+            palette[key] = value
+        return Theme(
+            id=self.id, name=self.name, description=self.description,
+            print_safe=self.print_safe, palette=palette,
+        )
+
     def apply_typst(self, bundle: dict) -> None:
         """把主题色写进 paper/style/layers 的 config 快照。"""
         style = bundle.setdefault("style", {})
@@ -52,6 +70,34 @@ class Theme:
         palette["road_trunk"] = self.palette["road_major"]
         palette["road_tertiary"] = self.palette["road_minor"]
         palette["road_residential"] = self.palette["road_minor"]
+
+
+_COLOR = re.compile(r"^#[0-9A-F]{6}$")
+
+
+def load_palette_override(path: Path | str | None) -> dict[str, str]:
+    """读取地点级 theme_override.yaml，允许只写部分颜色。"""
+    if not path:
+        return {}
+    p = Path(path)
+    if not p.exists():
+        return {}
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    if "palette" in data:
+        palette = data.get("palette") or {}
+    else:
+        palette = {k: v for k, v in data.items() if k in PALETTE_KEYS}
+    if not isinstance(palette, dict):
+        raise ValueError(f"{p} 的 palette 不是映射")
+    out = {}
+    for key, value in palette.items():
+        if key not in PALETTE_KEYS:
+            raise ValueError(f"{p} 含未知主题色：{key}")
+        value = str(value).upper()
+        if not _COLOR.match(value):
+            raise ValueError(f"{p} 颜色 {key}={value} 不是 #RRGGBB")
+        out[key] = value
+    return out
 
 
 def _validate(data: dict, path: Path) -> Theme:

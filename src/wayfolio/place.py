@@ -27,6 +27,7 @@ class Place:
     legend: Path
     layout: Path
     transit_label: Path
+    theme_override: Path
 
 
 def available_places() -> list[Place]:
@@ -49,6 +50,7 @@ def available_places() -> list[Place]:
             legend=base / item.get("legend", "legend.yaml"),
             layout=base / item.get("layout", "layout.yaml"),
             transit_label=base / item.get("transit_label", "transit_label.yaml"),
+            theme_override=base / item.get("theme_override", "theme_override.yaml"),
         ))
     return out
 

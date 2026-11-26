@@ -70,6 +70,30 @@
 #let legend-align = positions.at(legend-pos, default: bottom + left)
 #let footer-size = lay.at("footer", default: (:)).at("size_pt", default: 11.5) * 1pt
 #let attribution-size = lay.at("attribution", default: (:)).at("size_pt", default: 9.5) * 1pt
+#let footer-lay = lay.at("footer", default: (:))
+#let footer-anchor = footer-lay.at("anchor", default: "bottom-center")
+#let footer-x = footer-lay.at("x_mm", default: 0) * 1mm
+#let footer-y = footer-lay.at("y_mm", default: 1.7) * 1mm
+#let attribution-lay = lay.at("attribution", default: (:))
+#let attribution-anchor = attribution-lay.at("anchor", default: "bottom-right")
+#let attribution-x = attribution-lay.at("x_mm", default: 3.4) * 1mm
+#let attribution-y = attribution-lay.at("y_mm", default: 6.2) * 1mm
+
+#let place-anchored(anchor, x, y, body) = {
+  if anchor == "top-left" {
+    place(top + left, dx: x, dy: y, [#body])
+  } else if anchor == "top-right" {
+    place(top + right, dx: -x, dy: y, [#body])
+  } else if anchor == "bottom-left" {
+    place(bottom + left, dx: x, dy: -y, [#body])
+  } else if anchor == "bottom-right" {
+    place(bottom + right, dx: -x, dy: -y, [#body])
+  } else if anchor == "top-center" {
+    place(top + center, dx: x, dy: y, [#body])
+  } else {
+    place(bottom + center, dx: x, dy: -y, [#body])
+  }
+}
 
 // 右上标题卡内容（place 目录 card.yaml；旧 IR 回落到 poster_content）
 #let pc = cfg.at("card_content", default: cfg.at("poster_content", default: (:)))
@@ -396,7 +420,7 @@
   let lines = if footer-lines.len() > 0 { footer-lines } else {
     ("3×3 网格：列 A–C，行 1–3；D1/D2 为所属天。", "先在图上定顺序，再翻 A4 册子的概览与详图。")
   }
-  place(bottom + center, dy: -5mm * gs, block(width: 640mm * gs, align(center)[
+  place-anchored(footer-anchor, footer-x, footer-y, block(width: 640mm * gs, align(center)[
     #text(size: 11.5pt * ts, fill: muted)[
       #for (i, line) in lines.enumerate() {
         if i > 0 { linebreak() }
@@ -407,5 +431,5 @@
 }
 
 // 出处
-#place(bottom + right, dx: -10mm * gs, dy: if compact { -18mm * gs } else { -10mm * gs },
+#place-anchored(attribution-anchor, attribution-x, attribution-y,
   text(size: attribution-size, fill: muted)[#meta.at("attribution", default: "")　·　#meta.generated_at.slice(0, 10)])
