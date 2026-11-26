@@ -85,7 +85,23 @@ main {
   touch-action: none;
 }
 .box.legend { border-color: #b65c3a; background: rgb(182 92 58 / 5%); }
-.box..palette {
+.box..legend-editor { margin-bottom: 8px; }
+.legend-editor .group {
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.legend-editor .group-title { font-size: 11px; color: var(--accent); margin-bottom: 4px; }
+.legend-editor label.check { font-size: 12px; margin-bottom: 4px; }
+.legend-editor input[type="text"] {
+  width: 100%;
+  margin: 2px 0 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: inherit;
+}
+.palette {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px 8px;
@@ -165,6 +181,22 @@ label.check input { width: auto; margin: 0; }
 details { margin-top: 6px; }
 summary { cursor: pointer; color: var(--accent); font-size: 12px; margin-bottom: 8px; }
 
+.legend-editor { margin-bottom: 8px; }
+.legend-editor .group {
+  border-top: 1px dashed var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.legend-editor .group-title { font-size: 11px; color: var(--accent); margin-bottom: 4px; }
+.legend-editor label.check { font-size: 12px; margin-bottom: 4px; }
+.legend-editor input[type="text"] {
+  width: 100%;
+  margin: 2px 0 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font: inherit;
+}
 .palette {
   display: grid;
   grid-template-columns: 1fr 1fr;

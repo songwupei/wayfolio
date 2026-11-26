@@ -27,7 +27,7 @@ def template_for(paper: str) -> str:
 
 
 class PreviewSession:
-    def __init__(self, place: Place, paper: str, ir: dict, dpi: int = 150):
+    def __init__(self, place: Place, paper: str, ir: dict, dpi: int = 150, footer_text=None):
         self.place = place
         self.paper = paper.lower()
         self.ir = copy.deepcopy(ir)
@@ -36,6 +36,7 @@ class PreviewSession:
         margins = paper_cfg.get("margins_mm", {}) or {}
         self.margin_mm = float(margins.get("inside", 15.0))
         self.raster_dpi = 110 if self.paper == "a3" else 70
+        self.footer_text = list(footer_text or [])
         self._lock = threading.Lock()
         self._rev = 0
         self._log = None
@@ -56,6 +57,7 @@ class PreviewSession:
         self.rev_path.write_text("0", encoding="utf-8")
         self._start_watch()
         self._wait_initial()
+        self._wait_pdf_ready()
         self._raster()
 
     # ---------- 文件 ----------
@@ -113,7 +115,30 @@ class PreviewSession:
         self._write_ir()
         self._start_watch()
         self._wait_initial()
+        self._wait_pdf_ready()
         self._raster()
+
+    def _wait_pdf_ready(self, timeout: float = 5.0) -> None:
+        """等 PDF 写完且能被 PyMuPDF 打开，避免读到半截文件。"""
+        deadline = time.time() + timeout
+        last_size = -1
+        stable = 0
+        while time.time() < deadline:
+            try:
+                size = self.pdf_path.stat().st_size
+            except FileNotFoundError:
+                size = 0
+            stable = stable + 1 if size and size == last_size else 0
+            last_size = size
+            if stable >= 2:
+                try:
+                    doc = pymupdf.open(self.pdf_path)
+                    if len(doc) > 0:
+                        return
+                except Exception:  # noqa: BLE001 - 文件还在写
+                    pass
+            time.sleep(0.02)
+        raise RuntimeError("预览 PDF 未就绪：\n" + self._log_tail())
 
     def _wait_initial(self, timeout: float = 120.0) -> None:
         deadline = time.time() + timeout
@@ -142,6 +167,7 @@ class PreviewSession:
     def update(self, docs: dict[str, dict]) -> dict:
         with self._lock:
             self.ensure_alive()
+            self.footer_text = list(docs.get("footer", {}).get("lines", []))
             t0 = time.perf_counter()
             cfg = self.ir.setdefault("meta", {}).setdefault("config", {})
             cfg["layout_content"] = copy.deepcopy(docs["layout"])
@@ -153,13 +179,22 @@ class PreviewSession:
             old_mtime = self.pdf_path.stat().st_mtime_ns if self.pdf_path.exists() else 0
             self._rev += 1
             self.rev_path.write_text(str(self._rev), encoding="utf-8")
+            t_wait = time.perf_counter()
             self._wait_recompile(old_mtime)
+            self._wait_pdf_ready()
+            t_raster = time.perf_counter()
             self._raster()
-            boxes = extract_boxes(self.pdf_path, self.margin_mm)
+            t_boxes = time.perf_counter()
+            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
             return {
                 "rev": self._rev,
                 "boxes": boxes,
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000, 1),
+                "debug": {
+                    "wait_ms": round((t_raster - t_wait) * 1000, 1),
+                    "raster_ms": round((t_boxes - t_raster) * 1000, 1),
+                    "boxes_ms": round((time.perf_counter() - t_boxes) * 1000, 1),
+                },
             }
 
     def _raster(self, dpi: int | None = None) -> None:
@@ -180,9 +215,10 @@ class PreviewSession:
             self._write_ir()
             self._start_watch()
             self._wait_initial()
+            self._wait_pdf_ready()
             self._raster()
             self._rev += 1
-            boxes = extract_boxes(self.pdf_path, self.margin_mm)
+            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
             return {
                 "rev": self._rev,
                 "boxes": boxes,
@@ -195,7 +231,7 @@ class PreviewSession:
             self._wait_initial()
         if not self.png_path.exists():
             self._raster()
-        boxes = extract_boxes(self.pdf_path, self.margin_mm)
+        boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
         return {"rev": self._rev, "boxes": boxes}
 
     def _stop_watch(self) -> None:

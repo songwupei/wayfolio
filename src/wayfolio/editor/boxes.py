@@ -21,7 +21,11 @@ def _rect(r) -> dict:
     }
 
 
-def extract_boxes(pdf_path: Path | str, margin_mm: float = 15.0) -> dict:
+def extract_boxes(
+    pdf_path: Path | str,
+    margin_mm: float = 15.0,
+    footer_text: list[str] | None = None,
+) -> dict:
     doc = pymupdf.open(pdf_path)
     page = doc[0]
     page_w = page.rect.width / MM
@@ -48,20 +52,24 @@ def extract_boxes(pdf_path: Path | str, margin_mm: float = 15.0) -> dict:
         elif x < 120 and y > page_h - 220 and w < 220:
             boxes["legend"] = _rect(rect)
 
-    footer_lines = []
-    attribution_lines = []
-    for block in page.get_text("dict")["blocks"]:
-        for line in block.get("lines", []):
-            text = "".join(span["text"] for span in line["spans"]).strip()
-            if not text:
-                continue
-            rect = pymupdf.Rect(line["bbox"])
-            if "OpenStreetMap" in text or "©" in text:
-                attribution_lines.append(rect)
-            elif rect.y0 / MM > page_h - 40 and (
-                "网格" in text or "概览" in text or len(text) > 20
-            ):
-                footer_lines.append(rect)
+    clip = pymupdf.Rect(0, (page_h - 50) * MM, page_w * MM, page_h * MM)
+    groups: dict[tuple[int, int], list] = {}
+    for x0, y0, x1, y1, word, block_no, line_no, _ in page.get_text("words", clip=clip):
+        key = (block_no, line_no)
+        if key not in groups:
+            groups[key] = [pymupdf.Rect(x0, y0, x1, y1), []]
+        else:
+            groups[key][0] |= pymupdf.Rect(x0, y0, x1, y1)
+        groups[key][1].append(word)
+
+    records = [(pymupdf.Rect(rect), " ".join(words)) for rect, words in groups.values()]
+    wanted = [line.replace(" ", "") for line in (footer_text or []) if line.strip()]
+
+    def matches_footer(text: str) -> bool:
+        compact = text.replace(" ", "")
+        if wanted:
+            return any(line in compact or compact in line for line in wanted)
+        return "网格" in text or "概览" in text or len(text) > 20
 
     def union(rects):
         if not rects:
@@ -71,25 +79,23 @@ def extract_boxes(pdf_path: Path | str, margin_mm: float = 15.0) -> dict:
             out |= rect
         return out
 
-    footer = union(footer_lines)
+    footer_lines = []
+    attribution_lines = []
+    for rect, text in records:
+        if "OpenStreetMap" in text or "©" in text:
+            attribution_lines.append((rect, text))
+        elif matches_footer(text):
+            footer_lines.append((rect, text))
+
+    footer = union([rect for rect, _ in footer_lines])
     if footer is not None:
         boxes["footer"] = _rect(footer)
-        boxes["footer"]["text"] = " ".join(
-            "".join(span["text"] for span in line["spans"])
-            for block in page.get_text("dict")["blocks"]
-            for line in block.get("lines", [])
-            if footer.contains(pymupdf.Rect(line["bbox"]))
-        )[:100]
+        boxes["footer"]["text"] = " ".join(text for _, text in footer_lines)[:100]
 
-    attribution = union(attribution_lines)
+    attribution = union([rect for rect, _ in attribution_lines])
     if attribution is not None:
         boxes["attribution"] = _rect(attribution)
-        boxes["attribution"]["text"] = " ".join(
-            "".join(span["text"] for span in line["spans"])
-            for block in page.get_text("dict")["blocks"]
-            for line in block.get("lines", [])
-            if attribution.contains(pymupdf.Rect(line["bbox"]))
-        )[:100]
+        boxes["attribution"]["text"] = " ".join(text for _, text in attribution_lines)[:100]
 
     return {
         "page_mm": [round(page_w, 2), round(page_h, 2)],

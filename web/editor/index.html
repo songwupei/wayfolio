@@ -13,6 +13,7 @@
     <div id="meta" class="meta"></div>
     <div class="actions">
       <button id="save" class="primary">保存到 YAML</button>
+      <button id="export">导出正式 PDF</button>
       <button id="reload">重载</button>
     </div>
   </header>
@@ -71,6 +72,7 @@
 
       <section>
         <h2>图例</h2>
+        <div id="legendEditor" class="legend-editor"></div>
         <div class="row">
           <label>X (mm) <input id="legendX" type="number" step="0.1"></label>
           <label>Y (mm) <input id="legendY" type="number" step="0.1"></label>
@@ -104,7 +106,7 @@
   <footer id="status">加载中…</footer>
 
   <dialog id="diffDialog">
-    <h2>保存结果</h2>
+    <h2 id="dialogTitle">保存结果</h2>
     <pre id="diffText"></pre>
     <form method="dialog"><button>关闭</button></form>
   </dialog>

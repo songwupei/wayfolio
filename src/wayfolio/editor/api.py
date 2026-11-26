@@ -41,6 +41,7 @@ def create_app(
     session: PreviewSession,
     docs: Docs,
     rebuild_ir=None,
+    export_pdf=None,
 ) -> FastAPI:
     app = FastAPI(title="wayfolio editor", docs_url=None, redoc_url=None)
     pending: dict[str, Any] = {}
@@ -153,6 +154,17 @@ def create_app(
             "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
+
+    @app.post("/api/export")
+    def export():
+        if pending:
+            raise HTTPException(409, "有未保存改动，请先保存到 YAML")
+        if export_pdf is None:
+            raise HTTPException(400, "当前会话不支持导出")
+        try:
+            return export_pdf()
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/api/reload")
     def reload_docs():

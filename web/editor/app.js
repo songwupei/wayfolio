@@ -38,6 +38,7 @@ async function load() {
     if (!fontsLoaded) loadFonts();
     syncInputs();
     renderPalette();
+    renderLegend();
     renderBoxes();
     setStatus(`就绪 · 待保存 ${Object.keys(S.pending || {}).length}`);
   } catch (err) {
@@ -171,6 +172,77 @@ function applyTheme() {
   }
   setStatus("重建底图…");
   preview(patches);
+}
+
+function legendCheck(label, path, checked, small = false) {
+  const el = document.createElement("label");
+  el.className = "check";
+  if (small) el.style.marginLeft = "10px";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = !!checked;
+  input.dataset.path = path;
+  el.append(input, document.createTextNode(label));
+  return el;
+}
+
+function legendText(label, path, value) {
+  const wrap = document.createElement("label");
+  wrap.textContent = label;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = value || "";
+  input.dataset.path = path;
+  input.dataset.text = "1";
+  wrap.append(input);
+  return wrap;
+}
+
+function legendGroup(title, checks) {
+  const group = document.createElement("div");
+  group.className = "group";
+  const head = document.createElement("div");
+  head.className = "group-title";
+  head.textContent = title;
+  group.append(head);
+  for (const item of checks) group.append(item);
+  return group;
+}
+
+function renderLegend() {
+  const root = $("legendEditor");
+  if (!root || !S) return;
+  if (root.contains(document.activeElement) && document.activeElement !== document.body) return;
+  const lg = S.docs.legend || {};
+  root.innerHTML = "";
+
+  root.append(legendCheck("显示图例", "/legend/show", lg.show !== false));
+  root.append(legendText("总标题", "/legend/title", lg.title));
+
+  const general = legendGroup("通用", [
+    legendCheck("网格格线", "/legend/grid/show", lg.grid?.show),
+    legendCheck("POI 等级", "/legend/levels/show", lg.levels?.show),
+    legendCheck("公园边界", "/legend/boundary/show", lg.boundary?.show),
+  ]);
+  root.append(general);
+
+  const cats = lg.categories;
+  if (cats?.items?.length) {
+    const checks = [legendCheck("显示分类", "/legend/categories/show", cats.show)];
+    cats.items.forEach((item, i) => {
+      checks.push(legendCheck(item.label || `分类 ${i + 1}`, `/legend/categories/items/${i}/show`, item.show, true));
+    });
+    root.append(legendGroup(cats.title || "POI 分类", checks));
+  }
+
+  const transit = lg.transit;
+  if (transit?.items?.length) {
+    const checks = [legendCheck("显示地铁", "/legend/transit/show", transit.show)];
+    transit.items.forEach((item, i) => {
+      checks.push(legendCheck(item.label || `线路 ${i + 1}`, `/legend/transit/items/${i}/show`, item.show, true));
+    });
+    root.append(legendGroup(transit.title || "地铁", checks));
+  }
 }
 
 function renderBoxes() {
@@ -410,7 +482,22 @@ function bindAll() {
   });
 
   $("applyTheme").addEventListener("click", applyTheme);
+  const legendRoot = $("legendEditor");
+  legendRoot.addEventListener("change", (ev) => {
+    const path = ev.target.dataset.path;
+    if (!path || ev.target.type !== "checkbox") return;
+    preview([{ path, value: ev.target.checked }]);
+  });
+  let legendTimer = null;
+  legendRoot.addEventListener("input", (ev) => {
+    const path = ev.target.dataset.path;
+    if (!path || !ev.target.dataset.text) return;
+    clearTimeout(legendTimer);
+    legendTimer = setTimeout(() => preview([{ path, value: ev.target.value }]), 450);
+  });
+
   $("save").addEventListener("click", save);
+  $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
 }
 
@@ -435,11 +522,34 @@ async function save() {
     syncInputs();
     renderBoxes();
     const text = (data.changes || []).map((c) => c.diff).join("\n\n") || "没有文件差异";
+    $("dialogTitle").textContent = "保存结果";
     $("diffText").textContent = text;
     $("diffDialog").showModal();
     setStatus("已保存到 YAML");
   } catch (err) {
     setStatus(`保存失败：${err.message}`, true);
+  }
+}
+
+async function exportPdf() {
+  if (!S) return;
+  if (Object.keys(S.pending || {}).length) {
+    setStatus("有未保存改动，请先点“保存到 YAML”");
+    return;
+  }
+  const button = $("export");
+  button.disabled = true;
+  setStatus("导出正式 PDF（约 15–30s）…");
+  try {
+    const data = await fetchJSON("/api/export", { method: "POST" });
+    $("dialogTitle").textContent = "导出结果";
+    $("diffText").textContent = `${data.pdf || "未找到产物"}\n耗时 ${data.elapsed_s}s\n\n${data.output || ""}`;
+    $("diffDialog").showModal();
+    setStatus(`已导出 ${data.pdf || ""} · ${data.elapsed_s}s`);
+  } catch (err) {
+    setStatus(`导出失败：${err.message}`, true);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -455,6 +565,7 @@ async function reload() {
     $("pageImg").src = data.png;
     syncInputs();
     renderPalette();
+    renderLegend();
     renderBoxes();
     setStatus("已从 YAML 重载");
   } catch (err) {
