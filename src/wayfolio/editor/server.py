@@ -86,7 +86,10 @@ def run(
     docs = load_docs(place)
 
     print("启动 typst watch 预览进程…")
-    session = PreviewSession(place, paper, ir, dpi=dpi)
+    session = PreviewSession(
+        place, paper, ir, dpi=dpi,
+        footer_text=docs.raw.get("footer", {}).get("lines", []),
+    )
 
     def rebuild_ir(palette: dict[str, str]) -> dict:
         override = _write_preview_theme(place, palette)
