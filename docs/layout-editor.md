@@ -393,3 +393,10 @@ git switch -c feat/layout-editor
 - 编辑器顶部新增“导出正式 PDF”；要求先保存（有 pending 时拒绝）。
 - 服务端调 `scripts/build_one.sh`（自动 source 高德 key、跑 verify、更新 `out/manifest.yaml`），返回产物路径与耗时。
 - 实测缓存热时 **1.6s**，冷启动约 15–30s；导出成功后可在同一个 diff 弹窗里看构建输出。
+
+## 20. 图例编辑与预览提速（2026-11-26）
+
+- 图例面板：总标题、网格/等级/边界开关、POI 分类逐项显隐、地铁线路逐项显隐。
+- 盒模型提取改用 `get_text("words", clip=底部 50mm)` 按行分组，`boxes_ms` 从 1–4s 降到 **13–21ms**。
+- `_wait_pdf_ready()` 等 PDF 写完再栅格化，避免读到半截文件。
+- A3 预览端到端约 **1.0–1.5s**，主要成本变成 110dpi 栅格化（约 0.9s）。
