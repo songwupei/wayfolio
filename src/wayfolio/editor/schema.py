@@ -156,6 +156,7 @@ class LabelsDoc(_Base):
     labels: dict[str, LabelEntry] = Field(default_factory=dict)
     poi_labels: dict[str, LabelEntry] = Field(default_factory=dict)
     roads: list[dict[str, Any]] = Field(default_factory=list)
+    transit: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ThemeOverride(_Base):

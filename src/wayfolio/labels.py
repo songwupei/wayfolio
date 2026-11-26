@@ -42,10 +42,11 @@ class LabelsOverride:
     labels: dict[str, LabelOverride] = field(default_factory=dict)
     poi_labels: dict[str, LabelOverride] = field(default_factory=dict)
     roads: list[dict[str, Any]] = field(default_factory=list)
+    transit: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
-        return not (self.labels or self.poi_labels or self.roads)
+        return not (self.labels or self.poi_labels or self.roads or self.transit)
 
 
 def labels_from_doc(data: dict) -> LabelsOverride:
@@ -77,10 +78,11 @@ def labels_from_doc(data: dict) -> LabelsOverride:
                 manual=bool(raw.get("manual", True)),
             )
 
-    roads = data.get("roads") or []
-    if not isinstance(roads, list):
-        raise ValueError("labels.roads 不是数组")
-    result.roads = [dict(item) for item in roads if isinstance(item, dict)]
+    for section, target in (("roads", result.roads), ("transit", result.transit)):
+        items = data.get(section) or []
+        if not isinstance(items, list):
+            raise ValueError(f"labels.{section} 不是数组")
+        target.extend(dict(item) for item in items if isinstance(item, dict))
     return result
 
 
@@ -155,7 +157,14 @@ def label_catalog(place, ir: dict, overrides: LabelsOverride | None = None) -> l
             section = "poi_labels"
             override = overrides.poi_labels.get(str(item.get("id", "")))
         item_id = str(item.get("id", ""))
-        lonlat = list(override.lonlat) if override and override.lonlat else list(item.get("lonlat", []))
+        base_lonlat = list(item.get("lonlat", []))
+        base_text = item.get("name", "")
+        base_angle = float(item.get("angle", 0))
+        if ft == "label":
+            base_size = float(item.get("label_size", 11))
+        else:
+            base_size = float(poi_cfg.get(item.get("category", kind), {}).get("label_size", 10))
+        lonlat = list(override.lonlat) if override and override.lonlat else list(base_lonlat)
         if len(lonlat) != 2:
             continue
         text = (override.text if override and override.text else item.get("name", ""))
@@ -185,6 +194,11 @@ def label_catalog(place, ir: dict, overrides: LabelsOverride | None = None) -> l
             "offset": offset,
             "show": show,
             "manual": bool(override),
+            "base_text": base_text,
+            "base_lonlat": base_lonlat,
+            "base_angle": base_angle,
+            "base_size": base_size,
+            "base_offset": [0.0, 1.15],
             "x_mm": round(x_mm, 2),
             "y_mm": round(y_mm, 2),
         })
@@ -224,6 +238,36 @@ def road_catalog(ir: dict, overrides: LabelsOverride | None = None) -> list[dict
             "text": str(manual.get(name, {}).get("text") or name),
             "spacing": float(manual.get(name, {}).get("spacing", 250)),
             "size": float(manual.get(name, {}).get("size", 12)),
+            "show": bool(manual.get(name, {}).get("show", True)),
+            "manual": name in manual,
+        }
+        for name in sorted(names)
+    ]
+
+
+def transit_catalog(ir: dict, overrides: LabelsOverride | None = None) -> list[dict]:
+    overrides = overrides or LabelsOverride()
+    page = ir["pages"][0]
+    image = page.get("image", {}).get("path", "")
+    path = (Path(__file__).resolve().parents[2] / image).parent / "transit.geojson"
+    names: set[str] = set()
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        for feat in data.get("features", []):
+            props = feat.get("properties", {})
+            if props.get("kind") in ("line-auto", "line-label") and props.get("label"):
+                names.add(str(props["label"]))
+    manual = {str(spec.get("name")): spec for spec in overrides.transit if spec.get("name")}
+    names.update(manual)
+    return [
+        {
+            "name": name,
+            "text": str(manual.get(name, {}).get("text") or name),
+            "spacing": float(manual.get(name, {}).get("spacing", 400)),
+            "size": float(manual.get(name, {}).get("size", 10)),
             "show": bool(manual.get(name, {}).get("show", True)),
             "manual": name in manual,
         }

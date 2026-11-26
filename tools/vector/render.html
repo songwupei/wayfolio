@@ -278,6 +278,35 @@ if (cfg.manual_roads_geojson) {
   }
 }
 
+const hiddenTransit = cfg.transit_labels_hidden || [];
+if (hiddenTransit.length) {
+  const layer = style.layers.find(l => l.id === 'transit-line-name');
+  if (layer) layer.filter = ['all', layer.filter, ['!', ['in', ['get', 'label'], ['literal', hiddenTransit]]]];
+}
+if (cfg.manual_transit_geojson) {
+  style.sources.manual_transit = {type: 'geojson', data: cfg.manual_transit_geojson};
+  for (const [i, spec] of (cfg.manual_transit_layers || []).entries()) {
+    style.layers.push({
+      id: `transit-label-manual-${i}`, type: 'symbol', source: 'manual_transit',
+      filter: ['==', ['get', 'road'], spec.name],
+      layout: {
+        'text-field': ['get', 'text'],
+        'text-font': [cfg.transit_label_font || 'IBM Plex Sans'],
+        'symbol-placement': 'line',
+        'symbol-spacing': spec.spacing || 400,
+        'text-size': spec.size || 10,
+        'text-padding': cfg.transit_label_padding ?? 2,
+        'text-keep-upright': cfg.transit_label_keep_upright !== false,
+      },
+      paint: {
+        'text-color': TL_COLOR,
+        'text-halo-color': TL_HALO,
+        'text-halo-width': cfg.transit_label_halo_width || 1.6,
+      },
+    });
+  }
+}
+
 const map = new maplibregl.Map({
   container: 'map', style,
   bounds: [[cfg.bbox[0], cfg.bbox[1]], [cfg.bbox[2], cfg.bbox[3]]],

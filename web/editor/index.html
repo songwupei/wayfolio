@@ -46,6 +46,7 @@
       <section id="labelSection" style="display:none">
         <h2>标签</h2>
         <p class="muted">拖动标签，或从列表选中；改完点“应用标签”重建底图。</p>
+        <label>类型筛选<select id="labelKindFilter"><option value="">全部</option></select></label>
         <label>标签列表<select id="labelPick"></select></label>
         <label>选中 <input id="labelId" type="text" readonly></label>
         <label>文字 <input id="labelText" type="text"></label>
@@ -54,6 +55,7 @@
           <label>角度 <input id="labelAngle" type="number" step="1"></label>
         </div>
         <label class="check"><input id="labelShow" type="checkbox"> 显示</label>
+        <button id="resetLabel">恢复自动</button>
         <button id="applyLabels">应用标签（重建底图）</button>
       </section>
 
@@ -68,6 +70,18 @@
         </div>
         <button id="applyRoad">更新道路标签</button>
         <p class="muted">勾选手动后会隐藏自动道路名，再点“应用标签”重建底图。</p>
+      </section>
+
+      <section id="transitSection" style="display:none">
+        <h2>地铁标签</h2>
+        <label>线路<select id="transitPick"></select></label>
+        <label class="check"><input id="transitManual" type="checkbox"> 手动沿线标签</label>
+        <label>文字 <input id="transitText" type="text"></label>
+        <div class="row">
+          <label>间距 (px) <input id="transitSpacing" type="number" step="10" min="50"></label>
+          <label>字号 <input id="transitSize" type="number" step="0.5" min="4"></label>
+        </div>
+        <button id="applyTransit">更新地铁标签</button>
       </section>
 
       <section id="cardSection">

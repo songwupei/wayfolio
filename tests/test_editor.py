@@ -39,7 +39,7 @@ def raw_docs():
         "footer": {"show": False, "lines": ["a", "b"]},
         "legend": {"show": True},
         "theme": {"version": 1, "palette": {}},
-        "labels": {"version": 1, "labels": {}, "poi_labels": {}, "roads": []},
+        "labels": {"version": 1, "labels": {}, "poi_labels": {}, "roads": [], "transit": []},
     }
 
 
