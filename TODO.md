@@ -8,13 +8,13 @@
 
 待办：
 
-- [ ] **Web 验收**（服务已开；A3/A0 加载、拖拽、文案、配色、UI 保存均已自测）
+- [x] **Web 验收**：A3/A0 加载、拖拽、文案、配色、UI 保存均已验收（2026-11-26）。
   - A3：<http://127.0.0.1:8765/>
   - A0：<http://127.0.0.1:8766/>
   - 试：拖卡片/图例/页脚/出处；改标题文案/字号；改配色后点“应用配色”；点“保存到 YAML”后看 `git diff`。
 - [x] **保存链路端到端测试**：卡片文案写入 `card.yaml`、配色写入 `theme_override.yaml`，均通过 API 验证；`make_ir` 能读回配色。
 - [x] **合并前检查**：84 条单测、`config validate`、A3/A0 `verify` 通过；`git diff` 待合并前再审一次。
-- [ ] 用户确认后合并 `feat/layout-editor` → `main`；未确认前不合并。
+- [x] 合并 `feat/layout-editor` → `main`（2026-11-26，merge `1de5d93`）。
 - [ ] 配色重建约 10–30s，后续优化（预览 90dpi / overlay 编译）。
 - [ ] 盒模型从 PDF 启发式换成 Typst metadata + `typst query`。
 - [x] watch 自动重启：进程死亡时 `ensure_alive()` 用当前 IR 重拉；多会话/错误诊断仍待。
@@ -28,6 +28,14 @@
 # A0
 .venv/bin/python -m wayfolio editor --no-browser --port 8766 --paper a0
 ```
+
+## 下一批功能（进行中）
+
+- [ ] 编辑器内“导出正式 PDF”（保存 → 构建 → verify → 显示产物路径）。
+- [ ] 撤销/重做 + 方向键微调 + 5mm 吸附。
+- [ ] 图例内容编辑（分类显隐 / 文字）。
+- [ ] 纸型 / 地点切换（单服务多会话）。
+- [ ] 盒模型换 Typst metadata；视觉回归。
 
 ## 2026-11-26 已完成
 
