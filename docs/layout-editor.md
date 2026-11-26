@@ -1,0 +1,339 @@
+# 版式编辑器（Layout Editor）设计稿
+
+> 状态：**草案 v0.1**，2026-11-26。确认后开 `feat/layout-editor`，按 M0 → M1 小步合并。
+> 关联：[配置规范](config-spec.md)、[交接](handover.md)、[项目方案](plan.md)、[TODO](../TODO.md)。
+
+## 0. 决策记录（已确认，不再反复）
+
+| # | 决定 | 日期 |
+| --- | --- | --- |
+| 1 | 范围包含：版式几何（位置/宽度/间距）+ 文案 + 字号 + 配色 | 2026-11-26 |
+| 2 | 先 spike `typst.ts` 做即时预览；不达标退回服务端分层预览 | 2026-11-26 |
+| 3 | 首发只做 **A3 + 紫竹院**，A0/A4/多地点后续 | 2026-11-26 |
+| 4 | 分支用短命 `feat/layout-editor`，M0/M1 尽早合回 `main` | 2026-11-26 |
+| 5 | 最终 PDF 仍走 `./run.sh` / `wayfolio build`；编辑器只负责 YAML + 预览 | 2026-11-26 |
+
+## 1. 目标与非目标
+
+### 目标
+
+- 在浏览器里拖拽标题卡、图例、页脚、出处，实时看到毫米读数和效果。
+- 可视化编辑文案（标题/副标题/坐标/页脚/图例文字）、字号、字体、字距、配色。
+- 所有修改写回现有 YAML/JSON 配置文件，**不是另一份布局数据**。
+- 预览反馈够快：目标 < 2s；最差也能在 10s 内看到准确结果。
+- 编辑器是可选依赖，不影响现有 CLI、CI 和出图链路。
+
+### 非目标（本期不做）
+
+- 不做通用设计工具（自由旋转、任意图层、画布缩放平移的完整实现）。
+- 不在 HTML/CSS 里重新实现海报渲染；Typst 仍是唯一印刷渲染源。
+- 不编辑地图几何、POI 坐标、路线（后续单独做注记编辑器）。
+- 不做多人协作、云端存储。
+
+## 2. 现状与约束
+
+当前链路：
+
+```text
+place/*.yaml + layout.yaml + card.yaml + footer.yaml + theme.json
+        │
+        ▼
+   planner → IR JSON ──► Typst ──► PDF ──► verify / manifest
+        │                 ▲
+        └── basemap.png ──┘
+```
+
+关键事实（写代码前必须先认）：
+
+1. **卡片高度由 Typst 内容测量决定**，不是固定值。第一版拖拽只改位置、宽度、内外间距；高度只读。要自由调高，需要新增 `height_mm` + `valign` token。
+2. **页脚/出处位置目前写死在模板里**（bottom-center / bottom-right），要拖它们，先给 `layout.yaml` 补 `footer` / `attribution` 的 `anchor + x_mm/y_mm`。
+3. **`layout.yaml` 目前没有 pydantic 模型**，是裸 `dict`；编辑器需要一个强 schema 才能校验和自动生成面板。
+4. **`wayfolio build` 没有 `--layout/--card/--footer` 覆盖参数**，但内部 `_build_once` 已经接受这些路径；编辑器应调用抽出来的 build service，而不是 shell。
+5. **配色同时作用于底图与 Typst**。改色会改变矢量底图缓存 key，触发 MapLibre 重绘；预览会比改文字慢很多。
+6. **版本差**：本机 Typst 是 `0.15.1`；`typst.ts` 最新 v0.7.0 内置 Typst `0.14.2`。浏览器预览可能与最终 PDF 有细微差异，必须做对比验证。
+7. **PyMuPDF 是 AGPL**。编辑器会重度用它做栅格化和盒子提取；长期分发要评估 `pypdfium2` 或商业授权。
+
+## 3. 总体架构
+
+```text
+┌──────────────── 浏览器（web/editor） ────────────────┐
+│  页面位图底图 + 可拖拽盒子（Moveable）                │
+│  右侧面板：几何 / 文案 / 字号 / 配色 / 图层           │
+└───────────────┬──────────────────────────────────────┘
+                │ JSON API（localhost + token）
+┌───────────────▼──────────────────────────────────────┐
+│  FastAPI（src/wayfolio/editor）                       │
+│  ├─ schema.py      pydantic 校验                      │
+│  ├─ patch.py       ruamel.yaml 最小写回               │
+│  ├─ preview.py     临时配置 → build service → PNG     │
+│  ├─ boxes.py       PDF / Typst metadata 取盒模型       │
+│  └─ jobs.py        单 worker、按 rev 取消过期任务      │
+└───────────────┬──────────────────────────────────────┘
+                │ 进程内调用
+┌───────────────▼──────────────────────────────────────┐
+│  build service（从 cli.py 抽出）                       │
+│  IR → Typst → PDF → 栅格化/取盒                        │
+└──────────────────────────────────────────────────────┘
+```
+
+四条原则：
+
+1. **YAML 是唯一真源**。UI 不保存第二份布局；服务端只接受 patch，校验后写回。
+2. **Typst 是唯一渲染源**。预览和最终 PDF 用同一套模板；HTML 只画手柄和底图。
+3. **锚点换算只在 Python 一处实现**。前端只做 mm ↔ px 和拖拽增量，避免又一套“盲猜”。
+4. **保存显式化**。预览改临时副本；点“保存”才动仓库文件，保存前给 diff。
+
+## 4. 编辑对象 → 文件映射
+
+| 编辑动作 | 写回文件 | 具体路径 |
+| --- | --- | --- |
+| 卡片位置/宽度/内边距/间距 | `layout.yaml` | `papers.a3.card.*` |
+| 卡片透明度 | `layout.yaml` | `papers.a3.card.opacity` |
+| 卡片文案 | `card.yaml` | `card.title.text` 等 |
+| 页脚文案 | `footer.yaml` | `footer.lines` |
+| 图例文字/条目 | `legend.yaml` | `legend.*` |
+| 字号/字体/字距 | `layout.yaml` | `papers.a3.*`、`fonts.*` |
+| 图例位置/尺寸 | `layout.yaml` | `papers.a3.legend.*` |
+| 页脚/出处位置 | `layout.yaml`（新增 token） | `papers.a3.footer/attribution.*` |
+| 配色 | 新增 `data/<place>/theme_override.yaml` | `palette.*` |
+| 图层开关 | `display.yaml`（M2） | `display.a3.*` |
+
+### 配色写回方案（提案）
+
+新增地点级 `theme_override.yaml`，合并顺序：
+
+```text
+config/style_*.yaml palette
+  → themes/vector/<theme>.json palette
+  → data/<place>/theme_override.yaml palette
+```
+
+- 两份消费方都拿到合并后的 palette：Typst bundle 和 vector basemap。
+- `Theme` 增加 `with_palette(overrides) -> Theme`；底图缓存 key 已包含颜色 hash，自动失效重绘。
+- 不改共享主题文件，避免影响其他地点。
+
+## 5. Schema 变更
+
+### 5.1 新增 pydantic 模型
+
+- `LayoutConfig`：`papers.{a0,a3,a4}`、`fonts`、`road_labels`。
+- `CardLayout`：`anchor`、`x_mm`、`y_mm`、`width_mm`、`opacity`、`padding_mm`、`gap`，预留 `height_mm` / `valign`。
+- `LegendLayout` / `FooterLayout` / `AttributionLayout`。
+- `CardContent`、`FooterContent`、`LegendContent`。
+- `ThemeOverride`：`version`、`palette`（14 个键，`#RRGGBB`）。
+
+### 5.2 新增 token
+
+```yaml
+papers:
+  a3:
+    footer:
+      anchor: bottom-center
+      x_mm: 0
+      y_mm: 5
+      size_pt: 8.6
+    attribution:
+      anchor: bottom-right
+      x_mm: 10
+      y_mm: 18
+      size_pt: 7.1
+    card:
+      height_mm: auto   # 先只支持 auto
+      valign: top
+```
+
+### 5.3 版本与迁移
+
+- `layout.yaml` 保持 `version: 1`；新增字段全部有默认值，旧文件不改也能跑。
+- 真正删除/重命名 token 时才升 `version: 2`，配 `wayfolio config migrate`。
+
+## 6. 写回规则
+
+1. **保留注释**：用 `ruamel.yaml` round-trip 模式；先拿当前 `layout.yaml` 做 fixture 测注释、空行、缩进。
+2. **最小 diff**：只改目标标量；保存前展示 `git diff --no-index` 风格的差异，确认后才写。
+3. **原子写**：写临时文件 → `os.replace`；同时留一份 `.bak`（或依赖 git）。
+4. **预览不落盘**：把 patch 应用到 `cache/editor/<session>/` 下的临时副本，通过 build service 的路径参数喂给 IR；仓库文件只有“保存”时才变。
+5. **校验前置**：pydantic + 业务校验（卡片在版心内、宽度 ≥ 内容宽、gap 不为负、颜色合法）；警告不阻止保存。
+6. **撤销/重做**：客户端维护 patch 栈；服务端无状态，按 `base_rev` 拒绝过期请求。
+7. **并发保护**：记录文件 hash；发现被外部编辑则提示“重新加载/覆盖”。
+
+## 7. 预览与保真
+
+### 7.1 分两级
+
+- **拖拽中**：只移动卡片/图例的位图代理（从上一版 PDF 裁出的 PNG），零重编。
+- **松手后**：用临时配置重编 Typst，返回新 PDF/PNG 和盒模型；前端换底图。
+  - 实测（2026-11-26，A3，150dpi）：纯 Typst 编译 **5.4s**，110dpi 栅格化 **0.83s**，完整 build 约 **14s**。
+- **调数值（字号/间距/文案）**：输入框失焦或回车触发，防抖 300ms。
+
+### 7.2 `typst.ts` spike（M0 决策点）
+
+目标：浏览器内编译同一套模板，预览压到 1.5s 内。
+
+必须验证：
+
+1. 当前 `poster_a3.typ` 在 Typst **0.14.2** 下能编译（本地是 0.15.1，存在版本差）。
+2. 通过虚拟文件系统喂 IR JSON、`basemap.png`、`card.yaml`、`footer.yaml`、`layout.yaml`。
+3. 加载 LXGW WenKai / Neo XiHei / Noto 字体（体积大，需按需加载或子集化）。
+4. 编译耗时、首帧渲染耗时、内存峰值。
+5. 与 native 0.15.1 的 PDF 做盒子对比（≤ 0.1mm）和像素对比（SSIM）。
+
+通过标准：p95 预览 < 1.5s，盒模型偏差 ≤ 0.1mm，文字无缺字/错位。
+不通过：退回“服务端分层预览”——把 card/legend/footer 拆成 `poster_parts.typ`，只编译透明覆盖层，前端把它叠在缓存的底图上。这个方案不依赖版本一致，预计 1–3s。
+
+### 7.3 盒模型从哪来
+
+- **MVP**：PyMuPDF 从 PDF 取矩形/文字块（卡片 fill rect、图例 rect、页脚文字 bbox）。今天已验证可以精确到 0.1mm。
+- **目标**：Typst 里给每个覆盖层打 `metadata`，用 `typst query` 导出 `{id, x, y, w, h}`，不再靠图形启发式。
+
+## 8. 交互规格（M1）
+
+- **画布**：A3 页面等比铺满；半透明底图；盒子描边 + 四角/四边手柄。
+- **拖动**：移动 `anchor` 对应的 `x_mm/y_mm`；实时显示“距版心左/右/上/下 xx.x mm”。
+- **宽度**：拖左右边或面板输入；最小宽度 = 标题实测宽 + 左右 padding。
+- **锚点**：面板可切换 `top-left/top-right/bottom-left/bottom-right`，切换时保持盒子不动、重算 offset。
+- **吸附**：5mm 网格、版心边距、页面中线、其他盒子边；显示辅助线。
+- **键盘**：方向键 0.5mm，Shift 5mm；Esc 取消当前拖动；Cmd/Ctrl+Z 撤销。
+- **面板**：
+  - 几何：anchor、x/y、width、padding、gap、opacity。
+  - 文案：标题/副标题/坐标/品牌/说明、页脚两行。
+  - 字号：各角色 size/weight/tracking；字体下拉（已安装字体）。
+  - 配色：14 个色板 + hex；提示“配色会重绘底图，约 xx 秒”。
+  - 图层：display 开关（M2）。
+- **多纸型**：A3 先可用；A0 复用同一套；A4 禁用卡片。提供“从 A3 复制并缩放”按钮。
+- **只读**：卡片高度、行内文字逐字位置、地图几何。
+- **保存**：脏状态标记；保存弹 diff；可 revert；保存后自动重出正式 PDF（可选，默认不重出）。
+
+## 9. API 草案
+
+```text
+GET  /api/state?place=...&paper=a3
+     → {rev, files, schema, boxes, preview_png, build_status}
+
+POST /api/preview
+     {base_rev, patches:[{path:"/papers/a3/card/x_mm", value:25}]}
+     → {rev, boxes, png_url, elapsed_ms, warnings}
+
+POST /api/save
+     {base_rev, patches:[...]}
+     → {rev, diff, files_written}
+
+GET  /api/page.png?rev=...
+GET  /api/events            # SSE: queued/building/done/error
+POST /api/reset
+```
+
+- `path` 用 JSON Pointer，避免 YAML 层级歧义。
+- 422 返回 `{path, message}`，前端定位到具体输入框。
+- 只监听 `127.0.0.1`，启动时生成一次性 token 放进 URL。
+
+## 10. 代码改造清单
+
+| 模块 | 动作 |
+| --- | --- |
+| `src/wayfolio/build.py`（新） | 从 `cli.py` 抽出 `BuildRequest` / `build_poster()`；CLI 和编辑器共用 |
+| `src/wayfolio/config.py` | 增加 Layout/Card/Footer/Legend/ThemeOverride 模型 |
+| `src/wayfolio/theme.py` | `with_palette()`；地点级 override 合并 |
+| `src/wayfolio/editor/`（新） | server/api/schema/patch/preview/boxes/jobs |
+| `web/editor/`（新） | 静态 HTML/CSS/ES modules + 本地 vendored Moveable |
+| `typst/poster_a3.typ` | 抽出 `poster_parts.typ`（卡片/图例/页脚函数），供预览复用 |
+| `typst/poster.typ` | 同上，A0 共用 |
+| `pyproject.toml` | `[project.optional-dependencies] editor = [fastapi, uvicorn, ruamel.yaml, watchdog]` |
+| `cli.py` | 新增 `wayfolio editor` 子命令；可选 `--layout/--card` 覆盖参数 |
+| `tests/` | patch/注释保留、schema、锚点数学、API、golden 盒模型 |
+
+## 11. 里程碑与验收
+
+### M0：Spike（约 1 天）
+
+- 开 `feat/layout-editor`。
+- 三件事：`typst.ts` 编译同一模板；`ruamel.yaml` 保留注释；PyMuPDF 取 card/legend/footer 盒子。
+- 产出 `docs/spikes/layout-editor-m0.md`（数据 + go/no-go）。
+- 验收：能在静态页里拖动卡片位图代理，生成 patch，重编后卡片到新位置；`typst.ts` 有明确结论。
+
+### M1：MVP（约 4–5 天）
+
+- FastAPI + 单页 UI；A3 + 紫竹院。
+- 卡片/图例：拖动、宽度、锚点、吸附、面板。
+- 文案：card.yaml / footer.yaml 字段编辑。
+- 字号：各角色 size/weight/tracking。
+- 保存：diff、撤销、备份；预览不覆盖 `out/`。
+- 验收：改完保存后 `./run.sh a3` 的结果与预览一致；YAML 只改目标行；单测全绿。
+
+### M1.5：即时预览（1–2 天）
+
+- `typst.ts` 通过 → 接入；不通过 → 服务端 overlay 预览。
+- 验收：拖拽松手到新图 < 1.5s（typst.ts）或 < 3s（overlay）。
+
+### M2：配色与完整版式（约 3 天）
+
+- 配色面板 + `theme_override.yaml` + 底图重绘提示。
+- footer/attribution 位置 token 与拖拽。
+- legend 文案/条目；display 开关。
+- A0 适配。
+- 验收：改色后底图与 Typst 一致；A0/A3 互不串 token。
+
+### M3：打磨（约 1 周）
+
+- 预设（按地点/纸型保存/套用）、多地点、视觉回归、文档、键盘可达性。
+- 可选：POI/注记编辑器另立项目。
+
+## 12. 测试计划
+
+- **单测**：patch 只改目标标量、注释/空行保留；schema 边界；锚点换算（四种 anchor）；颜色校验。
+- **golden**：固定 IR → 编译 A3 → 取盒子 → 断言 card 位置/宽度/高度误差 ≤ 0.1mm（标记 slow）。
+- **API**：TestClient 覆盖 preview/save/422/过期 rev。
+- **视觉回归**：同一 IR 出图，和基线 PDF 做 SSIM；改模板时手动更新基线。
+- **E2E（可选）**：Playwright 拖卡片 → 保存 → 断言 YAML。
+
+## 13. 风险与许可证
+
+| 风险 | 应对 |
+| --- | --- |
+| typst.ts 落后一个 minor（0.14.2 vs 0.15.1） | M0 对比盒模型/像素；不达标走 overlay |
+| 浏览器加载 CJK 字体体积大 | 按需加载/子集化；先只加载标题与正文字体 |
+| 改配色触发底图重绘，预览慢 | 提示进度；文字/字号改动不重绘底图 |
+| ruamel 重排空行/引号 | 先做 fixture 测试；不行就只对标量做行级替换 |
+| PyMuPDF AGPL | 长期换 `pypdfium2`（许可见其仓库）或商业授权；编辑器可先隔离 |
+| Moveable 2024 后低维护 | 封装一层；必要时退回原生 pointer events |
+| 范围蔓延成通用设计工具 | 锁定“版式 + 文案 + 字号 + 配色”；地图注记另立项 |
+
+参考项目（2026-11-26 数据）：
+
+| 项目 | 许可 | 用法 |
+| --- | --- | --- |
+| [Moveable](https://github.com/daybrush/moveable) | MIT | 直接引入拖拽/缩放/吸附 |
+| [pdfme](https://github.com/pdfme/pdfme) | MIT | 抄设计器 UX / 面板 / 撤销，不 fork 渲染 |
+| [Foliq](https://github.com/ROYIANS/foliq-print-template-designer) | MIT | 印刷模板设计器数据模型参考 |
+| [Maputnik](https://github.com/maplibre/maputnik) | MIT | schema 面板 + 实时预览架构 |
+| [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) | Apache-2.0 | 浏览器编译 spike |
+| [typst-web](https://github.com/ost-fh/typst-web) | MIT | typst.ts 最小集成示例 |
+| [maptoposter](https://github.com/originalankur/maptoposter) | MIT | 主题/预设组织 |
+| [eemeli/yaml](https://github.com/eemeli/yaml) | ISC | 若做前端 YAML 写回 |
+| [Texpile](https://github.com/texpile/texpile) / [Oleafly](https://github.com/Oleafly/Oleafly) / [poster-design](https://github.com/palxiao/poster-design) / [prettymaps](https://github.com/marceloprates/prettymaps) | AGPL-3.0 | 只看，不拷代码 |
+
+## 14. 分支与合并
+
+```bash
+git switch -c feat/layout-editor
+# M0：spike + 文档，单独 PR
+# M1：MVP + editor extra，单独 PR
+```
+
+- 编辑器默认不参与 build；`wayfolio editor` 才加载依赖。
+- 每个里程碑合回 `main` 前跑：单测、`wayfolio config validate`、A3 出图 + verify。
+- 如需长期 `dev`，每周从 `main` rebase，且里程碑必须回 main，避免模板/配置冲突。
+
+## 15. 待你确认（只剩这 3 个）
+
+1. **配色写回位置**：同意放地点级 `theme_override.yaml`（推荐），还是直接改共享主题 JSON？
+2. **footer/attribution 拖拽**：M1 就补 token 一起做，还是放 M2？
+3. **字体选择**：只允许现有几套字体（LXGW/Noto/IBM Plex），还是列出本机已安装字体任选？
+
+## 16. 下一步
+
+确认上面 3 点后：
+
+1. 开 `feat/layout-editor`；
+2. 做 M0 三件 spike，写 `docs/spikes/layout-editor-m0.md`；
+3. 按结论定 M1 预览方案，再动 UI。
