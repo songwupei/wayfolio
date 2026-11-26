@@ -237,6 +237,8 @@
     radius: 3mm * gs,
     stroke: 0.4pt * ts + ink.transparentize(45%),
   )[
+    // 卡片内部只用显式 v() 控制间距，避免段落行距叠加
+    #set par(spacing: 0pt)
     #if full [
       #if brand-show [
         #text(size: brand-size, tracking: brand-tracking, fill: green)[#brand-text]
