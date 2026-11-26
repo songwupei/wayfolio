@@ -42,6 +42,14 @@
           <label>Y (mm) <input id="cardY" type="number" step="0.1"></label>
         </div>
         <label>宽度 (mm) <input id="cardW" type="number" step="0.1" min="40"></label>
+        <div class="row">
+          <label>高度 (mm，空=auto) <input id="cardH" type="number" step="0.1" min="10" placeholder="auto"></label>
+          <label>垂直对齐<select id="cardValign">
+            <option value="top">顶部</option>
+            <option value="center">居中</option>
+            <option value="bottom">底部</option>
+          </select></label>
+        </div>
         <label>不透明度 <input id="cardOpacity" type="range" min="0" max="1" step="0.01"><output id="opacityOut"></output></label>
         <label>坐标文案 <input id="coordsText" type="text"></label>
         <p class="muted" id="cardHeight"></p>
@@ -79,6 +87,14 @@
         <div class="row">
           <label>X (mm) <input id="legendX" type="number" step="0.1"></label>
           <label>Y (mm) <input id="legendY" type="number" step="0.1"></label>
+        </div>
+        <div class="row">
+          <label>宽度 (mm，空=auto) <input id="legendW" type="number" step="0.1" min="30" placeholder="auto"></label>
+          <label>高度 (mm，空=auto) <input id="legendH" type="number" step="0.1" min="10" placeholder="auto"></label>
+        </div>
+        <div class="row">
+          <label>分类列数 <input id="catCols" type="number" step="1" min="1" max="8"></label>
+          <label>地铁列数 <input id="transitCols" type="number" step="1" min="1" max="8"></label>
         </div>
       </section>
 

@@ -247,6 +247,11 @@
 #let pl = cfg.at("poi_layers", default: (:))
 #let card-fill = paper.transparentize((1 - card-opacity) * 100%)
 #let card-width = card-lay.at("width_mm", default: if full { 470 } else { 340 }) * 1mm
+#let card-height-raw = card-lay.at("height_mm", default: "auto")
+#let card-height-auto = type(card-height-raw) == str
+#let card-height = if card-height-auto { auto } else { card-height-raw * 1mm }
+#let card-valign = card-lay.at("valign", default: "top")
+#let card-v-align = if card-valign == "center" { horizon } else if card-valign == "bottom" { bottom } else { top }
 #let pad-cfg = card-lay.at("padding_mm", default: (:))
 #let pad-top = pad-cfg.at("top", default: if full { 15 } else { 10 }) * 1mm
 #let pad-right = pad-cfg.at("right", default: if full { 15 } else { 10 }) * 1mm
@@ -256,13 +261,14 @@
 
 #if display.at("card", default: display.at("poster", default: true)) and title_mode != "none" {
   let card-body = block(
-    width: card-width, fill: card-fill,
+    width: card-width, height: card-height, fill: card-fill,
     inset: (top: pad-top, right: pad-right, bottom: pad-bottom, left: pad-left),
     radius: 3mm * gs,
     stroke: 0.4pt * ts + ink.transparentize(45%),
   )[
     // 卡片内部只用显式 v() 控制间距，避免段落行距叠加
     #set par(spacing: 0pt)
+    #let card-content = [
     #if full [
       #if brand-show [
         #text(size: brand-size, tracking: brand-tracking, fill: green)[#brand-text]
@@ -319,6 +325,13 @@
         ]).flatten()
       )
     ]
+    ]
+    #if card-height-auto {
+      card-content
+    } else {
+      align(left + card-v-align, card-content)
+    }
+
   ]
   if card-anchor != none {
     context {
@@ -342,8 +355,15 @@
 #let show-boundary = display.at("boundary", default: false)
 
 #if legend-show [
+#let legend-width-raw = legend-lay.at("width_mm", default: "auto")
+#let legend-width = if type(legend-width-raw) == str { auto } else { legend-width-raw * 1mm }
+#let legend-height-raw = legend-lay.at("height_mm", default: "auto")
+#let legend-height = if type(legend-height-raw) == str { auto } else { legend-height-raw * 1mm }
+#let legend-columns = legend-lay.at("columns", default: (:))
+#let legend-cat-cols = legend-columns.at("categories", default: 3)
+#let legend-transit-cols = legend-columns.at("transit", default: 4)
 #let legend-body = block(
-  fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm * gs, radius: 3mm * gs,
+  width: legend-width, height: legend-height, fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm * gs, radius: 3mm * gs,
   stroke: 0.6pt * ts + ink.transparentize((1 - legend-border-opacity) * 100%),
 )[
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
@@ -366,7 +386,7 @@
     #v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
     #v(1.2mm * gs)
-    #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
+    #grid(columns: (auto,) * legend-cat-cols, row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
       ..poi-items.map(it => box[
         #image("/" + it.icon, width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
       ]).flatten()
@@ -376,7 +396,7 @@
     #v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #v(1.2mm * gs)
-    #grid(columns: (auto, auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 7mm * gs,
+    #grid(columns: (auto,) * legend-transit-cols, row-gutter: 2mm * gs, column-gutter: 7mm * gs,
       box[#image("/assets/amap-icons/badges/metro.png", width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#transit-station-label]],
       ..transit-items.map(it => box[
         #image("/" + it.icon, width: legend-line-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
