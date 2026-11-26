@@ -387,3 +387,9 @@ git switch -c feat/layout-editor
 - 编辑器配色面板列出 14 色；“应用配色”会完整重建 IR（含底图），实测 **约 14s**；保存写 `theme_override.yaml`。
 - A0 适配：`--paper a0`；修正 A0 25mm 版心与图例识别；预览栅格 A0 用 70dpi。
 - 单测增至 **84 条**；A3/A0 出图 `verify` 通过。
+
+## 19. 导出闭环（2026-11-26）
+
+- 编辑器顶部新增“导出正式 PDF”；要求先保存（有 pending 时拒绝）。
+- 服务端调 `scripts/build_one.sh`（自动 source 高德 key、跑 verify、更新 `out/manifest.yaml`），返回产物路径与耗时。
+- 实测缓存热时 **1.6s**，冷启动约 15–30s；导出成功后可在同一个 diff 弹窗里看构建输出。

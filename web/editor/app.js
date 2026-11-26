@@ -411,6 +411,7 @@ function bindAll() {
 
   $("applyTheme").addEventListener("click", applyTheme);
   $("save").addEventListener("click", save);
+  $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
 }
 
@@ -435,11 +436,34 @@ async function save() {
     syncInputs();
     renderBoxes();
     const text = (data.changes || []).map((c) => c.diff).join("\n\n") || "没有文件差异";
+    $("dialogTitle").textContent = "保存结果";
     $("diffText").textContent = text;
     $("diffDialog").showModal();
     setStatus("已保存到 YAML");
   } catch (err) {
     setStatus(`保存失败：${err.message}`, true);
+  }
+}
+
+async function exportPdf() {
+  if (!S) return;
+  if (Object.keys(S.pending || {}).length) {
+    setStatus("有未保存改动，请先点“保存到 YAML”");
+    return;
+  }
+  const button = $("export");
+  button.disabled = true;
+  setStatus("导出正式 PDF（约 15–30s）…");
+  try {
+    const data = await fetchJSON("/api/export", { method: "POST" });
+    $("dialogTitle").textContent = "导出结果";
+    $("diffText").textContent = `${data.pdf || "未找到产物"}\n耗时 ${data.elapsed_s}s\n\n${data.output || ""}`;
+    $("diffDialog").showModal();
+    setStatus(`已导出 ${data.pdf || ""} · ${data.elapsed_s}s`);
+  } catch (err) {
+    setStatus(`导出失败：${err.message}`, true);
+  } finally {
+    button.disabled = false;
   }
 }
 

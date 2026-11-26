@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
 import threading
+import time
 import webbrowser
 from pathlib import Path
 
@@ -89,8 +92,30 @@ def run(
         override = _write_preview_theme(place, palette)
         return build_editor_ir(place, paper, theme_name, dpi, override)
 
+    def export_pdf() -> dict:
+        theme = theme_name or "mediterranean_summer_plus"
+        t0 = time.perf_counter()
+        env = os.environ.copy()
+        env["PLACE"] = place.id
+        proc = subprocess.run(
+            ["bash", "scripts/build_one.sh", paper, theme, str(dpi)],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
+        )
+        output = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode != 0:
+            raise RuntimeError("构建失败：\n" + output[-3000:])
+        slug = Path(*[part.capitalize() for part in place.id.split("/")])
+        pdf = ROOT / "out" / slug / paper.lower() / f"vector_{theme}.pdf"
+        return {
+            "ok": True,
+            "elapsed_s": round(time.perf_counter() - t0, 1),
+            "pdf": str(pdf.relative_to(ROOT)) if pdf.exists() else None,
+            "output": output[-3000:],
+        }
+
     app = create_app(
-        place=place, paper=paper, session=session, docs=docs, rebuild_ir=rebuild_ir,
+        place=place, paper=paper, session=session, docs=docs,
+        rebuild_ir=rebuild_ir, export_pdf=export_pdf,
     )
 
     url = f"http://127.0.0.1:{port}/"
