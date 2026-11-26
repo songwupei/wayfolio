@@ -50,6 +50,7 @@ class CardLayout(_Base):
     gap: Gap | None = None
     height_mm: float | Literal["auto"] | None = None
     valign: Valign = "top"
+    fit: Literal["reflow", "shrink", "clip"] = "reflow"
 
 
 class LegendColumns(_Base):
@@ -64,6 +65,7 @@ class LegendLayout(_Base):
     width_mm: float | Literal["auto"] | None = None
     height_mm: float | Literal["auto"] | None = None
     valign: Valign = "top"
+    fit: Literal["reflow", "shrink", "clip"] = "reflow"
     columns: LegendColumns | None = None
     background_opacity: float = Field(default=0.95, ge=0, le=1)
     border_opacity: float = Field(default=0.35, ge=0, le=1)

@@ -188,6 +188,7 @@ function syncInputs() {
   set("cardW", card.width_mm);
   set("cardH", card.height_mm === "auto" || card.height_mm == null ? "" : card.height_mm);
   if (document.activeElement !== $("cardValign")) $("cardValign").value = card.valign || "top";
+  if (document.activeElement !== $("cardFit")) $("cardFit").value = card.fit || "reflow";
   set("cardOpacity", card.opacity);
   set("gapTitle", card.gap?.title_rule_pt);
   set("gapCoords", card.gap?.rule_coords_pt);
@@ -204,6 +205,7 @@ function syncInputs() {
   set("legendH", legend.height_mm === "auto" || legend.height_mm == null ? "" : legend.height_mm);
   set("catCols", legend.columns?.categories ?? 3);
   set("transitCols", legend.columns?.transit ?? 4);
+  if (document.activeElement !== $("legendFit")) $("legendFit").value = legend.fit || "reflow";
 
   const footer = doc.footer || {};
   const attribution = doc.attribution || {};
@@ -928,6 +930,9 @@ function bindAll() {
   $("cardValign").addEventListener("change", () => {
     preview([{ path: layoutPath("card", "valign"), value: $("cardValign").value }]);
   });
+  $("cardFit").addEventListener("change", () => {
+    preview([{ path: layoutPath("card", "fit"), value: $("cardFit").value }]);
+  });
   bindNumber("titleSize", layoutPath("title", "size_pt"));
   bindNumber("gapTitle", layoutPath("card", "gap", "title_rule_pt"));
   bindNumber("gapCoords", layoutPath("card", "gap", "rule_coords_pt"));
@@ -940,6 +945,9 @@ function bindAll() {
   bindNumber("legendY", layoutPath("legend", "y_mm"));
   bindOptional("legendW", layoutPath("legend", "width_mm"));
   bindOptional("legendH", layoutPath("legend", "height_mm"));
+  $("legendFit").addEventListener("change", () => {
+    preview([{ path: layoutPath("legend", "fit"), value: $("legendFit").value }]);
+  });
   bindNumber("catCols", layoutPath("legend", "columns", "categories"), (v) => Math.round(v));
   bindNumber("transitCols", layoutPath("legend", "columns", "transit"), (v) => Math.round(v));
   bindNumber("footerX", layoutPath("footer", "x_mm"));

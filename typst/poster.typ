@@ -248,6 +248,7 @@
 #let card-height-auto = type(card-height-raw) == str
 #let card-height = if card-height-auto { auto } else { card-height-raw * 1mm }
 #let card-valign = card-lay.at("valign", default: "top")
+#let card-fit = card-lay.at("fit", default: "reflow")
 #let card-v-align = if card-valign == "center" { horizon } else if card-valign == "bottom" { bottom } else { top }
 #let pad-cfg = card-lay.at("padding_mm", default: (:))
 #let pad-top = pad-cfg.at("top", default: if full { 15 } else { 10 }) * 1mm
@@ -258,7 +259,7 @@
 
 #if display.at("card", default: display.at("poster", default: true)) and title_mode != "none" {
   let card-body = block(
-    width: card-width, height: card-height, fill: card-fill,
+    width: card-width, height: card-height, fill: card-fill, clip: card-fit == "clip",
     inset: (top: pad-top, right: pad-right, bottom: pad-bottom, left: pad-left),
     radius: 3mm,
     stroke: 0.4pt + ink.transparentize(45%),
@@ -325,6 +326,18 @@
     ]
     #if card-height-auto {
       card-content
+    } else if card-fit == "shrink" {
+      context {
+        let avail-w = card-width - pad-left - pad-right
+        let avail-h = card-height - pad-top - pad-bottom
+        let natural = measure(block(width: avail-w)[#card-content])
+        let factor = if natural.height > avail-h and natural.height > 0pt {
+          calc.max(0.5, avail-h / natural.height)
+        } else {
+          1.0
+        }
+        align(left + card-v-align, scale(factor * 100%, reflow: true, origin: top + left)[#card-content])
+      }
     } else {
       align(left + card-v-align, card-content)
     }
@@ -356,13 +369,14 @@
 #let legend-width = if type(legend-width-raw) == str { auto } else { legend-width-raw * 1mm }
 #let legend-height-raw = legend-lay.at("height_mm", default: "auto")
 #let legend-height = if type(legend-height-raw) == str { auto } else { legend-height-raw * 1mm }
+#let legend-width-auto = type(legend-width-raw) == str
+#let legend-height-auto = type(legend-height-raw) == str
+#let legend-fit = legend-lay.at("fit", default: "reflow")
+#let legend-inset = 8mm
 #let legend-columns = legend-lay.at("columns", default: (:))
 #let legend-cat-cols = legend-columns.at("categories", default: 3)
 #let legend-transit-cols = legend-columns.at("transit", default: 4)
-#let legend-body = block(
-  width: legend-width, height: legend-height, fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm, radius: 3mm,
-  stroke: 0.6pt + ink.transparentize((1 - legend-border-opacity) * 100%),
-)[
+#let legend-content = [
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm)
   #if grid-show or (levels-show and level-items.len() > 0) [
@@ -418,6 +432,27 @@
     )
   ]
 ]
+#let legend-body = block(
+  width: legend-width, height: legend-height, clip: legend-fit == "clip", fill: paper.transparentize((1 - legend-bg-opacity) * 100%), inset: 8mm, radius: 3mm,
+  stroke: 0.6pt + ink.transparentize((1 - legend-border-opacity) * 100%),
+)[
+  #if legend-height-auto {
+    legend-content
+  } else if legend-fit == "shrink" {
+    context {
+      let avail-w = if legend-width-auto { measure(legend-content).width } else { legend-width - legend-inset * 2 }
+      let avail-h = legend-height - legend-inset * 2
+      let natural = measure(block(width: avail-w)[#legend-content])
+      let factor = if natural.height > avail-h and natural.height > 0pt {
+        calc.max(0.5, avail-h / natural.height)
+      } else { 1.0 }
+      scale(factor * 100%, reflow: true, origin: top + left)[#legend-content]
+    }
+  } else {
+    legend-content
+  }
+]
+
 #if legend-anchor != none [
   #context {
     let sz = measure(legend-body)

@@ -436,3 +436,12 @@ git switch -c feat/layout-editor
 - `POST /api/switch` 切换地点/纸型：先构建新 IR + watch，成功后才关闭旧会话；有 pending 时需 `force`。
 - 编辑器右侧新增“会话”面板：地点下拉（registry 自动列出）+ 纸型 A3/A0；切换后清空历史、重载全部面板。
 - 实测：紫竹院 A3↔A0 约 1.3–1.6s（缓存热），切玲珑塔 A3 约 9.4s；导出/保存/撤销都跟随当前会话。
+
+## 25. resize Phase B：fit shrink / clip（2026-11-26）
+
+- card/图例新增 `fit: reflow | shrink | clip`；`clip` 用 Typst `block(clip: true)`。
+- `shrink` 在固定高度下用 `measure` 算自然高度，再 `scale(factor * 100%, reflow: true)`；最小 factor 0.5，避免缩到不可读。
+- card 的 shrink 与 `valign` 正交：先缩放内容，再按 top/center/bottom 对齐。
+- 图例走同一机制，支持 width/height 固定 + shrink。
+- A3/A0 编译与 `verify` 通过；A3 card 20mm + shrink、legend 30mm + shrink 实测可容纳。
+- **精确溢出检测尚未完成**：当前仍是“新高度 < 上次内容高度”的启发式警告；下一步用 Typst metadata/`typst query` 或 PDF 文本 bbox 做精确判断。
