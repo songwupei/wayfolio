@@ -136,7 +136,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 ```
 
 - 预览用常驻 `typst watch`，松手后约 1–3s 出新图；点“保存到 YAML”才动仓库文件。
-- 支持 A3 / A0（`--paper a0`）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`；顶部“导出正式 PDF”直接跑 `build_one.sh` 并 verify；图例可切换分类/线路显隐和标题；支持撤销/重做、5mm 吸附、方向键 0.5/5mm 微调；card/图例可四边/四角缩放，宽高支持 auto，图例自动算列数。
+- 支持 A3 / A0，地点/纸型可在编辑器里直接切换（单服务多会话）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`；顶部“导出正式 PDF”直接跑 `build_one.sh` 并 verify；图例可切换分类/线路显隐和标题；支持撤销/重做、5mm 吸附、方向键 0.5/5mm 微调；card/图例可四边/四角缩放，宽高支持 auto，图例自动算列数。
 - 设计稿与里程碑：[docs/layout-editor.md](docs/layout-editor.md)
 
 ## 环境

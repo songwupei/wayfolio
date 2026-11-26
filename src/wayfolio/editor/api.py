@@ -1,4 +1,4 @@
-"""编辑器 HTTP API。"""
+"""编辑器 HTTP API（多地点 / 多纸型会话）。"""
 
 from __future__ import annotations
 
@@ -12,11 +12,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from ..place import Place
 from ..theme import PALETTE_KEYS
-from .patch import Docs, apply_patches, diff_docs, load_docs, save_patches
+from .manager import EditorManager
+from .patch import apply_patches, diff_docs, load_docs, save_patches
 from .schema import validate_docs
-from .preview import PreviewSession
 
 ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / "web" / "editor"
@@ -41,23 +40,34 @@ class RestoreBody(BaseModel):
     docs: dict[str, Any]
 
 
-def create_app(
-    *,
-    place: Place,
-    paper: str,
-    session: PreviewSession,
-    docs: Docs,
-    rebuild_ir=None,
-    export_pdf=None,
-) -> FastAPI:
+class SwitchBody(BaseModel):
+    place: str
+    paper: str
+    force: bool = False
+
+
+def create_app(manager: EditorManager) -> FastAPI:
     app = FastAPI(title="wayfolio editor", docs_url=None, redoc_url=None)
-    pending: dict[str, Any] = {}
-    saved_docs = copy.deepcopy(docs.raw)
 
     def effective_palette() -> dict[str, str]:
-        cfg = session.ir.get("meta", {}).get("config", {})
+        cfg = manager.session.ir.get("meta", {}).get("config", {})
         palette = cfg.get("style", {}).get("palette", {})
         return {key: palette[key] for key in PALETTE_KEYS if key in palette}
+
+    def state_payload() -> dict:
+        ctx = manager.ctx
+        st = ctx.session.state()
+        return {
+            "place": ctx.place.id,
+            "paper": ctx.paper,
+            "docs": ctx.docs.raw,
+            "boxes": st["boxes"],
+            "rev": st["rev"],
+            "pending": ctx.pending,
+            "palette": effective_palette(),
+            "png": f"/api/page.png?rev={st['rev']}",
+            "options": manager.options(),
+        }
 
     if WEB.exists():
         app.mount("/static", StaticFiles(directory=str(WEB)), name="static")
@@ -71,23 +81,13 @@ def create_app(
 
     @app.get("/api/state")
     def state():
-        st = session.state()
-        return {
-            "place": place.id,
-            "paper": paper,
-            "docs": docs.raw,
-            "boxes": st["boxes"],
-            "rev": st["rev"],
-            "pending": pending,
-            "palette": effective_palette(),
-            "png": f"/api/page.png?rev={st['rev']}",
-        }
+        return state_payload()
 
     @app.get("/api/page.png")
     def page_png():
-        if not session.png_path.exists():
+        if not manager.session.png_path.exists():
             raise HTTPException(404, "预览还没生成")
-        return FileResponse(session.png_path, media_type="image/png")
+        return FileResponse(manager.session.png_path, media_type="image/png")
 
     @app.get("/api/fonts")
     def fonts():
@@ -108,94 +108,99 @@ def create_app(
         })
         return {"families": families}
 
+    @app.post("/api/switch")
+    def switch(body: SwitchBody):
+        try:
+            manager.switch(body.place, body.paper, force=body.force)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return state_payload()
+
     @app.post("/api/preview")
     def preview(body: PreviewBody):
-        if body.base_rev != session.rev:
+        ctx = manager.ctx
+        if body.base_rev != ctx.session.rev:
             raise HTTPException(409, "预览版本已过期，请重新加载")
         patches = [p.model_dump() for p in body.patches]
         t0 = time.perf_counter()
         try:
-            new_raw = apply_patches(docs.raw, patches) if patches else docs.raw
+            new_raw = apply_patches(ctx.docs.raw, patches) if patches else ctx.docs.raw
             theme_changed = any(str(item["path"]).startswith("/theme/") for item in patches)
             if theme_changed:
-                if rebuild_ir is None:
-                    raise ValueError("当前会话不支持配色预览")
-                ir = rebuild_ir(new_raw["theme"].get("palette", {}))
+                ir = manager.rebuild_ir(new_raw["theme"].get("palette", {}))
                 cfg = ir.setdefault("meta", {}).setdefault("config", {})
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
                 cfg["footer_content"] = new_raw["footer"]
                 cfg["legend_content"] = new_raw["legend"]
-                result = session.rebuild(ir)
+                result = ctx.session.rebuild(ir)
             else:
-                result = session.update(new_raw)
-        except Exception as exc:  # noqa: BLE001 - 返回给前端展示
+                result = ctx.session.update(new_raw)
+        except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
-        docs.raw = new_raw
+        ctx.docs.raw = new_raw
         for item in patches:
-            pending[item["path"]] = item["value"]
+            ctx.pending[item["path"]] = item["value"]
         return {
             **result,
             "total_ms": round((time.perf_counter() - t0) * 1000, 1),
-            "docs": docs.raw,
-            "pending": pending,
+            "docs": ctx.docs.raw,
+            "pending": ctx.pending,
             "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
     @app.post("/api/restore")
     def restore(body: RestoreBody):
-        nonlocal saved_docs
-        if body.base_rev != session.rev:
+        ctx = manager.ctx
+        if body.base_rev != ctx.session.rev:
             raise HTTPException(409, "预览版本已过期，请重新加载")
         t0 = time.perf_counter()
         try:
             new_raw = copy.deepcopy(body.docs)
             validate_docs(new_raw)
-            theme_changed = new_raw.get("theme") != docs.raw.get("theme")
+            theme_changed = new_raw.get("theme") != ctx.docs.raw.get("theme")
             if theme_changed:
-                if rebuild_ir is None:
-                    raise ValueError("当前会话不支持配色回退")
-                ir = rebuild_ir(new_raw["theme"].get("palette", {}))
+                ir = manager.rebuild_ir(new_raw["theme"].get("palette", {}))
                 cfg = ir.setdefault("meta", {}).setdefault("config", {})
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
                 cfg["footer_content"] = new_raw["footer"]
                 cfg["legend_content"] = new_raw["legend"]
-                result = session.rebuild(ir)
+                result = ctx.session.rebuild(ir)
             else:
-                result = session.update(new_raw)
+                result = ctx.session.update(new_raw)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
-        docs.raw = new_raw
-        pending.clear()
-        pending.update(diff_docs(docs.raw, saved_docs))
+        ctx.docs.raw = new_raw
+        ctx.pending.clear()
+        ctx.pending.update(diff_docs(ctx.docs.raw, ctx.saved))
         return {
             **result,
             "total_ms": round((time.perf_counter() - t0) * 1000, 1),
-            "docs": docs.raw,
-            "pending": pending,
+            "docs": ctx.docs.raw,
+            "pending": ctx.pending,
             "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
     @app.post("/api/save")
     def save(body: SaveBody):
-        nonlocal saved_docs
-        if not pending:
-            return {"changes": [], "docs": docs.raw}
-        patches = [{"path": k, "value": v} for k, v in pending.items()]
+        ctx = manager.ctx
+        if not ctx.pending:
+            return {"changes": [], "docs": ctx.docs.raw}
+        patches = [{"path": k, "value": v} for k, v in ctx.pending.items()]
         try:
-            changes = save_patches(docs, patches)
-            fresh = load_docs(place)
-            docs.raw = fresh.raw
-            saved_docs = copy.deepcopy(docs.raw)
-            pending.clear()
-            result = session.update(docs.raw)
+            changes = save_patches(ctx.docs, patches)
+            fresh = load_docs(ctx.place)
+            ctx.docs.raw = fresh.raw
+            ctx.saved = copy.deepcopy(ctx.docs.raw)
+            ctx.pending.clear()
+            result = ctx.session.update(ctx.docs.raw)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
         return {
-            "changes": changes, "docs": docs.raw, "pending": pending,
+            "changes": changes, "docs": ctx.docs.raw, "pending": ctx.pending,
             "rev": result["rev"], "boxes": result["boxes"],
             "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
@@ -203,41 +208,39 @@ def create_app(
 
     @app.post("/api/export")
     def export():
-        if pending:
+        if manager.ctx.pending:
             raise HTTPException(409, "有未保存改动，请先保存到 YAML")
-        if export_pdf is None:
-            raise HTTPException(400, "当前会话不支持导出")
         try:
-            return export_pdf()
+            return manager.export_pdf()
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/api/reload")
     def reload_docs():
-        nonlocal saved_docs
-        had_theme = any(path.startswith("/theme/") for path in pending)
-        fresh = load_docs(place)
-        docs.raw = fresh.raw
-        saved_docs = copy.deepcopy(docs.raw)
-        pending.clear()
-        if had_theme and rebuild_ir is not None:
-            ir = rebuild_ir(docs.raw["theme"].get("palette", {}))
+        ctx = manager.ctx
+        had_theme = any(path.startswith("/theme/") for path in ctx.pending)
+        fresh = load_docs(ctx.place)
+        ctx.docs.raw = fresh.raw
+        ctx.saved = copy.deepcopy(ctx.docs.raw)
+        ctx.pending.clear()
+        if had_theme:
+            ir = manager.rebuild_ir(ctx.docs.raw["theme"].get("palette", {}))
             cfg = ir.setdefault("meta", {}).setdefault("config", {})
-            cfg["layout_content"] = docs.raw["layout"]
-            cfg["card_content"] = docs.raw["card"]
-            cfg["footer_content"] = docs.raw["footer"]
-            cfg["legend_content"] = docs.raw["legend"]
-            result = session.rebuild(ir)
+            cfg["layout_content"] = ctx.docs.raw["layout"]
+            cfg["card_content"] = ctx.docs.raw["card"]
+            cfg["footer_content"] = ctx.docs.raw["footer"]
+            cfg["legend_content"] = ctx.docs.raw["legend"]
+            result = ctx.session.rebuild(ir)
         else:
-            result = session.update(docs.raw)
+            result = ctx.session.update(ctx.docs.raw)
         return {
-            **result, "docs": docs.raw, "pending": pending,
+            **result, "docs": ctx.docs.raw, "pending": ctx.pending,
             "palette": effective_palette(),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
     @app.on_event("shutdown")
     def _shutdown():
-        session.close()
+        manager.close()
 
     return app
