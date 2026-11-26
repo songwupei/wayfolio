@@ -690,7 +690,7 @@ wayfolio build --paper a4 --basemap vector \
 version: 1
 display:
   a4:
-    card: false         # 右上标题卡总开关
+    card: false         # A4 没有标题卡，此项无效
     pois: true
     amap_pois: true
     trip: true

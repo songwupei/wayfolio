@@ -1,6 +1,12 @@
 # TODO
 
-紫竹院公园 A0/A4 出图待办。更新：2026-11-25。
+紫竹院公园 A0/A4 出图待办。更新：2026-11-26。
+
+## 2026-11-26 已完成
+
+- [x] 标题卡/页脚拆为 `card.yaml` + `footer.yaml`；`display.<paper>.card` 取代 `poster`
+- [x] card 增加 `width_mm` / `padding_mm` / `gap`，A3 标题卡移到左上
+- [x] A0/A3 重出，`verify` 全部通过
 
 ## 2026-11-25 已完成
 
@@ -16,7 +22,7 @@
   - 当前 `data/Beijing/Haidian/Zizhuyuan/display.yaml` 大部分是 `false`：
     ```yaml
     a0:
-      poster: false
+      card: false
       pois: false
       amap_pois: true
       amap_labels: true
@@ -26,14 +32,14 @@
   - 最终版通常需要：
     ```yaml
     a0:
-      poster: true
+      card: true
       pois: true
       amap_pois: true
       amap_labels: true
       trip: true
       boundary: true
     ```
-  - A4 同理，`a4.poster` 对 A4 模板无效。
+  - A4 同理，`a4.card` 对 A4 模板无效。
 
 - [ ] **最终确认公园边界**
   - 当前使用：`data/.../boundary.geojson`
