@@ -52,10 +52,19 @@ class CardLayout(_Base):
     valign: Valign = "top"
 
 
+class LegendColumns(_Base):
+    categories: int = Field(default=3, ge=1, le=8)
+    transit: int = Field(default=4, ge=1, le=8)
+
+
 class LegendLayout(_Base):
     anchor: CornerAnchor = "bottom-left"
     x_mm: float = 0
     y_mm: float = 0
+    width_mm: float | Literal["auto"] | None = None
+    height_mm: float | Literal["auto"] | None = None
+    valign: Valign = "top"
+    columns: LegendColumns | None = None
     background_opacity: float = Field(default=0.95, ge=0, le=1)
     border_opacity: float = Field(default=0.35, ge=0, le=1)
 

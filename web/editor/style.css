@@ -149,14 +149,16 @@ footer { border-color: #6e7a6b; background: rgb(110 122 107 / 4%); }
 .box.attribution .tag { background: #8a6d3b; }
 .box .handle {
   position: absolute;
-  right: -5px;
-  top: 50%;
-  width: 10px;
-  height: 26px;
-  margin-top: -13px;
+  width: 9px;
+  height: 9px;
   background: var(--accent);
-  cursor: ew-resize;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
 }
+.box .handle.n, .box .handle.s { width: 18px; }
+.box .handle.e, .box .handle.w { height: 18px; }
 
 #panel {
   background: var(--panel);

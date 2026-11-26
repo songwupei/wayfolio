@@ -420,3 +420,12 @@ git switch -c feat/layout-editor
 5. 优先级：**排在纸型/地点切换与 metadata 之后**，最后实现。
 
 实现时仍需补：8 手柄与锚点数学、`height_mm: auto|number`、`fit: reflow|shrink|clip`、溢出检测、A0/A3 对照。
+
+## 23. 四向缩放 Phase A（2026-11-26）
+
+- card / 图例各 8 个手柄；四边改一个方向，四角同时改宽高。
+- 新增 `height_mm: auto|数值`（card/图例）、`legend.width_mm`、`card.valign`、`legend.columns.{categories,transit}`。
+- card 固定高度时支持 `valign: top|center|bottom`；实测标题 y 随对齐从 18.9 → 29.3 → 39.7mm。
+- 图例宽度变化时按 `round((w-10)/12)`、`round((w-10)/10)` 自动算分类/地铁列数（2–6）。
+- 高度拖到小于当前内容高度时，状态栏给红色警告；空 input 恢复 `auto`。
+- Phase B 待做：`fit: shrink`（Typst 测量 + 二分缩放）与精确溢出检测。
