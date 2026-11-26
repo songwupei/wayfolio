@@ -198,6 +198,8 @@ function renderBoxes() {
     if (kind === "card") attachResize(el, box);
     overlay.append(el);
   }
+  const cardSection = $("cardSection");
+  if (cardSection) cardSection.style.display = S.boxes.boxes.card ? "" : "none";
 }
 
 function offsets(kind, box) {

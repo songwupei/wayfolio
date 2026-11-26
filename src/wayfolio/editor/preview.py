@@ -105,6 +105,16 @@ class PreviewSession:
         if self._proc is not None and self._proc.poll() is not None:
             raise RuntimeError("typst watch 已退出：\n" + self._log_tail())
 
+    def ensure_alive(self) -> None:
+        """watch 进程意外退出时，用当前 IR 重新拉起并重建预览。"""
+        if self._proc is not None and self._proc.poll() is None:
+            return
+        self._stop_watch()
+        self._write_ir()
+        self._start_watch()
+        self._wait_initial()
+        self._raster()
+
     def _wait_initial(self, timeout: float = 120.0) -> None:
         deadline = time.time() + timeout
         while time.time() < deadline:
@@ -131,6 +141,7 @@ class PreviewSession:
 
     def update(self, docs: dict[str, dict]) -> dict:
         with self._lock:
+            self.ensure_alive()
             t0 = time.perf_counter()
             cfg = self.ir.setdefault("meta", {}).setdefault("config", {})
             cfg["layout_content"] = copy.deepcopy(docs["layout"])
@@ -179,6 +190,7 @@ class PreviewSession:
             }
 
     def state(self) -> dict:
+        self.ensure_alive()
         if not self.pdf_path.exists():
             self._wait_initial()
         if not self.png_path.exists():
