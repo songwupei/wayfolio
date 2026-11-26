@@ -139,6 +139,16 @@ class VectorProvider:
             theme_tag = hashlib.sha1(
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
+        label_tag = "none"
+        if self.labels_override is not None and not self.labels_override.empty:
+            raw = {
+                "labels": {k: vars(v) for k, v in self.labels_override.labels.items()},
+                "poi_labels": {k: vars(v) for k, v in self.labels_override.poi_labels.items()},
+                "roads": self.labels_override.roads,
+            }
+            label_tag = hashlib.sha1(
+                json.dumps(raw, sort_keys=True, default=str).encode()
+            ).hexdigest()[:10]
         key = hashlib.sha1(
             f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
         ).hexdigest()[:16]

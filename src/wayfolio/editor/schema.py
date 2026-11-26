@@ -123,6 +123,31 @@ class LegendContent(_Base):
     show: bool = True
 
 
+class LabelEntry(_Base):
+    text: str | None = None
+    lonlat: list[float] | None = None
+    angle: float | None = None
+    size: float | None = Field(default=None, gt=0, le=200)
+    show: bool = True
+    manual: bool = True
+
+    @field_validator("lonlat")
+    @classmethod
+    def _lonlat(cls, v):
+        if v is None:
+            return v
+        if len(v) != 2:
+            raise ValueError("lonlat 需要 [lon, lat]")
+        return v
+
+
+class LabelsDoc(_Base):
+    version: int = 1
+    labels: dict[str, LabelEntry] = Field(default_factory=dict)
+    poi_labels: dict[str, LabelEntry] = Field(default_factory=dict)
+    roads: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class ThemeOverride(_Base):
     version: int = 1
     palette: dict[str, str] = Field(default_factory=dict)
@@ -145,6 +170,7 @@ DOC_KEYS = {
     "footer": "footer",
     "legend": "legend",
     "theme": "theme",
+    "labels": "labels",
 }
 
 
@@ -156,6 +182,7 @@ def validate_docs(docs: dict[str, dict]) -> dict[str, Any]:
         "footer": FooterContent.model_validate(docs["footer"]),
         "legend": LegendContent.model_validate(docs["legend"]),
         "theme": ThemeOverride.model_validate(docs["theme"]),
+        "labels": LabelsDoc.model_validate(docs["labels"]),
     }
 
 

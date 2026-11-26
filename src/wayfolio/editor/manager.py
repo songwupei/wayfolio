@@ -28,6 +28,7 @@ def build_editor_ir(
     theme_name: str | None,
     dpi: int,
     theme_override_path: Path | None = None,
+    labels_override_path: Path | None = None,
 ) -> dict:
     display = load_display(place.display, paper)
     theme = load_theme(theme_name) if theme_name else None
@@ -54,6 +55,7 @@ def build_editor_ir(
         layout_path=place.layout,
         transit_label_path=place.transit_label,
         theme_override_path=theme_override_path,
+        labels_override_path=labels_override_path,
     )
     return ir
 
@@ -131,6 +133,19 @@ class EditorManager:
         self.place_id = place_id
         self.paper = paper
         old.session.close()
+
+    def rebuild_labels(self, labels_doc: dict) -> dict:
+        slug = self.ctx.place.id.replace("/", "_")
+        path = ROOT / "cache" / "editor" / slug / self.ctx.paper / "labels_preview.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            yaml.safe_dump(labels_doc, allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        return build_editor_ir(
+            self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
+            labels_override_path=path,
+        )
 
     def rebuild_ir(self, palette: dict[str, str]) -> dict:
         override = _write_preview_theme(self.ctx.place, self.ctx.paper, palette)
