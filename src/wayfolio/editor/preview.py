@@ -18,6 +18,35 @@ from .boxes import extract_boxes
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def content_texts(docs: dict) -> dict[str, list[str]]:
+    """从卡片/图例文档里取需要参与溢出检测的文字。"""
+    card = []
+    for key in ("title", "subtitle", "coordinates", "brand", "notes"):
+        item = (docs.get("card") or {}).get(key) or {}
+        if item.get("show", True) and item.get("text"):
+            card.append(str(item["text"]))
+    lg = docs.get("legend") or {}
+    legend = []
+    if lg.get("show", True):
+        if lg.get("title"):
+            legend.append(str(lg["title"]))
+        for section in ("levels", "categories", "transit"):
+            block = lg.get(section) or {}
+            if block.get("show", True):
+                if block.get("title"):
+                    legend.append(str(block["title"]))
+                for item in block.get("items") or []:
+                    if item.get("show", True) and item.get("label"):
+                        legend.append(str(item["label"]))
+        grid = lg.get("grid") or {}
+        if grid.get("show"):
+            legend.append(str(grid.get("label", "网格格线")))
+        boundary = lg.get("boundary") or {}
+        if boundary.get("show"):
+            legend.append(str(boundary.get("label", "公园边界")))
+    return {"card": card, "legend": legend}
+
+
 def template_for(paper: str) -> str:
     if paper.lower() == "a3":
         return "/typst/poster_a3.typ"
@@ -27,7 +56,7 @@ def template_for(paper: str) -> str:
 
 
 class PreviewSession:
-    def __init__(self, place: Place, paper: str, ir: dict, dpi: int = 150, footer_text=None):
+    def __init__(self, place: Place, paper: str, ir: dict, dpi: int = 150, footer_text=None, texts=None):
         self.place = place
         self.paper = paper.lower()
         self.ir = copy.deepcopy(ir)
@@ -37,6 +66,7 @@ class PreviewSession:
         self.margin_mm = float(margins.get("inside", 15.0))
         self.raster_dpi = 110 if self.paper == "a3" else 70
         self.footer_text = list(footer_text or [])
+        self.texts = dict(texts or {"card": [], "legend": []})
         self._lock = threading.Lock()
         self._rev = 0
         self._log = None
@@ -168,6 +198,7 @@ class PreviewSession:
         with self._lock:
             self.ensure_alive()
             self.footer_text = list(docs.get("footer", {}).get("lines", []))
+            self.texts = content_texts(docs)
             t0 = time.perf_counter()
             cfg = self.ir.setdefault("meta", {}).setdefault("config", {})
             cfg["layout_content"] = copy.deepcopy(docs["layout"])
@@ -185,7 +216,7 @@ class PreviewSession:
             t_raster = time.perf_counter()
             self._raster()
             t_boxes = time.perf_counter()
-            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
+            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text, self.texts)
             return {
                 "rev": self._rev,
                 "boxes": boxes,
@@ -218,7 +249,7 @@ class PreviewSession:
             self._wait_pdf_ready()
             self._raster()
             self._rev += 1
-            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
+            boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text, self.texts)
             return {
                 "rev": self._rev,
                 "boxes": boxes,
@@ -231,7 +262,7 @@ class PreviewSession:
             self._wait_initial()
         if not self.png_path.exists():
             self._raster()
-        boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text)
+        boxes = extract_boxes(self.pdf_path, self.margin_mm, self.footer_text, self.texts)
         return {"rev": self._rev, "boxes": boxes}
 
     def _stop_watch(self) -> None:

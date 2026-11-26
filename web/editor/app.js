@@ -615,6 +615,19 @@ function applyLabelField(field, value) {
   preview([{ path: `/labels/${item.section}/${item.id}/${field}`, value }]);
 }
 
+function setKindVisibility(show) {
+  const kind = $("labelKindFilter").value;
+  if (!kind) return;
+  const patches = (S.labels || [])
+    .filter((item) => item.kind === kind)
+    .map((item) => ({ path: `/labels/${item.section}/${item.id}/show`, value: show }));
+  for (const item of S.labels || []) {
+    if (item.kind === kind) item.show = show;
+  }
+  if (patches.length) preview(patches);
+  renderLabels();
+}
+
 function resetLabel() {
   const item = selectedLabel();
   if (!item) return;
@@ -670,6 +683,7 @@ function renderBoxes() {
     el.style.height = `${(box.h / pageH) * 100}%`;
 
     if (S.selected === kind) el.classList.add("selected");
+    if (S.boxes.overflow?.[kind]?.overflow) el.classList.add("overflow");
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = `${names[kind]} ${box.w.toFixed(1)}×${box.h.toFixed(1)}`;
@@ -875,7 +889,9 @@ async function pump() {
     pushUndo(before);
     applyPayload(data);
     const ms = data.total_ms ?? data.elapsed_ms;
-    const warn = S.warn ? ` · ⚠ ${S.warn}` : "";
+    const over = Object.entries(S.boxes.overflow || {}).filter(([, v]) => v.overflow).map(([k]) => k);
+    const brandWarn = over.length ? `内容溢出：${over.join(" / ")}` : S.warn;
+    const warn = brandWarn ? ` · ⚠ ${brandWarn}` : "";
     setStatus(`预览 ${ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}${warn}`);
   } catch (err) {
     if (String(err.message).includes("过期")) {
@@ -1012,6 +1028,8 @@ function bindAll() {
   });
   $("applyRoad").addEventListener("click", updateRoad);
   $("resetLabel").addEventListener("click", resetLabel);
+  $("hideKind").addEventListener("click", () => setKindVisibility(false));
+  $("showKind").addEventListener("click", () => setKindVisibility(true));
   $("transitPick").addEventListener("change", () => {
     const line = (S.transit || []).find((x) => x.name === $("transitPick").value);
     if (line) selectTransit(line);
