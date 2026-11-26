@@ -7,6 +7,8 @@ let fontsLoaded = false;
 const undoStack = [];
 const redoStack = [];
 const HISTORY_LIMIT = 50;
+let labelMode = false;
+let selectedLabelId = null;
 
 const pk = () => (S?.paper || "a3").toLowerCase();
 const layoutPath = (...parts) => `/layout/papers/${pk()}/${parts.join("/")}`;
@@ -103,6 +105,8 @@ function applyPayload(data) {
   S.pending = data.pending || {};
   S.boxes = data.boxes;
   S.palette = data.palette || S.palette || {};
+  if (data.labels) S.labels = data.labels;
+  if (data.label_geometry) S.label_geometry = data.label_geometry;
   $("pageImg").src = data.png;
   $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
   syncInputs();
@@ -117,6 +121,8 @@ async function load() {
     S = await fetchJSON("/api/state");
     S.palette = S.palette || {};
     S.selected = S.selected || null;
+    S.labels = S.labels || [];
+    S.label_geometry = S.label_geometry || null;
     renderOptions();
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
@@ -363,6 +369,126 @@ function showGuides(xMm, yMm, pageW, pageH) {
   }
 }
 
+const EARTH_R = 6378137;
+
+function lonlatToMm(lon, lat, g) {
+  const [w, s, e, n] = g.bbox;
+  const x0 = EARTH_R * w * Math.PI / 180;
+  const x1 = EARTH_R * e * Math.PI / 180;
+  const y0 = EARTH_R * Math.log(Math.tan(Math.PI / 4 + s * Math.PI / 360));
+  const y1 = EARTH_R * Math.log(Math.tan(Math.PI / 4 + n * Math.PI / 360));
+  const mx = EARTH_R * lon * Math.PI / 180;
+  const my = EARTH_R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+  const nx = (mx - x0) / (x1 - x0);
+  const ny = (y1 - my) / (y1 - y0);
+  return [g.margin_mm + nx * g.content_mm[0], g.margin_mm + ny * g.content_mm[1]];
+}
+
+function mmToLonlat(xMm, yMm, g) {
+  const [w, s, e, n] = g.bbox;
+  const x0 = EARTH_R * w * Math.PI / 180;
+  const x1 = EARTH_R * e * Math.PI / 180;
+  const y0 = EARTH_R * Math.log(Math.tan(Math.PI / 4 + s * Math.PI / 360));
+  const y1 = EARTH_R * Math.log(Math.tan(Math.PI / 4 + n * Math.PI / 360));
+  const nx = (xMm - g.margin_mm) / g.content_mm[0];
+  const ny = (yMm - g.margin_mm) / g.content_mm[1];
+  const mx = x0 + nx * (x1 - x0);
+  const my = y1 - ny * (y1 - y0);
+  return [
+    mx / EARTH_R * 180 / Math.PI,
+    (2 * Math.atan(Math.exp(my / EARTH_R)) - Math.PI / 2) * 180 / Math.PI,
+  ];
+}
+
+function selectLabel(item) {
+  selectedLabelId = item.id;
+  $("labelId").value = item.id;
+  $("labelText").value = item.text || "";
+  $("labelSize").value = item.size ?? "";
+  $("labelAngle").value = item.angle ?? 0;
+  $("labelShow").checked = item.show !== false;
+  renderLabels();
+}
+
+function attachLabelDrag(el, item) {
+  el.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    selectLabel(item);
+    const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
+    const [pageW, pageH] = S.boxes.page_mm;
+    const start = { x: ev.clientX, y: ev.clientY };
+    let nx = item.x_mm;
+    let ny = item.y_mm;
+    let moved = false;
+    function move(e) {
+      nx = clamp(item.x_mm + (e.clientX - start.x) / scale, 0, pageW);
+      ny = clamp(item.y_mm + (e.clientY - start.y) / scale, 0, pageH);
+      el.style.left = `${(nx / pageW) * 100}%`;
+      el.style.top = `${(ny / pageH) * 100}%`;
+      moved = true;
+    }
+    function up() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved || !S.label_geometry) return;
+      item.x_mm = nx;
+      item.y_mm = ny;
+      item.manual = true;
+      const lonlat = mmToLonlat(nx, ny, S.label_geometry);
+      item.lonlat = lonlat;
+      preview([
+        { path: `/labels/labels/${item.id}/lonlat`, value: lonlat },
+        { path: `/labels/labels/${item.id}/manual`, value: true },
+      ]);
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+  });
+}
+
+function renderLabels() {
+  if (!labelMode || !S) return;
+  $("overlay").querySelectorAll(".label-box").forEach((el) => el.remove());
+  const [pageW, pageH] = S.boxes.page_mm;
+  for (const item of S.labels || []) {
+    if (item.show === false) continue;
+    const el = document.createElement("div");
+    el.className = "label-box" + (item.id === selectedLabelId ? " selected" : "");
+    el.textContent = item.text || item.id;
+    el.style.left = `${(item.x_mm / pageW) * 100}%`;
+    el.style.top = `${(item.y_mm / pageH) * 100}%`;
+    el.style.fontSize = `${Math.max(9, (item.size || 10) * 0.9)}px`;
+    el.style.transform = `translate(-50%, -50%) rotate(${item.angle || 0}deg)`;
+    attachLabelDrag(el, item);
+    $("overlay").append(el);
+  }
+}
+
+function setLabelMode(on) {
+  labelMode = on;
+  $("labelSection").style.display = on ? "" : "none";
+  $("labelModeBtn").classList.toggle("primary", on);
+  renderBoxes();
+}
+
+function applyLabelField(path, value) {
+  if (!selectedLabelId) return;
+  preview([{ path: `/labels/labels/${selectedLabelId}/${path}`, value }]);
+}
+
+async function applyLabels() {
+  setStatus("应用标签（重建底图，约 10–30s）…");
+  try {
+    const data = await fetchJSON("/api/apply_labels", { method: "POST" });
+    S.labels = data.labels || [];
+    applyPayload(data);
+    setStatus(`标签已应用 · ${data.total_ms ?? ""} ms`);
+  } catch (err) {
+    setStatus(`应用标签失败：${err.message}`, true);
+  }
+}
+
 function renderBoxes() {
   if (!S?.boxes?.boxes) return;
   const overlay = $("overlay");
@@ -389,6 +515,7 @@ function renderBoxes() {
     if (kind === "card" || kind === "legend") attachHandles(el, kind, box);
     overlay.append(el);
   }
+  if (labelMode) renderLabels();
   if (S.selected && !S.boxes.boxes[S.selected]) S.selected = null;
   const cardSection = $("cardSection");
   if (cardSection) cardSection.style.display = S.boxes.boxes.card ? "" : "none";
@@ -708,6 +835,18 @@ function bindAll() {
   $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
   $("switchBtn").addEventListener("click", switchSession);
+  $("labelModeBtn").addEventListener("click", () => setLabelMode(!labelMode));
+  $("applyLabels").addEventListener("click", applyLabels);
+  $("labelText").addEventListener("change", () => applyLabelField("text", $("labelText").value));
+  $("labelSize").addEventListener("change", () => {
+    const v = parseFloat($("labelSize").value);
+    if (Number.isFinite(v)) applyLabelField("size", v);
+  });
+  $("labelAngle").addEventListener("change", () => {
+    const v = parseFloat($("labelAngle").value);
+    if (Number.isFinite(v)) applyLabelField("angle", v);
+  });
+  $("labelShow").addEventListener("change", () => applyLabelField("show", $("labelShow").checked));
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
 

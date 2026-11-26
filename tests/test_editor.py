@@ -39,6 +39,7 @@ def raw_docs():
         "footer": {"show": False, "lines": ["a", "b"]},
         "legend": {"show": True},
         "theme": {"version": 1, "palette": {}},
+        "labels": {"version": 1, "labels": {}, "poi_labels": {}, "roads": []},
     }
 
 
@@ -86,6 +87,19 @@ class PatchTests(unittest.TestCase):
             apply_patches(raw_docs(), [
                 {"path": "/theme/palette/accent", "value": "red"},
             ])
+
+    def test_labels_override_save_creates_file(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "labels_override.yaml"
+            docs = Docs(place=None, raw=raw_docs(), files={"labels": path})  # type: ignore[arg-type]
+            changes = save_patches(docs, [
+                {"path": "/labels/labels/L-WATER-001/lonlat", "value": [116.31, 39.94]},
+                {"path": "/labels/labels/L-WATER-001/text", "value": "北小湖"},
+            ])
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("L-WATER-001", text)
+            self.assertIn("北小湖", text)
+            self.assertEqual(len(changes), 1)
 
     def test_save_preserves_comments(self):
         with TemporaryDirectory() as tmp:

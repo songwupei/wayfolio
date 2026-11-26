@@ -29,6 +29,7 @@ def make_ir(
     layout_path=None,
     transit_label_path=None,
     theme_override_path=None,
+    labels_override_path=None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -37,7 +38,14 @@ def make_ir(
     from .models import load_park, load_trip, validate_pair
     from .planner import build_plan
     from .routing import AmapWalkingRouter, StraightRouter
+    from .labels import load_labels_override
     from .theme import load_palette_override
+
+    if labels_override_path is None and card_path:
+        candidate = Path(card_path).parent / "labels_override.yaml"
+        if candidate.exists():
+            labels_override_path = candidate
+    labels_override = load_labels_override(labels_override_path)
 
     if theme_override_path is None and card_path:
         candidate = Path(card_path).parent / "theme_override.yaml"
@@ -118,6 +126,7 @@ def make_ir(
             poi_icon_scale=poi_cfg.get("icon_scale", paper_obj.visual_scale),
             poi_label_scale=poi_cfg.get("label_scale", 1.0),
             road_label_max_per_name=road_cfg.get("max_per_name", 2),
+            labels_override=labels_override,
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from ..labels import label_catalog, labels_from_doc, page_geometry
 from ..theme import PALETTE_KEYS
 from .manager import EditorManager
 from .patch import apply_patches, diff_docs, load_docs, save_patches
@@ -54,6 +55,14 @@ def create_app(manager: EditorManager) -> FastAPI:
         palette = cfg.get("style", {}).get("palette", {})
         return {key: palette[key] for key in PALETTE_KEYS if key in palette}
 
+    def _label_geometry(ir: dict) -> dict:
+        g = page_geometry(ir)
+        return {
+            "bbox": g["bbox"].as_list(),
+            "margin_mm": g["margin_mm"],
+            "content_mm": list(g["content_mm"]),
+        }
+
     def state_payload() -> dict:
         ctx = manager.ctx
         st = ctx.session.state()
@@ -65,6 +74,8 @@ def create_app(manager: EditorManager) -> FastAPI:
             "rev": st["rev"],
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "labels": label_catalog(ctx.place, ctx.session.ir, labels_from_doc(ctx.docs.raw["labels"])),
+            "label_geometry": _label_geometry(ctx.session.ir),
             "png": f"/api/page.png?rev={st['rev']}",
             "options": manager.options(),
         }
@@ -184,19 +195,51 @@ def create_app(manager: EditorManager) -> FastAPI:
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
+    @app.post("/api/apply_labels")
+    def apply_labels():
+        ctx = manager.ctx
+        t0 = time.perf_counter()
+        try:
+            ir = manager.rebuild_labels(ctx.docs.raw["labels"])
+            cfg = ir.setdefault("meta", {}).setdefault("config", {})
+            cfg["layout_content"] = ctx.docs.raw["layout"]
+            cfg["card_content"] = ctx.docs.raw["card"]
+            cfg["footer_content"] = ctx.docs.raw["footer"]
+            cfg["legend_content"] = ctx.docs.raw["legend"]
+            result = ctx.session.rebuild(ir)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, str(exc)) from exc
+        return {
+            **state_payload(),
+            "rev": result["rev"],
+            "boxes": result["boxes"],
+            "total_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "png": f"/api/page.png?rev={result['rev']}",
+        }
+
     @app.post("/api/save")
     def save(body: SaveBody):
         ctx = manager.ctx
         if not ctx.pending:
             return {"changes": [], "docs": ctx.docs.raw}
         patches = [{"path": k, "value": v} for k, v in ctx.pending.items()]
+        labels_changed = any(k.startswith("/labels/") for k in ctx.pending)
         try:
             changes = save_patches(ctx.docs, patches)
             fresh = load_docs(ctx.place)
             ctx.docs.raw = fresh.raw
             ctx.saved = copy.deepcopy(ctx.docs.raw)
             ctx.pending.clear()
-            result = ctx.session.update(ctx.docs.raw)
+            if labels_changed:
+                ir = manager.rebuild_labels(ctx.docs.raw["labels"])
+                cfg = ir.setdefault("meta", {}).setdefault("config", {})
+                cfg["layout_content"] = ctx.docs.raw["layout"]
+                cfg["card_content"] = ctx.docs.raw["card"]
+                cfg["footer_content"] = ctx.docs.raw["footer"]
+                cfg["legend_content"] = ctx.docs.raw["legend"]
+                result = ctx.session.rebuild(ir)
+            else:
+                result = ctx.session.update(ctx.docs.raw)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
         return {
@@ -219,11 +262,20 @@ def create_app(manager: EditorManager) -> FastAPI:
     def reload_docs():
         ctx = manager.ctx
         had_theme = any(path.startswith("/theme/") for path in ctx.pending)
+        had_labels = any(path.startswith("/labels/") for path in ctx.pending)
         fresh = load_docs(ctx.place)
         ctx.docs.raw = fresh.raw
         ctx.saved = copy.deepcopy(ctx.docs.raw)
         ctx.pending.clear()
-        if had_theme:
+        if had_labels:
+            ir = manager.rebuild_labels(ctx.docs.raw["labels"])
+            cfg = ir.setdefault("meta", {}).setdefault("config", {})
+            cfg["layout_content"] = ctx.docs.raw["layout"]
+            cfg["card_content"] = ctx.docs.raw["card"]
+            cfg["footer_content"] = ctx.docs.raw["footer"]
+            cfg["legend_content"] = ctx.docs.raw["legend"]
+            result = ctx.session.rebuild(ir)
+        elif had_theme:
             ir = manager.rebuild_ir(ctx.docs.raw["theme"].get("palette", {}))
             cfg = ir.setdefault("meta", {}).setdefault("config", {})
             cfg["layout_content"] = ctx.docs.raw["layout"]
