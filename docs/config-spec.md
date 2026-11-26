@@ -690,13 +690,13 @@ wayfolio build --paper a4 --basemap vector \
 version: 1
 display:
   a4:
-    poster: false       # 右上标题卡总开关
+    card: false         # 右上标题卡总开关
     pois: true
     amap_pois: true
     trip: true
     boundary: false
   a0:
-    poster: true
+    card: true
     pois: true
     amap_pois: true
     trip: true
@@ -706,32 +706,37 @@ display:
 - `pois` / `trip` 对 A4/A0 模板都生效；
 - `amap_pois` 只对 `--basemap vector` 生效；amap/osm 瓦片上的字是烘死的，关不掉；
 - `boundary` 读取同目录 `boundary.geojson`，画在底图之上、网格/路线之下；
-- 缺省值：`poster/pois/amap_pois/amap_labels/trip = true`，`boundary = false`。
+- 缺省值：`card/pois/amap_pois/amap_labels/trip = true`，`boundary = false`；
+- 旧配置的 `display.poster` 仍作为兼容 alias。
 
-## 15. 标题卡 `poster.yaml`
+## 15. 标题卡 `card.yaml` + 页脚 `footer.yaml`
 
 ```yaml
+# card.yaml
 version: 1
-title:
-  show: true
-  text: 紫竹院公园
-subtitle:
-  show: true
-  text: 紫竹院两日 · 两日行程
-coordinates:
-  show: true
-  text: 39.9413°N / 116.3137°E
-brand:
-  show: false
-  text: 途册 WAYFOLIO · A0 挂图
-notes:
-  show: false
-  text: 空间按 3×3 网格分页……
-legend:
-  show: true
-  title: POI 分类 / Categories
-  items:
-    - {label: 景点, icon: assets/amap-icons/badges/sight.png, show: true}
+card:
+  title:
+    show: true
+    text: 紫竹院公园
+  subtitle:
+    show: true
+    text: 紫竹院两日 · 两日行程
+  coordinates:
+    show: true
+    text: 39.9413°N / 116.3137°E
+  brand:
+    show: false
+    text: 途册 WAYFOLIO · A0 挂图
+  notes:
+    show: false
+    text: 空间按 3×3 网格分页……
+```
+
+图例已拆到 `legend.yaml`，不再放 `card.yaml`。
+
+```yaml
+# footer.yaml
+version: 1
 footer:
   show: true
   lines:
@@ -739,12 +744,37 @@ footer:
     - 先在图上定顺序，再翻 A4 册子的概览与详图。
 ```
 
-- 每个 section 支持 `show: false`，只显示部分内容；
+- 每个 section 支持 `show: false`；
 - `legend.items` 每项也支持 `show: false`；
 - 各 section 缺省回落到 IR/`i18n`；
-- `legend.items` 的 `icon` 是仓库根目录相对路径；
 - `footer` 只在 `--poster-title compact` 且 `footer.show: true` 下显示；
 - `full` 模式会使用 `brand/subtitle/notes`，`none` 不画标题卡。
+
+### card 尺寸 token
+
+```yaml
+papers:
+  a3:
+    card:
+      anchor: top-right
+      x_mm: 4
+      y_mm: 3
+      width_mm: 116.3
+      padding_mm:
+        top: 3.4
+        right: 3.4
+        bottom: 3.4
+        left: 3.4
+      gap:
+        title_rule_pt: -10
+        rule_coords_pt: 4
+        coords_bottom_pt: 6
+```
+
+- 外定位：`anchor + x_mm/y_mm`；
+- 卡片宽度：`width_mm`；
+- 四边内边距：`padding_mm`；
+- 内部间距：`gap`。
 
 ---
 

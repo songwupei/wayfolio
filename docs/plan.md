@@ -679,3 +679,5 @@ wayfolio doctor                                       # 字体 / typst / key / �
 | v4.8 | 2026-11-24 | `poster.yaml` 合并进 `display.yaml`：`display:` 段管开关，`poster:` 段管标题卡；删除 poster.yaml |
 | v4.9 | 2026-11-24 | 恢复独立 `poster.yaml`；`display.yaml` 增加 `poster` 总开关；`poster.yaml` 增加 title/subtitle/coordinates/brand/notes/legend/footer 分项 show 与单分类 show |
 | v5.0 | 2026-11-24 | `pois_amap.yaml` 增加 `feature_type: poi|label`；接入水系注记层（北小湖/南小湖）；新增 `tools/amap_labels.py` 瓦片清单/CSV/merge 工具 |
+| v5.1 | 2026-11-25 | 图例拆 `legend.yaml`；新增 `layout.yaml` 版式 token；标题/图例改 `anchor + x_mm/y_mm`；地铁标签独立 `transit_label.yaml` |
+| v5.2 | 2026-11-26 | 标题卡配置拆为 `card.yaml` + `footer.yaml`；`display.<paper>.card` 统一替代 `poster`；card 新增 `width_mm / padding_mm / gap`，外定位继续 `anchor + x_mm/y_mm` |

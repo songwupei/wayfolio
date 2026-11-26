@@ -150,7 +150,7 @@ scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）
 data/Beijing/Haidian/Zizhuyuan/
                     place.yaml / trip.yaml / boundary.geojson
-                    pois_amap.yaml / display.yaml / poster.yaml
+                    pois_amap.yaml / display.yaml / card.yaml / footer.yaml
 config/             样式 / 纸张 / 图层 / 主题等全局配置
 themes/vector/      vector 主题 JSON
 assets/amap-icons/  AMap 风白圆底徽章 + manifest + README

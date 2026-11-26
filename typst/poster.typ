@@ -46,7 +46,10 @@
 #let card-pos = card-lay.at("position", default: "top-right")
 #let card-offset = card-lay.at("offset_mm", default: (-14, 14))
 #let card-opacity = card-lay.at("opacity", default: 0.70)
-#let card-rule-gap = card-lay.at("rule_gap_pt", default: 11.3) * 1pt
+#let card-gap-cfg = card-lay.at("gap", default: (:))
+#let card-rule-gap = card-gap-cfg.at("title_rule_pt", default: card-lay.at("rule_gap_pt", default: 11.3)) * 1pt
+#let card-rule-coords-gap = card-gap-cfg.at("rule_coords_pt", default: 11.3) * 1pt
+#let card-coords-bottom-gap = card-gap-cfg.at("coords_bottom_pt", default: 17.0) * 1pt
 #let card-anchor = card-lay.at("anchor", default: none)
 #let card-x = card-lay.at("x_mm", default: 14) * 1mm
 #let card-y = card-lay.at("y_mm", default: 14) * 1mm
@@ -68,8 +71,8 @@
 #let footer-size = lay.at("footer", default: (:)).at("size_pt", default: 11.5) * 1pt
 #let attribution-size = lay.at("attribution", default: (:)).at("size_pt", default: 9.5) * 1pt
 
-// 右上标题卡内容（place 目录 poster.yaml）
-#let pc = cfg.at("poster_content", default: (:))
+// 右上标题卡内容（place 目录 card.yaml；旧 IR 回落到 poster_content）
+#let pc = cfg.at("card_content", default: cfg.at("poster_content", default: (:)))
 #let pc-title = pc.at("title", default: (:))
 #let title-text = pc-title.at("text", default: p.title)
 #let title-show = pc-title.at("show", default: true)
@@ -85,7 +88,7 @@
 #let notes-cfg = pc.at("notes", default: (:))
 #let notes-text = notes-cfg.at("text", default: i18n.poster.notes)
 #let notes-show = notes-cfg.at("show", default: true)
-// 图例独立配置 legend.yaml（旧 IR 回落到 poster_content.legend）
+// 图例独立配置 legend.yaml（旧 IR 回落到 card_content.legend）
 #let lg = cfg.at("legend_content", default: pc.at("legend", default: (:)))
 #let legend-show = display.at("legend", default: true) and lg.at("show", default: true)
 #let legend-title = lg.at("title", default: i18n.poster.legend_title)
@@ -102,7 +105,7 @@
 #let level-cfg = if type(level-raw) == dictionary { level-raw } else { ("show": true, "items": level-raw) }
 #let levels-show = level-cfg.at("show", default: true)
 #let level-items = level-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
-#let footer-raw = pc.at("footer", default: (:))
+#let footer-raw = cfg.at("footer_content", default: pc.at("footer", default: (:)))
 #let footer-cfg = if type(footer-raw) == array { ("show": true, "lines": footer-raw) } else { footer-raw }
 #let footer-show = footer-cfg.at("show", default: true)
 #let footer-lines = footer-cfg.at("lines", default: ())
@@ -216,13 +219,19 @@
 #let full = title_mode == "full"
 #let pl = cfg.at("poi_layers", default: (:))
 #let card-fill = paper.transparentize((1 - card-opacity) * 100%)
-#let card-width = if full { 470mm } else { 340mm }
-#let card-inset = if full { 15mm } else { 10mm }
+#let card-width = card-lay.at("width_mm", default: if full { 470 } else { 340 }) * 1mm
+#let pad-cfg = card-lay.at("padding_mm", default: (:))
+#let pad-top = pad-cfg.at("top", default: if full { 15 } else { 10 }) * 1mm
+#let pad-right = pad-cfg.at("right", default: if full { 15 } else { 10 }) * 1mm
+#let pad-bottom = pad-cfg.at("bottom", default: if full { 15 } else { 10 }) * 1mm
+#let pad-left = pad-cfg.at("left", default: if full { 15 } else { 10 }) * 1mm
 #let rule-width = if full { 180mm } else { 140mm }
 
-#if display.at("poster", default: true) and title_mode != "none" {
+#if display.at("card", default: display.at("poster", default: true)) and title_mode != "none" {
   let card-body = block(
-    width: card-width, fill: card-fill, inset: card-inset, radius: 3mm,
+    width: card-width, fill: card-fill,
+    inset: (top: pad-top, right: pad-right, bottom: pad-bottom, left: pad-left),
+    radius: 3mm,
     stroke: 0.4pt + ink.transparentize(45%),
   )[
     #if full [
@@ -235,7 +244,7 @@
         #v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt + accent)
-      #v(4mm)
+      #v(card-rule-coords-gap)
       #if subtitle-show [
         #text(size: subtitle-size, fill: muted)[#subtitle-text]
         #v(2.5mm)
@@ -254,10 +263,10 @@
         #v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt + accent)
-      #v(4mm)
+      #v(card-rule-coords-gap)
       #if coords-show [
         #text(size: coords-size, fill: muted)[#coords-text]
-        #v(6mm)
+        #v(card-coords-bottom-gap)
       ]
     ]
     #if legend-show and poi-show and card-legend-show and poi-items.len() > 0 [

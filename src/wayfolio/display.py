@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 DEFAULTS = {
-    "poster": True,
+    "card": True,
     "pois": True,
     "amap_pois": True,
     "amap_labels": True,
@@ -30,7 +30,10 @@ def load_display(path: Path | str | None, paper: str) -> dict[str, bool]:
         return result
     data = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
     root = data.get("display", data) or {}
-    section = root.get(paper.lower(), {}) or {}
+    section = dict(root.get(paper.lower(), {}) or {})
+    # 旧配置兼容：display.<paper>.poster → card
+    if "card" not in section and "poster" in section:
+        section["card"] = section["poster"]
     for key in DEFAULTS:
         if key not in section:
             continue

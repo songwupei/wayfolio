@@ -69,6 +69,8 @@ def _make_ir(
     poi_data=None,
     poster_title: str = "compact",
     poster_title_opacity: float = 0.70,
+    card_path=None,
+    footer_path=None,
     poster_path=None,
     display=None,
     transit_path=None,
@@ -212,11 +214,22 @@ def _make_ir(
     bundle["poster"] = {"title_mode": poster_title, "title_opacity": poster_title_opacity}
     if display is not None:
         bundle["display"] = display
-    if poster_path and Path(poster_path).exists():
+    if card_path and Path(card_path).exists():
+        import yaml
+
+        doc = yaml.safe_load(Path(card_path).read_text(encoding="utf-8")) or {}
+        bundle["card_content"] = doc.get("card", doc) or {}
+    elif poster_path and Path(poster_path).exists():
+        # 旧配置兼容：poster.yaml 同时含 card + footer
         import yaml
 
         doc = yaml.safe_load(Path(poster_path).read_text(encoding="utf-8")) or {}
-        bundle["poster_content"] = doc.get("poster", doc) or {}
+        bundle["card_content"] = doc.get("poster", doc) or {}
+    if footer_path and Path(footer_path).exists():
+        import yaml
+
+        doc = yaml.safe_load(Path(footer_path).read_text(encoding="utf-8")) or {}
+        bundle["footer_content"] = doc.get("footer", doc) or {}
     if legend_path and Path(legend_path).exists():
         import yaml
 
@@ -227,7 +240,7 @@ def _make_ir(
     if display and display.get("boundary"):
         from .boundary import attach_boundary
 
-        boundary_file = boundary_path or (poster_path.parent / "boundary.geojson" if poster_path else None)
+        boundary_file = boundary_path or (card_path.parent / "boundary.geojson" if card_path else None)
         if boundary_file:
             attach_boundary(plan_obj, boundary_file, crs_name=crs)
     ir = build_ir(plan_obj, provider, paper_obj, dpi=dpi, style=None, config=bundle)
@@ -347,6 +360,8 @@ def plan(
     from .theme import load_theme
 
     poi_data = None
+    card_path = None
+    footer_path = None
     poster_path = None
     display = None
     transit_path = None
@@ -362,7 +377,8 @@ def plan(
             raise typer.Exit(2) from exc
         park, trip = place.park, place.trip
         poi_data = place.pois
-        poster_path = place.poster
+        card_path = place.card
+        footer_path = place.footer
         transit_path = place.transit
         boundary_path = place.boundary
         legend_path = place.legend
@@ -379,7 +395,7 @@ def plan(
             park, trip, paper, basemap, style, route,
             lang=lang, labels=labels, theme=theme_obj, poi_data=poi_data,
             poster_title=poster_title, poster_title_opacity=poster_title_opacity,
-            poster_path=poster_path, display=display, transit_path=transit_path,
+            card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
             boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
             transit_label_path=transit_label_path,
         )
@@ -422,6 +438,8 @@ def _build_once(
     place_id: str | None = None,
     poster_title: str = "compact",
     poster_title_opacity: float = 0.70,
+    card_path=None,
+    footer_path=None,
     poster_path=None,
     display=None,
     transit_path=None,
@@ -439,7 +457,7 @@ def _build_once(
         park, trip, paper, basemap, style, route, dpi,
         lang=lang, labels=labels, theme=theme, poi_data=poi_data,
         poster_title=poster_title, poster_title_opacity=poster_title_opacity,
-        poster_path=poster_path, display=display, transit_path=transit_path,
+        card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
         boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
         transit_label_path=transit_label_path,
     )
@@ -563,7 +581,8 @@ def build(
             raise typer.Exit(2) from exc
         park, trip = place.park, place.trip
         poi_data = place.pois
-        poster_path = place.poster
+        card_path = place.card
+        footer_path = place.footer
         transit_path = place.transit
         boundary_path = place.boundary
         legend_path = place.legend
@@ -593,7 +612,7 @@ def build(
                     skip_verify=skip_verify, theme=theme,
                     poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
-                    poster_path=poster_path, display=display, transit_path=transit_path,
+                    card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
                     boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
                     transit_label_path=transit_label_path,
                 )
@@ -606,7 +625,7 @@ def build(
                 skip_verify=skip_verify, theme=theme_obj,
                 poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
-                poster_path=poster_path, display=display, transit_path=transit_path,
+                card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
                 boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
                 transit_label_path=transit_label_path,
             )

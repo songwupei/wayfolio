@@ -21,7 +21,8 @@ class Place:
     boundary: Path
     pois: Path
     display: Path
-    poster: Path
+    card: Path
+    footer: Path
     transit: Path
     legend: Path
     layout: Path
@@ -42,7 +43,8 @@ def available_places() -> list[Place]:
             boundary=base / item.get("boundary", "boundary.geojson"),
             pois=base / item.get("pois", "pois_amap.yaml"),
             display=base / item.get("display", "display.yaml"),
-            poster=base / item.get("poster", "display.yaml"),
+            card=base / item.get("card", "card.yaml"),
+            footer=base / item.get("footer", "footer.yaml"),
             transit=base / item.get("transit", "transit.yaml"),
             legend=base / item.get("legend", "legend.yaml"),
             layout=base / item.get("layout", "layout.yaml"),
