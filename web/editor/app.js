@@ -124,6 +124,7 @@ async function load() {
     S.labels = S.labels || [];
     S.label_geometry = S.label_geometry || null;
     renderOptions();
+    renderLabelOptions();
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
     if (!fontsLoaded) loadFonts();
@@ -400,8 +401,22 @@ function mmToLonlat(xMm, yMm, g) {
   ];
 }
 
+function renderLabelOptions() {
+  const select = $("labelPick");
+  if (!select || !S) return;
+  select.innerHTML = "";
+  for (const item of S.labels || []) {
+    const opt = document.createElement("option");
+    opt.value = item.id;
+    opt.textContent = `${item.text || item.id} · ${item.kind}`;
+    select.append(opt);
+  }
+  if (selectedLabelId) select.value = selectedLabelId;
+}
+
 function selectLabel(item) {
   selectedLabelId = item.id;
+  if ($("labelPick")) $("labelPick").value = item.id;
   $("labelId").value = item.id;
   $("labelText").value = item.text || "";
   $("labelSize").value = item.size ?? "";
@@ -418,6 +433,7 @@ function attachLabelDrag(el, item) {
     const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
     const [pageW, pageH] = S.boxes.page_mm;
     const start = { x: ev.clientX, y: ev.clientY };
+    const base = { x: item.x_mm, y: item.y_mm };
     let nx = item.x_mm;
     let ny = item.y_mm;
     let moved = false;
@@ -435,12 +451,23 @@ function attachLabelDrag(el, item) {
       item.x_mm = nx;
       item.y_mm = ny;
       item.manual = true;
-      const lonlat = mmToLonlat(nx, ny, S.label_geometry);
-      item.lonlat = lonlat;
-      preview([
-        { path: `/labels/labels/${item.id}/lonlat`, value: lonlat },
-        { path: `/labels/labels/${item.id}/manual`, value: true },
-      ]);
+      if (item.type === "poi") {
+        const dpi = S.label_geometry.dpi || 150;
+        const ddx = (nx - base.x) * dpi / 25.4 / item.size;
+        const ddy = (ny - base.y) * dpi / 25.4 / item.size;
+        item.offset = [(item.offset?.[0] || 0) + ddx, (item.offset?.[1] || 0) + ddy];
+        preview([
+          { path: `/labels/poi_labels/${item.id}/offset`, value: item.offset },
+          { path: `/labels/poi_labels/${item.id}/manual`, value: true },
+        ]);
+      } else {
+        const lonlat = mmToLonlat(nx, ny, S.label_geometry);
+        item.lonlat = lonlat;
+        preview([
+          { path: `/labels/labels/${item.id}/lonlat`, value: lonlat },
+          { path: `/labels/labels/${item.id}/manual`, value: true },
+        ]);
+      }
     }
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up, { once: true });
@@ -460,6 +487,7 @@ function renderLabels() {
     el.style.top = `${(item.y_mm / pageH) * 100}%`;
     el.style.fontSize = `${Math.max(9, (item.size || 10) * 0.9)}px`;
     el.style.transform = `translate(-50%, -50%) rotate(${item.angle || 0}deg)`;
+    if (item.id === selectedLabelId) el.style.zIndex = "6";
     attachLabelDrag(el, item);
     $("overlay").append(el);
   }
@@ -467,14 +495,20 @@ function renderLabels() {
 
 function setLabelMode(on) {
   labelMode = on;
+  renderLabelOptions();
   $("labelSection").style.display = on ? "" : "none";
   $("labelModeBtn").classList.toggle("primary", on);
   renderBoxes();
 }
 
-function applyLabelField(path, value) {
-  if (!selectedLabelId) return;
-  preview([{ path: `/labels/labels/${selectedLabelId}/${path}`, value }]);
+function selectedLabel() {
+  return (S.labels || []).find((item) => item.id === selectedLabelId) || null;
+}
+
+function applyLabelField(field, value) {
+  const item = selectedLabel();
+  if (!item) return;
+  preview([{ path: `/labels/${item.section}/${item.id}/${field}`, value }]);
 }
 
 async function applyLabels() {
@@ -836,6 +870,10 @@ function bindAll() {
   $("reload").addEventListener("click", reload);
   $("switchBtn").addEventListener("click", switchSession);
   $("labelModeBtn").addEventListener("click", () => setLabelMode(!labelMode));
+  $("labelPick").addEventListener("change", () => {
+    const item = (S.labels || []).find((x) => x.id === $("labelPick").value);
+    if (item) selectLabel(item);
+  });
   $("applyLabels").addEventListener("click", applyLabels);
   $("labelText").addEventListener("change", () => applyLabelField("text", $("labelText").value));
   $("labelSize").addEventListener("change", () => {

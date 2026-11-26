@@ -29,6 +29,7 @@ class LabelOverride:
     lonlat: tuple[float, float] | None = None
     angle: float | None = None
     size: float | None = None
+    offset: tuple[float, float] | None = None
     show: bool = True
     manual: bool = True
 
@@ -58,12 +59,18 @@ def labels_from_doc(data: dict) -> LabelsOverride:
             if not isinstance(raw, dict):
                 raise ValueError(f"labels.{section}.{key} 不是映射")
             size = raw.get("size")
+            offset = raw.get("offset")
             target[str(key)] = LabelOverride(
                 id=str(key),
                 text=raw.get("text"),
                 lonlat=_lonlat(raw.get("lonlat")),
                 angle=float(raw["angle"]) if raw.get("angle") is not None else None,
                 size=float(size) if size is not None else None,
+                offset=(
+                    (float(offset[0]), float(offset[1]))
+                    if isinstance(offset, (list, tuple)) and len(offset) == 2
+                    else None
+                ),
                 show=bool(raw.get("show", True)),
                 manual=bool(raw.get("manual", True)),
             )
@@ -89,6 +96,7 @@ def page_geometry(ir: dict) -> dict:
         "bbox": bbox,
         "margin_mm": margin,
         "content_mm": (float(content[0]), float(content[1])),
+        "dpi": float(page.get("image", {}).get("dpi", 150.0)),
     }
 
 
@@ -117,37 +125,64 @@ def page_mm_to_lonlat(x_mm: float, y_mm: float, geom: dict) -> tuple[float, floa
     return mercator_to_lonlat(mx, my)
 
 
+POI_CONFIG = Path(__file__).resolve().parents[2] / "config" / "poi_layers.yaml"
+
+
 def label_catalog(place, ir: dict, overrides: LabelsOverride | None = None) -> list[dict]:
-    """当前纸型下可编辑的点标签；只列水系/区域（L1）。"""
+    """当前纸型下可编辑的点标签：水系/区域 + 有名称的 POI。"""
     overrides = overrides or LabelsOverride()
     data = yaml.safe_load(Path(place.pois).read_text(encoding="utf-8")) or {}
+    poi_cfg = {}
+    if POI_CONFIG.exists():
+        poi_cfg = yaml.safe_load(POI_CONFIG.read_text(encoding="utf-8")).get("layers", {})
     geom = page_geometry(ir)
+    dpi = geom.get("dpi", 150.0)
     out = []
     for item in data.get("pois", []):
-        if item.get("feature_type", "poi") != "label":
-            continue
+        ft = item.get("feature_type", "poi")
         kind = item.get("kind", item.get("category", ""))
-        if kind not in POINT_LABEL_KINDS:
-            continue
+        if ft == "label":
+            if kind not in POINT_LABEL_KINDS:
+                continue
+            section = "labels"
+            override = overrides.labels.get(str(item.get("id", "")))
+        else:
+            style = poi_cfg.get(item.get("category", kind), {})
+            if not style.get("label"):
+                continue
+            section = "poi_labels"
+            override = overrides.poi_labels.get(str(item.get("id", "")))
         item_id = str(item.get("id", ""))
-        ov = overrides.labels.get(item_id)
-        lonlat = list(ov.lonlat) if ov and ov.lonlat else list(item.get("lonlat", []))
+        lonlat = list(override.lonlat) if override and override.lonlat else list(item.get("lonlat", []))
         if len(lonlat) != 2:
             continue
-        text = (ov.text if ov and ov.text else item.get("name", ""))
-        angle = ov.angle if ov and ov.angle is not None else float(item.get("angle", 0))
-        size = ov.size if ov and ov.size is not None else float(item.get("label_size", 11))
-        show = ov.show if ov else True
+        text = (override.text if override and override.text else item.get("name", ""))
+        angle = override.angle if override and override.angle is not None else float(item.get("angle", 0))
+        if ft == "label":
+            size = override.size if override and override.size is not None else float(item.get("label_size", 11))
+        else:
+            style = poi_cfg.get(item.get("category", kind), {})
+            size = override.size if override and override.size is not None else float(style.get("label_size", 10))
+        show = override.show if override else True
         x_mm, y_mm = lonlat_to_page_mm(lonlat[0], lonlat[1], geom)
+        offset = [0.0, 1.15]
+        if override and override.offset is not None:
+            offset = list(override.offset)
+        if ft != "label":
+            x_mm += offset[0] * size * 25.4 / dpi
+            y_mm += offset[1] * size * 25.4 / dpi
         out.append({
             "id": item_id,
             "kind": kind,
+            "type": ft,
+            "section": section,
             "text": text,
             "lonlat": lonlat,
             "angle": angle,
             "size": size,
+            "offset": offset,
             "show": show,
-            "manual": bool(ov),
+            "manual": bool(override),
             "x_mm": round(x_mm, 2),
             "y_mm": round(y_mm, 2),
         })

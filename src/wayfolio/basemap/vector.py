@@ -206,20 +206,24 @@ class VectorProvider:
                     if ft != "label" and not self.amap_pois:
                         continue
                     item_id = str(item.get("id", ""))
+                    is_poi = ft != "label"
                     override = None
                     if self.labels_override is not None:
-                        override = (
-                            self.labels_override.labels.get(item_id)
-                            or self.labels_override.poi_labels.get(item_id)
+                        source = (
+                            self.labels_override.poi_labels
+                            if is_poi else self.labels_override.labels
                         )
-                    if override is not None and not override.show:
+                        override = source.get(item_id)
+                    hide_label = bool(override is not None and not override.show)
+                    if not is_poi and hide_label:
                         continue
                     lonlat = item.get("lonlat", [])
                     name = str(item.get("name", "")).removeprefix("紫竹院公园-")
                     angle = item.get("angle", 0)
                     label_size = item.get("label_size", 11)
+                    label_offset = [0, 1.15]
                     if override is not None:
-                        if override.lonlat is not None:
+                        if not is_poi and override.lonlat is not None:
                             lonlat = list(override.lonlat)
                         if override.text:
                             name = override.text
@@ -227,6 +231,8 @@ class VectorProvider:
                             angle = override.angle
                         if override.size is not None:
                             label_size = override.size
+                        if override.offset is not None:
+                            label_offset = list(override.offset)
                     features.append({
                         "type": "Feature",
                         "properties": {
@@ -238,6 +244,8 @@ class VectorProvider:
                             "kind": item.get("kind", item.get("category", "")),
                             "angle": angle,
                             "label_size": label_size,
+                            "label_offset": label_offset,
+                            "label_hide": hide_label,
                         },
                         "geometry": {"type": "Point", "coordinates": lonlat},
                     })

@@ -128,8 +128,18 @@ class LabelEntry(_Base):
     lonlat: list[float] | None = None
     angle: float | None = None
     size: float | None = Field(default=None, gt=0, le=200)
+    offset: list[float] | None = None
     show: bool = True
     manual: bool = True
+
+    @field_validator("offset")
+    @classmethod
+    def _offset(cls, v):
+        if v is None:
+            return v
+        if len(v) != 2:
+            raise ValueError("offset 需要 [x, y]")
+        return v
 
     @field_validator("lonlat")
     @classmethod

@@ -19,6 +19,7 @@ labels:
     lonlat: [116.31, 39.94]
     angle: -12
     size: 9
+    offset: [0.4, -0.8]
     show: true
 poi_labels:
   P-012:
@@ -37,6 +38,7 @@ roads:
             self.assertEqual(data.labels["L-WATER-001"].text, "北小湖")
             self.assertEqual(data.labels["L-WATER-001"].lonlat, (116.31, 39.94))
             self.assertEqual(data.labels["L-WATER-001"].angle, -12)
+            self.assertEqual(data.labels["L-WATER-001"].offset, (0.4, -0.8))
             self.assertEqual(data.poi_labels["P-012"].text, "行宫")
             self.assertEqual(data.roads[0]["spacing"], 40)
 
