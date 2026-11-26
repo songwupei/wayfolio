@@ -79,6 +79,7 @@ class VectorProvider:
         poi_icon_scale: float = 1.0,
         poi_label_scale: float = 1.0,
         road_label_max_per_name: int = 2,
+        labels_override=None,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -104,6 +105,7 @@ class VectorProvider:
         self.poi_icon_scale = poi_icon_scale
         self.poi_label_scale = poi_label_scale
         self.road_label_max_per_name = road_label_max_per_name
+        self.labels_override = labels_override
 
     def fetch(
         self,
@@ -138,7 +140,7 @@ class VectorProvider:
                 json.dumps(self.theme.colors, sort_keys=True).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -193,19 +195,41 @@ class VectorProvider:
                         continue
                     if ft != "label" and not self.amap_pois:
                         continue
+                    item_id = str(item.get("id", ""))
+                    override = None
+                    if self.labels_override is not None:
+                        override = (
+                            self.labels_override.labels.get(item_id)
+                            or self.labels_override.poi_labels.get(item_id)
+                        )
+                    if override is not None and not override.show:
+                        continue
+                    lonlat = item.get("lonlat", [])
+                    name = str(item.get("name", "")).removeprefix("紫竹院公园-")
+                    angle = item.get("angle", 0)
+                    label_size = item.get("label_size", 11)
+                    if override is not None:
+                        if override.lonlat is not None:
+                            lonlat = list(override.lonlat)
+                        if override.text:
+                            name = override.text
+                        if override.angle is not None:
+                            angle = override.angle
+                        if override.size is not None:
+                            label_size = override.size
                     features.append({
                         "type": "Feature",
                         "properties": {
-                            "id": item.get("id", ""),
-                            "name": str(item.get("name", "")).removeprefix("紫竹院公园-"),
+                            "id": item_id,
+                            "name": name,
                             "category": item.get("category", ""),
                             "level": item.get("level", 1),
                             "feature_type": item.get("feature_type", "poi"),
                             "kind": item.get("kind", item.get("category", "")),
-                            "angle": item.get("angle", 0),
-                            "label_size": item.get("label_size", 11),
+                            "angle": angle,
+                            "label_size": label_size,
                         },
-                        "geometry": {"type": "Point", "coordinates": item.get("lonlat", [])},
+                        "geometry": {"type": "Point", "coordinates": lonlat},
                     })
             (work / "pois.geojson").write_text(
                 json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False)
