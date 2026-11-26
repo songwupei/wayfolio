@@ -400,3 +400,23 @@ git switch -c feat/layout-editor
 - 盒模型提取改用 `get_text("words", clip=底部 50mm)` 按行分组，`boxes_ms` 从 1–4s 降到 **13–21ms**。
 - `_wait_pdf_ready()` 等 PDF 写完再栅格化，避免读到半截文件。
 - A3 预览端到端约 **1.0–1.5s**，主要成本变成 110dpi 栅格化（约 0.9s）。
+
+## 21. 撤销/重做与吸附（2026-11-26）
+
+- 每次预览前客户端保存 docs 快照；撤销/重做走 `POST /api/restore`，服务端按已保存基线重算 pending。
+- 快捷键 Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z；输入框内不拦截。
+- 画布支持点选元素；方向键 0.5mm、Shift+5mm 微调。
+- 拖动/改宽时吸附 5mm 网格（1.5mm 阈值），显示金色参考线；可在顶部关闭。
+- 实测撤销/重做约 0.3s；A3 普通预览约 0.3–1.5s。
+
+## 22. card/图例四向缩放决策（待实现，排最后）
+
+已确认：
+
+1. 默认 **reflow**：字号不变，文字换行、图例增减列、高度按 auto 撑开。
+2. 固定高度不足：**红色警告** + 可选 `fit: shrink`，不静默裁切。
+3. card 支持 `valign: top | center | bottom`。
+4. 图例宽度变化时**自动增减列数**（2–5 列），不硬塞固定列。
+5. 优先级：**排在纸型/地点切换与 metadata 之后**，最后实现。
+
+实现时仍需补：8 手柄与锚点数学、`height_mm: auto|number`、`fit: reflow|shrink|clip`、溢出检测、A0/A3 对照。

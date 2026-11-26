@@ -70,6 +70,26 @@ def apply_patches(raw: dict[str, dict], patches: list[dict]) -> dict[str, dict]:
     return out
 
 
+def diff_docs(current: dict[str, dict], saved: dict[str, dict]) -> dict[str, Any]:
+    """把当前文档相对已保存基线的差异展开成 patch（供撤销/重做后计算 pending）。"""
+    out: dict[str, Any] = {}
+
+    def walk(cur, base, prefix: str) -> None:
+        if isinstance(cur, dict) and isinstance(base, dict):
+            for key, value in cur.items():
+                path = f"{prefix}/{key}"
+                if key not in base:
+                    out[path] = copy.deepcopy(value)
+                else:
+                    walk(value, base[key], path)
+        elif cur != base:
+            out[prefix] = copy.deepcopy(cur)
+
+    for namespace, value in current.items():
+        walk(value, saved.get(namespace, {}), f"/{namespace}")
+    return out
+
+
 def _ruamel():
     ry = YAML()
     ry.preserve_quotes = True

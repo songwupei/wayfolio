@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import time
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,8 @@ from pydantic import BaseModel
 
 from ..place import Place
 from ..theme import PALETTE_KEYS
-from .patch import Docs, apply_patches, load_docs, save_patches
+from .patch import Docs, apply_patches, diff_docs, load_docs, save_patches
+from .schema import validate_docs
 from .preview import PreviewSession
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -34,6 +36,11 @@ class SaveBody(BaseModel):
     base_rev: int = 0
 
 
+class RestoreBody(BaseModel):
+    base_rev: int = 0
+    docs: dict[str, Any]
+
+
 def create_app(
     *,
     place: Place,
@@ -45,6 +52,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="wayfolio editor", docs_url=None, redoc_url=None)
     pending: dict[str, Any] = {}
+    saved_docs = copy.deepcopy(docs.raw)
 
     def effective_palette() -> dict[str, str]:
         cfg = session.ir.get("meta", {}).get("config", {})
@@ -135,8 +143,45 @@ def create_app(
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
+    @app.post("/api/restore")
+    def restore(body: RestoreBody):
+        nonlocal saved_docs
+        if body.base_rev != session.rev:
+            raise HTTPException(409, "预览版本已过期，请重新加载")
+        t0 = time.perf_counter()
+        try:
+            new_raw = copy.deepcopy(body.docs)
+            validate_docs(new_raw)
+            theme_changed = new_raw.get("theme") != docs.raw.get("theme")
+            if theme_changed:
+                if rebuild_ir is None:
+                    raise ValueError("当前会话不支持配色回退")
+                ir = rebuild_ir(new_raw["theme"].get("palette", {}))
+                cfg = ir.setdefault("meta", {}).setdefault("config", {})
+                cfg["layout_content"] = new_raw["layout"]
+                cfg["card_content"] = new_raw["card"]
+                cfg["footer_content"] = new_raw["footer"]
+                cfg["legend_content"] = new_raw["legend"]
+                result = session.rebuild(ir)
+            else:
+                result = session.update(new_raw)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, str(exc)) from exc
+        docs.raw = new_raw
+        pending.clear()
+        pending.update(diff_docs(docs.raw, saved_docs))
+        return {
+            **result,
+            "total_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "docs": docs.raw,
+            "pending": pending,
+            "palette": effective_palette(),
+            "png": f"/api/page.png?rev={result['rev']}",
+        }
+
     @app.post("/api/save")
     def save(body: SaveBody):
+        nonlocal saved_docs
         if not pending:
             return {"changes": [], "docs": docs.raw}
         patches = [{"path": k, "value": v} for k, v in pending.items()]
@@ -144,6 +189,7 @@ def create_app(
             changes = save_patches(docs, patches)
             fresh = load_docs(place)
             docs.raw = fresh.raw
+            saved_docs = copy.deepcopy(docs.raw)
             pending.clear()
             result = session.update(docs.raw)
         except Exception as exc:  # noqa: BLE001
@@ -168,9 +214,11 @@ def create_app(
 
     @app.post("/api/reload")
     def reload_docs():
+        nonlocal saved_docs
         had_theme = any(path.startswith("/theme/") for path in pending)
         fresh = load_docs(place)
         docs.raw = fresh.raw
+        saved_docs = copy.deepcopy(docs.raw)
         pending.clear()
         if had_theme and rebuild_ir is not None:
             ir = rebuild_ir(docs.raw["theme"].get("palette", {}))
