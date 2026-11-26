@@ -1,6 +1,6 @@
 # 版式编辑器（Layout Editor）设计稿
 
-> 状态：**草案 v0.1**，2026-11-26。确认后开 `feat/layout-editor`，按 M0 → M1 小步合并。
+> 状态：**v0.2（决策已确认）**，2026-11-26。按 M0 → M1 小步合并到 `main`。
 > 关联：[配置规范](config-spec.md)、[交接](handover.md)、[项目方案](plan.md)、[TODO](../TODO.md)。
 
 ## 0. 决策记录（已确认，不再反复）
@@ -12,6 +12,10 @@
 | 3 | 首发只做 **A3 + 紫竹院**，A0/A4/多地点后续 | 2026-11-26 |
 | 4 | 分支用短命 `feat/layout-editor`，M0/M1 尽早合回 `main` | 2026-11-26 |
 | 5 | 最终 PDF 仍走 `./run.sh` / `wayfolio build`；编辑器只负责 YAML + 预览 | 2026-11-26 |
+| 6 | 配色写回地点级 `data/<place>/theme_override.yaml`，不改共享主题 | 2026-11-26 |
+| 7 | `footer` / `attribution` 的位置 token 与拖拽放进 M1 | 2026-11-26 |
+| 8 | 字体下拉列出本机已安装字体，任选；校验 family 可用 | 2026-11-26 |
+| 9 | 先收尾卡片间距改动，再开编辑器分支 | 2026-11-26 |
 
 ## 1. 目标与非目标
 
@@ -98,7 +102,7 @@ place/*.yaml + layout.yaml + card.yaml + footer.yaml + theme.json
 | 配色 | 新增 `data/<place>/theme_override.yaml` | `palette.*` |
 | 图层开关 | `display.yaml`（M2） | `display.a3.*` |
 
-### 配色写回方案（提案）
+### 配色写回方案（已确认：地点级）
 
 新增地点级 `theme_override.yaml`，合并顺序：
 
@@ -197,7 +201,7 @@ papers:
 - **面板**：
   - 几何：anchor、x/y、width、padding、gap、opacity。
   - 文案：标题/副标题/坐标/品牌/说明、页脚两行。
-  - 字号：各角色 size/weight/tracking；字体下拉（已安装字体）。
+  - 字号：各角色 size/weight/tracking；字体下拉用 `fc-list` 枚举本机字体，写入前校验 family 可用。
   - 配色：14 个色板 + hex；提示“配色会重绘底图，约 xx 秒”。
   - 图层：display 开关（M2）。
 - **多纸型**：A3 先可用；A0 复用同一套；A4 禁用卡片。提供“从 A3 复制并缩放”按钮。
@@ -255,8 +259,9 @@ POST /api/reset
 
 - FastAPI + 单页 UI；A3 + 紫竹院。
 - 卡片/图例：拖动、宽度、锚点、吸附、面板。
+- `footer` / `attribution`：补 `anchor + x_mm/y_mm` token，并支持拖拽。
 - 文案：card.yaml / footer.yaml 字段编辑。
-- 字号：各角色 size/weight/tracking。
+- 字号：各角色 size/weight/tracking；本机字体下拉。
 - 保存：diff、撤销、备份；预览不覆盖 `out/`。
 - 验收：改完保存后 `./run.sh a3` 的结果与预览一致；YAML 只改目标行；单测全绿。
 
@@ -268,7 +273,6 @@ POST /api/reset
 ### M2：配色与完整版式（约 3 天）
 
 - 配色面板 + `theme_override.yaml` + 底图重绘提示。
-- footer/attribution 位置 token 与拖拽。
 - legend 文案/条目；display 开关。
 - A0 适配。
 - 验收：改色后底图与 Typst 一致；A0/A3 互不串 token。
@@ -324,16 +328,17 @@ git switch -c feat/layout-editor
 - 每个里程碑合回 `main` 前跑：单测、`wayfolio config validate`、A3 出图 + verify。
 - 如需长期 `dev`，每周从 `main` rebase，且里程碑必须回 main，避免模板/配置冲突。
 
-## 15. 待你确认（只剩这 3 个）
+## 15. 已确认的补充（2026-11-26）
 
-1. **配色写回位置**：同意放地点级 `theme_override.yaml`（推荐），还是直接改共享主题 JSON？
-2. **footer/attribution 拖拽**：M1 就补 token 一起做，还是放 M2？
-3. **字体选择**：只允许现有几套字体（LXGW/Noto/IBM Plex），还是列出本机已安装字体任选？
+1. **配色**：地点级 `theme_override.yaml`，合并顺序见 §4；底图与 Typst 共用。
+2. **footer/attribution**：M1 补 token + 拖拽，不再推迟。
+3. **字体**：本机已安装字体任选；写入前用 `fc-list` / Typst 校验，缺字体时回退并警告。
+
+开发中新增的问题记到本节；不再改已确认的 #0 表。
 
 ## 16. 下一步
 
-确认上面 3 点后：
-
-1. 开 `feat/layout-editor`；
-2. 做 M0 三件 spike，写 `docs/spikes/layout-editor-m0.md`；
-3. 按结论定 M1 预览方案，再动 UI。
+1. 收尾卡片间距改动（已提交 `c9e4c3c`）；
+2. 开 `feat/layout-editor`；
+3. 做 M0 三件 spike，写 `docs/spikes/layout-editor-m0.md`；
+4. 按结论定 M1 预览方案，再动 UI。
