@@ -429,3 +429,10 @@ git switch -c feat/layout-editor
 - 图例宽度变化时按 `round((w-10)/12)`、`round((w-10)/10)` 自动算分类/地铁列数（2–6）。
 - 高度拖到小于当前内容高度时，状态栏给红色警告；空 input 恢复 `auto`。
 - Phase B 待做：`fit: shrink`（Typst 测量 + 二分缩放）与精确溢出检测。
+
+## 24. 地点 / 纸型切换（2026-11-26）
+
+- 单服务多会话：`EditorManager` 持有当前 `Context`（place/paper/session/docs/saved/pending）。
+- `POST /api/switch` 切换地点/纸型：先构建新 IR + watch，成功后才关闭旧会话；有 pending 时需 `force`。
+- 编辑器右侧新增“会话”面板：地点下拉（registry 自动列出）+ 纸型 A3/A0；切换后清空历史、重载全部面板。
+- 实测：紫竹院 A3↔A0 约 1.3–1.6s（缓存热），切玲珑塔 A3 约 9.4s；导出/保存/撤销都跟随当前会话。

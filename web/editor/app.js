@@ -32,6 +32,49 @@ async function fetchJSON(url, options) {
   return res.json();
 }
 
+function renderOptions() {
+  if (!S?.options) return;
+  const place = $("placeSelect");
+  const current = S.place;
+  place.innerHTML = "";
+  for (const item of S.options.places || []) {
+    const opt = document.createElement("option");
+    opt.value = item.id;
+    opt.textContent = item.name || item.id;
+    place.append(opt);
+  }
+  place.value = current;
+  $("paperSelect").value = S.paper;
+}
+
+async function switchSession() {
+  const place = $("placeSelect").value;
+  const paper = $("paperSelect").value;
+  if (place === S.place && paper === S.paper) return;
+  let force = false;
+  if (Object.keys(S.pending || {}).length) {
+    if (!window.confirm("当前有未保存改动，切换会丢弃预览改动，确定继续？")) return;
+    force = true;
+  }
+  setStatus("切换会话（重建 IR / 预览，约 10–30s）…");
+  try {
+    const data = await fetchJSON("/api/switch", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ place, paper, force }),
+    });
+    S.place = data.place;
+    S.paper = data.paper;
+    S.options = data.options;
+    applyPayload(data);
+    clearHistory();
+    renderOptions();
+    setStatus(`已切换 ${data.place} / ${data.paper.toUpperCase()}`);
+  } catch (err) {
+    setStatus(`切换失败：${err.message}`, true);
+  }
+}
+
 function snapshotDocs() {
   return structuredClone(S.docs);
 }
@@ -74,6 +117,7 @@ async function load() {
     S = await fetchJSON("/api/state");
     S.palette = S.palette || {};
     S.selected = S.selected || null;
+    renderOptions();
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
     $("pageImg").src = `${S.png}&t=${Date.now()}`;
     if (!fontsLoaded) loadFonts();
@@ -663,6 +707,7 @@ function bindAll() {
   $("save").addEventListener("click", save);
   $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
+  $("switchBtn").addEventListener("click", switchSession);
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
 
