@@ -305,7 +305,8 @@ async function pump() {
   busy = true;
   const items = [...queue.values()];
   queue.clear();
-  setStatus("预览中…");
+  const theme = items.some((item) => item.path.startsWith("/theme/"));
+  setStatus(theme ? "重建底图与预览（约 10–30s）…" : "预览中…");
   try {
     const data = await fetchJSON("/api/preview", {
       method: "POST",
