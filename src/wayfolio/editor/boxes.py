@@ -1,0 +1,98 @@
+"""从编译后的 PDF 提取覆盖层盒子（mm，绝对页面坐标）。
+
+MVP 用 PyMuPDF 的形状/文本启发式；后续可换成 Typst metadata + query。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pymupdf
+
+MM = 72 / 25.4
+
+
+def _rect(r) -> dict:
+    return {
+        "x": round(r.x0 / MM, 2),
+        "y": round(r.y0 / MM, 2),
+        "w": round(r.width / MM, 2),
+        "h": round(r.height / MM, 2),
+    }
+
+
+def extract_boxes(pdf_path: Path | str, margin_mm: float = 15.0) -> dict:
+    doc = pymupdf.open(pdf_path)
+    page = doc[0]
+    page_w = page.rect.width / MM
+    page_h = page.rect.height / MM
+    boxes: dict[str, dict] = {}
+
+    candidates = []
+    for drawing in page.get_drawings():
+        if drawing["type"] != "f":
+            continue
+        rect = drawing["rect"]
+        w, h = rect.width / MM, rect.height / MM
+        if not (40 < w < 250 and 8 < h < 180):
+            continue
+        fill = drawing.get("fill") or (0, 0, 0)
+        if sum(fill) < 2.4:  # 只收白/纸色底
+            continue
+        candidates.append((rect, w, h))
+
+    for rect, w, h in candidates:
+        x, y = rect.x0 / MM, rect.y0 / MM
+        if x < 90 and y < 100 and w > 80:
+            boxes["card"] = _rect(rect)
+        elif x < 90 and y > page_h - 130 and w < 130:
+            boxes["legend"] = _rect(rect)
+
+    footer_lines = []
+    attribution_lines = []
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if not text:
+                continue
+            rect = pymupdf.Rect(line["bbox"])
+            if "OpenStreetMap" in text or "©" in text:
+                attribution_lines.append(rect)
+            elif rect.y0 / MM > page_h - 40 and (
+                "网格" in text or "概览" in text or len(text) > 20
+            ):
+                footer_lines.append(rect)
+
+    def union(rects):
+        if not rects:
+            return None
+        out = pymupdf.Rect(rects[0])
+        for rect in rects[1:]:
+            out |= rect
+        return out
+
+    footer = union(footer_lines)
+    if footer is not None:
+        boxes["footer"] = _rect(footer)
+        boxes["footer"]["text"] = " ".join(
+            "".join(span["text"] for span in line["spans"])
+            for block in page.get_text("dict")["blocks"]
+            for line in block.get("lines", [])
+            if footer.contains(pymupdf.Rect(line["bbox"]))
+        )[:100]
+
+    attribution = union(attribution_lines)
+    if attribution is not None:
+        boxes["attribution"] = _rect(attribution)
+        boxes["attribution"]["text"] = " ".join(
+            "".join(span["text"] for span in line["spans"])
+            for block in page.get_text("dict")["blocks"]
+            for line in block.get("lines", [])
+            if attribution.contains(pymupdf.Rect(line["bbox"]))
+        )[:100]
+
+    return {
+        "page_mm": [round(page_w, 2), round(page_h, 2)],
+        "margin_mm": margin_mm,
+        "boxes": boxes,
+    }

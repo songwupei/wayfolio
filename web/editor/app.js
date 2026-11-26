@@ -1,0 +1,380 @@
+const $ = (id) => document.getElementById(id);
+
+let S = null;
+let busy = false;
+const queue = new Map();
+let fontsLoaded = false;
+
+const pk = () => (S?.paper || "a3").toLowerCase();
+const layoutPath = (...parts) => `/layout/papers/${pk()}/${parts.join("/")}`;
+const round1 = (v) => Math.round(v * 10) / 10;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function setStatus(text, error = false) {
+  const el = $("status");
+  el.textContent = text;
+  el.classList.toggle("error", error);
+}
+
+async function fetchJSON(url, options) {
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const data = await res.json();
+      detail = data.detail || detail;
+    } catch (_) { /* ignore */ }
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+async function load() {
+  try {
+    S = await fetchJSON("/api/state");
+    $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
+    $("pageImg").src = `${S.png}&t=${Date.now()}`;
+    if (!fontsLoaded) loadFonts();
+    syncInputs();
+    renderBoxes();
+    setStatus(`就绪 · 待保存 ${Object.keys(S.pending || {}).length}`);
+  } catch (err) {
+    setStatus(`加载失败：${err.message}`, true);
+  }
+}
+
+async function loadFonts() {
+  try {
+    const data = await fetchJSON("/api/fonts");
+    const select = $("titleFont");
+    const current = S?.docs?.layout?.fonts?.title;
+    const currentFamily = Array.isArray(current) ? current[0] : current;
+    const families = data.families || [];
+    select.innerHTML = "";
+    if (currentFamily && !families.includes(currentFamily)) families.unshift(currentFamily);
+    for (const family of families) {
+      const opt = document.createElement("option");
+      opt.value = family;
+      opt.textContent = family;
+      select.append(opt);
+    }
+    if (currentFamily) select.value = currentFamily;
+    fontsLoaded = true;
+  } catch (_) { /* 字体列表失败不影响编辑 */ }
+}
+
+function paperDoc() {
+  return S?.docs?.layout?.papers?.[pk()] || {};
+}
+
+function syncInputs() {
+  if (!S) return;
+  const doc = paperDoc();
+  const card = doc.card || {};
+  const box = S.boxes?.boxes?.card;
+  const active = document.activeElement;
+
+  const set = (id, value) => {
+    const el = $(id);
+    if (!el || el === active) return;
+    if (value === undefined || value === null) return;
+    el.value = value;
+  };
+
+  set("cardX", card.x_mm);
+  set("cardY", card.y_mm);
+  set("cardW", card.width_mm);
+  set("cardOpacity", card.opacity);
+  set("gapTitle", card.gap?.title_rule_pt);
+  set("gapCoords", card.gap?.rule_coords_pt);
+  set("gapBottom", card.gap?.coords_bottom_pt);
+  set("padTop", card.padding_mm?.top);
+  set("padRight", card.padding_mm?.right);
+  set("padBottom", card.padding_mm?.bottom);
+  set("padLeft", card.padding_mm?.left);
+
+  const legend = doc.legend || {};
+  set("legendX", legend.x_mm);
+  set("legendY", legend.y_mm);
+
+  const footer = doc.footer || {};
+  const attribution = doc.attribution || {};
+  set("footerX", footer.x_mm);
+  set("footerY", footer.y_mm);
+  set("attrX", attribution.x_mm);
+  set("attrY", attribution.y_mm);
+  if (document.activeElement !== $("footerShow")) {
+    $("footerShow").checked = !!S.docs.footer?.show;
+  }
+
+  set("titleText", S.docs.card?.title?.text);
+  set("coordsText", S.docs.card?.coordinates?.text);
+  set("titleSize", doc.title?.size_pt);
+  $("opacityOut").textContent = Number(card.opacity ?? 0).toFixed(2);
+  $("cardHeight").textContent = box ? `实测高度 ${box.h.toFixed(1)} mm（内容驱动，不可拖）` : "";
+}
+
+function renderBoxes() {
+  if (!S?.boxes?.boxes) return;
+  const overlay = $("overlay");
+  overlay.innerHTML = "";
+  const [pageW, pageH] = S.boxes.page_mm;
+  const names = { card: "标题卡", legend: "图例", footer: "页脚", attribution: "出处" };
+  for (const kind of ["card", "legend", "footer", "attribution"]) {
+    const box = S.boxes.boxes[kind];
+    if (!box) continue;
+    const el = document.createElement("div");
+    el.className = `box ${kind}`;
+    el.style.left = `${(box.x / pageW) * 100}%`;
+    el.style.top = `${(box.y / pageH) * 100}%`;
+    el.style.width = `${(box.w / pageW) * 100}%`;
+    el.style.height = `${(box.h / pageH) * 100}%`;
+
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = `${names[kind]} ${box.w.toFixed(1)}×${box.h.toFixed(1)}`;
+    el.append(tag);
+
+    attachDrag(el, kind, box);
+    if (kind === "card") attachResize(el, box);
+    overlay.append(el);
+  }
+}
+
+function offsets(kind, box) {
+  const [pageW, pageH] = S.boxes.page_mm;
+  const margin = S.boxes.margin_mm;
+  const anchor = paperDoc()[kind]?.anchor || (kind === "card" ? "top-left" : "bottom-left");
+  const right = pageW - margin;
+  const bottom = pageH - margin;
+  let x, y;
+  if (anchor === "top-left") {
+    x = box.x - margin;
+    y = box.y - margin;
+  } else if (anchor === "top-right") {
+    x = right - (box.x + box.w);
+    y = box.y - margin;
+  } else if (anchor === "bottom-left") {
+    x = box.x - margin;
+    y = bottom - (box.y + box.h);
+  } else if (anchor === "bottom-right") {
+    x = right - (box.x + box.w);
+    y = bottom - (box.y + box.h);
+  } else if (anchor === "bottom-center") {
+    x = box.x + box.w / 2 - pageW / 2;
+    y = bottom - (box.y + box.h);
+  } else if (anchor === "top-center") {
+    x = box.x + box.w / 2 - pageW / 2;
+    y = box.y - margin;
+  } else {
+    x = box.x - margin;
+    y = box.y - margin;
+  }
+  return { x_mm: x, y_mm: y };
+}
+
+function attachDrag(el, kind, box) {
+  el.addEventListener("pointerdown", (ev) => {
+    if (ev.target.classList.contains("handle")) return;
+    ev.preventDefault();
+    const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
+    const [pageW, pageH] = S.boxes.page_mm;
+    const start = { x: ev.clientX, y: ev.clientY };
+    let moved = false;
+
+    function move(e) {
+      const nx = clamp(box.x + (e.clientX - start.x) / scale, 0, pageW - box.w);
+      const ny = clamp(box.y + (e.clientY - start.y) / scale, 0, pageH - box.h);
+      el.style.left = `${(nx / pageW) * 100}%`;
+      el.style.top = `${(ny / pageH) * 100}%`;
+      el.dataset.x = nx;
+      el.dataset.y = ny;
+      moved = true;
+    }
+    function up() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) return;
+      const next = {
+        ...box,
+        x: parseFloat(el.dataset.x ?? box.x),
+        y: parseFloat(el.dataset.y ?? box.y),
+      };
+      const off = offsets(kind, next);
+      preview([
+        { path: layoutPath(kind, "x_mm"), value: round1(off.x_mm) },
+        { path: layoutPath(kind, "y_mm"), value: round1(off.y_mm) },
+      ]);
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+  });
+}
+
+function attachResize(el, box) {
+  const handle = document.createElement("span");
+  handle.className = "handle";
+  el.append(handle);
+  handle.addEventListener("pointerdown", (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const scale = $("pageImg").getBoundingClientRect().width / S.boxes.page_mm[0];
+    const [pageW] = S.boxes.page_mm;
+    const startX = ev.clientX;
+    let width = box.w;
+    function move(e) {
+      width = clamp(box.w + (e.clientX - startX) / scale, 40, pageW - box.x);
+      el.style.width = `${(width / pageW) * 100}%`;
+    }
+    function up() {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      preview([{ path: layoutPath("card", "width_mm"), value: round1(width) }]);
+    }
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+  });
+}
+
+function preview(patches) {
+  for (const item of patches) queue.set(item.path, item);
+  pump();
+}
+
+async function pump() {
+  if (busy || !queue.size) return;
+  busy = true;
+  const items = [...queue.values()];
+  queue.clear();
+  setStatus("预览中…");
+  try {
+    const data = await fetchJSON("/api/preview", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ base_rev: S.rev, patches: items }),
+    });
+    S.rev = data.rev;
+    S.docs = data.docs;
+    S.pending = data.pending || {};
+    S.boxes = data.boxes;
+    $("pageImg").src = data.png;
+    $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
+    syncInputs();
+    renderBoxes();
+    setStatus(`预览 ${data.elapsed_ms} ms · rev ${data.rev} · 待保存 ${Object.keys(S.pending).length}`);
+  } catch (err) {
+    if (String(err.message).includes("过期")) {
+      await load();
+    } else {
+      setStatus(`预览失败：${err.message}`, true);
+    }
+  } finally {
+    busy = false;
+    if (queue.size) pump();
+  }
+}
+
+function bindNumber(id, path, transform = (v) => v) {
+  $(id).addEventListener("change", () => {
+    const value = parseFloat($(id).value);
+    if (!Number.isFinite(value)) return;
+    preview([{ path, value: transform(value) }]);
+  });
+}
+
+function bindText(id, path, delay = 450) {
+  let timer = null;
+  $(id).addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => preview([{ path, value: $(id).value }]), delay);
+  });
+}
+
+function bindAll() {
+  bindNumber("cardX", layoutPath("card", "x_mm"));
+  bindNumber("cardY", layoutPath("card", "y_mm"));
+  bindNumber("cardW", layoutPath("card", "width_mm"));
+  bindNumber("titleSize", layoutPath("title", "size_pt"));
+  bindNumber("gapTitle", layoutPath("card", "gap", "title_rule_pt"));
+  bindNumber("gapCoords", layoutPath("card", "gap", "rule_coords_pt"));
+  bindNumber("gapBottom", layoutPath("card", "gap", "coords_bottom_pt"));
+  bindNumber("padTop", layoutPath("card", "padding_mm", "top"));
+  bindNumber("padRight", layoutPath("card", "padding_mm", "right"));
+  bindNumber("padBottom", layoutPath("card", "padding_mm", "bottom"));
+  bindNumber("padLeft", layoutPath("card", "padding_mm", "left"));
+  bindNumber("legendX", layoutPath("legend", "x_mm"));
+  bindNumber("legendY", layoutPath("legend", "y_mm"));
+  bindNumber("footerX", layoutPath("footer", "x_mm"));
+  bindNumber("footerY", layoutPath("footer", "y_mm"));
+  bindNumber("attrX", layoutPath("attribution", "x_mm"));
+  bindNumber("attrY", layoutPath("attribution", "y_mm"));
+  $("footerShow").addEventListener("change", () => {
+    preview([{ path: "/footer/show", value: $("footerShow").checked }]);
+  });
+  bindText("titleText", "/card/title/text");
+  bindText("coordsText", "/card/coordinates/text");
+
+  $("cardOpacity").addEventListener("input", () => {
+    $("opacityOut").textContent = Number($("cardOpacity").value).toFixed(2);
+  });
+  $("cardOpacity").addEventListener("change", () => {
+    preview([{ path: layoutPath("card", "opacity"), value: parseFloat($("cardOpacity").value) }]);
+  });
+
+  $("titleFont").addEventListener("change", () => {
+    preview([{ path: "/layout/fonts/title", value: [$("titleFont").value] }]);
+  });
+
+  $("save").addEventListener("click", save);
+  $("reload").addEventListener("click", reload);
+}
+
+async function save() {
+  if (!S) return;
+  if (!Object.keys(S.pending || {}).length) {
+    setStatus("没有待保存的改动");
+    return;
+  }
+  setStatus("保存中…");
+  try {
+    const data = await fetchJSON("/api/save", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ base_rev: S.rev }),
+    });
+    S.docs = data.docs;
+    S.pending = data.pending || {};
+    S.rev = data.rev;
+    S.boxes = data.boxes;
+    if (data.png) $("pageImg").src = data.png;
+    syncInputs();
+    renderBoxes();
+    const text = (data.changes || []).map((c) => c.diff).join("\n\n") || "没有文件差异";
+    $("diffText").textContent = text;
+    $("diffDialog").showModal();
+    setStatus("已保存到 YAML");
+  } catch (err) {
+    setStatus(`保存失败：${err.message}`, true);
+  }
+}
+
+async function reload() {
+  if (!S) return;
+  try {
+    const data = await fetchJSON("/api/reload", { method: "POST" });
+    S.rev = data.rev;
+    S.docs = data.docs;
+    S.pending = data.pending || {};
+    S.boxes = data.boxes;
+    $("pageImg").src = data.png;
+    syncInputs();
+    renderBoxes();
+    setStatus("已从 YAML 重载");
+  } catch (err) {
+    setStatus(`重载失败：${err.message}`, true);
+  }
+}
+
+$("pageImg").addEventListener("load", () => renderBoxes());
+bindAll();
+load();

@@ -1,0 +1,103 @@
+"""编辑器 schema / patch 单测。"""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pydantic import ValidationError
+
+from wayfolio.editor.patch import Docs, apply_patches, save_patches
+from wayfolio.editor.schema import check_patch_path
+
+
+def raw_docs():
+    return {
+        "layout": {
+            "version": 1,
+            "fonts": {"title": ["LXGW WenKai"]},
+            "papers": {
+                "a3": {
+                    "title": {"size_pt": 54},
+                    "card": {
+                        "anchor": "top-left",
+                        "x_mm": 10,
+                        "y_mm": 3,
+                        "width_mm": 116.3,
+                        "opacity": 0.7,
+                        "padding_mm": {"top": 3.4, "right": 3.4, "bottom": 3.4, "left": 3.4},
+                        "gap": {"title_rule_pt": 11},
+                    },
+                    "legend": {"anchor": "bottom-left", "x_mm": 32, "y_mm": 18},
+                    "footer": {"anchor": "bottom-center", "x_mm": 0, "y_mm": 1.7},
+                    "attribution": {"anchor": "bottom-right", "x_mm": 3.4, "y_mm": 6.2},
+                },
+            },
+        },
+        "card": {"title": {"show": True, "text": "紫竹院公园"}},
+        "footer": {"show": False, "lines": ["a", "b"]},
+        "legend": {"show": True},
+    }
+
+
+class PatchTests(unittest.TestCase):
+    def test_apply_nested_patches(self):
+        out = apply_patches(raw_docs(), [
+            {"path": "/layout/papers/a3/card/x_mm", "value": 25.5},
+            {"path": "/card/title/text", "value": "新标题"},
+            {"path": "/footer/show", "value": True},
+        ])
+        self.assertEqual(out["layout"]["papers"]["a3"]["card"]["x_mm"], 25.5)
+        self.assertEqual(out["card"]["title"]["text"], "新标题")
+        self.assertTrue(out["footer"]["show"])
+        # 原对象不被修改
+        self.assertEqual(raw_docs()["layout"]["papers"]["a3"]["card"]["x_mm"], 10)
+
+    def test_invalid_anchor_rejected(self):
+        with self.assertRaises(ValidationError):
+            apply_patches(raw_docs(), [
+                {"path": "/layout/papers/a3/card/anchor", "value": "middle"},
+            ])
+
+    def test_invalid_namespace(self):
+        with self.assertRaises(ValueError):
+            check_patch_path("/poster/title")
+
+    def test_version_is_readonly(self):
+        with self.assertRaises(ValueError):
+            check_patch_path("/layout/version")
+
+    def test_save_preserves_comments(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "layout.yaml"
+            path.write_text(
+                "# 顶部注释\nversion: 1\n"
+                "papers:\n"
+                "  a3:\n"
+                "    card:\n"
+                "      # X 注释\n"
+                "      x_mm: 10\n"
+                "      y_mm: 3\n",
+                encoding="utf-8",
+            )
+            raw = raw_docs()
+            raw["layout"] = {
+                "version": 1,
+                "papers": {"a3": {"card": {"anchor": "top-left", "x_mm": 10, "y_mm": 3, "width_mm": 116.3}}},
+            }
+            docs = Docs(place=None, raw=raw, files={"layout": path})  # type: ignore[arg-type]
+            changes = save_patches(docs, [
+                {"path": "/layout/papers/a3/card/x_mm", "value": 12.5},
+            ])
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("# 顶部注释", text)
+            self.assertIn("# X 注释", text)
+            self.assertIn("x_mm: 12.5", text)
+            self.assertIn("y_mm: 3", text)
+            self.assertEqual(len(changes), 1)
+            self.assertIn("x_mm: 12.5", changes[0]["diff"])
+
+
+if __name__ == "__main__":
+    unittest.main()
