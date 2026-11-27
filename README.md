@@ -189,3 +189,7 @@ tests/              单测（M1 起）
 ## 许可证
 
 代码 MIT，文档 CC BY 4.0。底图数据版权归各 provider（OpenStreetMap contributors / 高德），打印件须保留 attribution。
+
+## 设计 skill
+
+`.agents/skills/design-ux/` 是可复用的设计与 UX skill；复制到 `~/.dsh/skills/` 可跨项目使用。

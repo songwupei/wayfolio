@@ -258,3 +258,8 @@ python tools/amap_labels.py merge \
 - [x] 地铁站图标移入 POI 图例；地铁图例只保留线路。
 - [x] Typst 测量自动列数 + 等宽列；宽度 auto 用自然列宽。
 - [x] 列数支持 auto / 手动整数；拖动宽度不再覆盖手动列数。
+
+## 设计 skill（2026-11-27）
+
+- [x] 新增 `.agents/skills/design-ux`：SKILL.md + 审计清单 + patterns + tokens + Wayfolio 案例。
+- [ ] 可选：复制到 `~/.dsh/skills/`，跨项目复用。

@@ -1,0 +1,84 @@
+/* Starter design tokens. Copy, then adapt roles to the product. */
+:root {
+  /* surfaces */
+  --bg: #e8e3d6;
+  --surface: #fffdf8;
+  --surface-2: #f3f0e6;
+  --overlay: rgb(24 35 27 / 45%);
+
+  /* ink */
+  --ink: #18231b;
+  --ink-soft: #34443a;
+  --muted: #61705f;
+  --line: #d8d1c0;
+  --line-strong: #beb4a0;
+
+  /* action and status */
+  --accent: #0b5d6b;
+  --accent-soft: rgb(11 93 107 / 9%);
+  --gold: #d9900a;
+  --danger: #b23a2b;
+  --success: #3f7a56;
+  --warning: #a56a00;
+
+  /* type */
+  --font-display: "LXGW WenKai", "Noto Serif CJK SC", serif;
+  --font-body: "LXGW Neo XiHei Plus", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* scale */
+  --text-xs: 10px;
+  --text-sm: 11.5px;
+  --text-base: 13px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-display: 28px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --control-h: 34px;
+  --touch-h: 44px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+
+  --shadow-raised: 0 1px 2px rgb(24 35 27 / 6%), 0 2px 8px rgb(24 35 27 / 4%);
+  --shadow-overlay: 0 24px 60px rgb(24 35 27 / 18%);
+
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Dense tool variant */
+[data-density="tool"] {
+  --text-base: 13px;
+  --control-h: 34px;
+  --space-section: 14px;
+}
+
+/* Airy marketing variant */
+[data-density="marketing"] {
+  --text-base: 16px;
+  --text-display: 44px;
+  --space-section: 32px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
