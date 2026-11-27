@@ -516,6 +516,87 @@ function applyLayerChange(input) {
   preview(patches);
 }
 
+function legendPathLayerKey(path) {
+  const lg = S?.docs?.legend || {};
+  if (path === "/legend/grid/show") return "grid";
+  if (path === "/legend/boundary/show") return "boundary";
+  let m = path.match(/^\/legend\/categories\/items\/(\d+)\/show$/);
+  if (m) {
+    const item = (lg.categories?.items || [])[Number(m[1])] || {};
+    if (item.layer) return item.layer;
+    if (item.category) return `poi.category.${item.category}`;
+    const stem = (item.icon || "").split("/").pop()?.replace(".png", "");
+    return stem === "metro" ? "transit.stations" : (stem ? `poi.category.${stem}` : null);
+  }
+  m = path.match(/^\/legend\/transit\/items\/(\d+)\/show$/);
+  if (m) {
+    const item = (lg.transit?.items || [])[Number(m[1])] || {};
+    if (item.layer) return item.layer;
+    if (item.line) return `transit.line.${item.line}`;
+    const n = String(item.label || "").match(/(\d+)\s*号线/);
+    return n ? `transit.line.M${n[1]}` : null;
+  }
+  m = path.match(/^\/legend\/levels\/items\/(\d+)\/show$/);
+  if (m) {
+    const item = (lg.levels?.items || [])[Number(m[1])] || {};
+    if (item.layer) return item.layer;
+    return Number(m[1]) === 0 ? "poi.level.1" : "poi.level.2-3";
+  }
+  return null;
+}
+
+function layerVisible(key, d) {
+  if (key === "grid") return !!d.grid;
+  if (key === "boundary") return !!d.boundary;
+  if (key.startsWith("poi.category.")) {
+    if (d.amap_pois === false) return false;
+    return d.amap_poi_categories == null || d.amap_poi_categories.includes(key.split(".")[2]);
+  }
+  if (key === "poi.level.1") return (d.amap_poi_levels ?? [1, 2, 3]).includes(1);
+  if (key === "poi.level.2-3") {
+    const levels = d.amap_poi_levels ?? [1, 2, 3];
+    return levels.includes(2) || levels.includes(3);
+  }
+  if (key === "transit.stations") return d.transit !== false && d.transit_stations !== false;
+  if (key.startsWith("transit.line.")) {
+    if (d.transit === false) return false;
+    return d.transit_lines == null || d.transit_lines.includes(key.split(".")[2]);
+  }
+  return true;
+}
+
+function ensureLayerPatches(key, d, hidden) {
+  const patches = [];
+  const cats = (S.layer_options?.categories || []).map((c) => c.id);
+  const lines = (S.layer_options?.transit_lines || []).map((l) => l.id);
+  if (key === "grid" || key === "boundary") {
+    patches.push({ path: profileDisplayPath(key), value: true });
+  } else if (key.startsWith("poi.category.")) {
+    const cat = key.split(".")[2];
+    if (d.amap_pois === false) patches.push({ path: profileDisplayPath("amap_pois"), value: true });
+    const list = d.amap_poi_categories ?? cats;
+    patches.push({ path: profileDisplayPath("amap_poi_categories"), value: [...new Set([...list, cat])] });
+  } else if (key === "poi.level.1" || key === "poi.level.2-3") {
+    const levels = key === "poi.level.1" ? [1] : [2, 3];
+    const list = d.amap_poi_levels ?? [1, 2, 3];
+    patches.push({ path: profileDisplayPath("amap_poi_levels"), value: [...new Set([...list, ...levels])].sort() });
+  } else if (key === "transit.stations") {
+    if (d.transit === false) patches.push({ path: profileDisplayPath("transit"), value: true });
+    patches.push({ path: profileDisplayPath("transit_stations"), value: true });
+  } else if (key.startsWith("transit.line.")) {
+    const line = key.split(".")[2];
+    if (d.transit === false) patches.push({ path: profileDisplayPath("transit"), value: true });
+    const list = d.transit_lines ?? lines;
+    patches.push({ path: profileDisplayPath("transit_lines"), value: [...new Set([...list, line])] });
+  }
+  hidden.delete(key);
+  patches.push({
+    path: `/theme/profiles/${activeThemeId()}/legend_hidden`,
+    value: [...hidden],
+  });
+  return patches;
+}
+
 function renderLegend() {
   const root = $("legendEditor");
   if (!root || !S) return;
@@ -1315,7 +1396,23 @@ function bindAll() {
   legendRoot.addEventListener("change", (ev) => {
     const path = ev.target.dataset.path;
     if (!path || ev.target.type !== "checkbox") return;
-    preview([{ path, value: ev.target.checked }]);
+    const checked = ev.target.checked;
+    const patches = [{ path, value: checked }];
+    if (checked) {
+      const key = legendPathLayerKey(path);
+      const d = effectiveDisplay();
+      if (key && !layerVisible(key, d)) {
+        const ok = window.confirm("该图例对应的地图图层当前是关闭的。\n是否同时打开图层？");
+        if (!ok) {
+          ev.target.checked = false;
+          return;
+        }
+        const hidden = new Set(S.legend_hidden || []);
+        patches.push(...ensureLayerPatches(key, d, hidden));
+        S.legend_hidden = [...hidden];
+      }
+    }
+    preview(patches);
   });
   $("layerEditor").addEventListener("change", (ev) => {
     if (ev.target.type === "checkbox" && ev.target.dataset.layerKind) {

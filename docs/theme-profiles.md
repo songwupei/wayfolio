@@ -115,3 +115,59 @@ boundary.layer: boundary
 - 单元：key 映射、apply、conflicts、mask 后 conflicts 为空；
 - 隔离实测：目标主题只显示 sight → 自动隐藏 bus/food/parking/shop/toilet/boundary；
 - A3 构建 + verify 通过；渲染图例只剩“景点/地铁站”。
+
+## A3：图层页签与地图过滤
+
+### 四页签
+
+```text
+版式 / 标签 / 图层 / 主题
+```
+
+- 版式：标题卡、图例、页脚/出处；
+- 标签：标签列表、道路标签、地铁标签；
+- 图层：POI、分类、等级、水系/区域名、地铁/线路/站点、网格/边界/路线、P POI；
+- 主题：主题选择、色板、应用配色。
+- 会话（地点/纸型）始终可见。
+
+### 图层数据
+
+```yaml
+display:
+  a3:
+    amap_pois: true
+    amap_poi_categories: [sight, food, parking, bus, toilet, shop]
+    amap_poi_levels: [1, 2, 3]
+    amap_labels: true
+    transit: true
+    transit_lines: [M4, M9, M16]
+    transit_stations: true
+    grid: false
+    boundary: false
+    trip: false
+    pois: false
+```
+
+- 图层面板写 **当前主题 profile** 的 `display`，不写全局 `display.yaml`；
+- 分类/线路过滤在 `VectorProvider` 完成，需要重建底图（约 5–20s）；
+- 网格/边界走 Typst，预览约 0.3–0.6s；
+- 关图层时把对应 `layer` key 写入 `legend_hidden`，避免图例超过图层。
+
+### 图例反向保护
+
+- 图例里打开一个地图未显示的项时，确认后同时打开对应图层；
+- 取消则恢复 checkbox，不创建不一致状态。
+
+### 验证
+
+- 四页签切换、卡片隐藏、图层显示均通过 Playwright；
+- `amap_poi_categories=[sight]` 时缓存只含 34 个 sight POI；
+- `transit_lines=[M4]` 时 transit.geojson 只剩 M4 线/站点；
+- 网格图层切换约 0.3s，分类过滤重建约 10s；
+- A3 build + verify 通过，98 条单测全绿。
+
+### 未完成
+
+- 铁路 rail 数据/过滤；
+- 图例反向保护的自动化测试；
+- 草稿导出（A4）。
