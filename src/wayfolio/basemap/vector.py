@@ -203,10 +203,13 @@ class VectorProvider:
             ).hexdigest()[:10]
         icon_root = self.icon_dir or self.icon_fallback
         icon_files = sorted(icon_root.glob("*.png"))
+        fallback_files = sorted(self.icon_fallback.glob("*.png"))
         icon_tag = hashlib.sha1(
             (
                 f"{getattr(self.theme, 'id', 'default')}|{self.icon_style}|"
                 + "".join(f.name + f.read_bytes().hex() for f in icon_files)
+                + "|fallback|"
+                + "".join(f.name + f.read_bytes().hex() for f in fallback_files)
             ).encode()
         ).hexdigest()[:10]
         render_tag = ""
