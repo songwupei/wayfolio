@@ -161,8 +161,29 @@ class LabelsDoc(_Base):
     transit: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class DisplaySection(_Base):
+    card: bool | None = None
+    pois: bool | None = None
+    amap_pois: bool | None = None
+    amap_labels: bool | None = None
+    amap_poi_levels: list[int] | None = None
+    transit: bool | None = None
+    transit_stations: bool | None = None
+    trip: bool | None = None
+    boundary: bool | None = None
+    grid: bool | None = None
+    grid_style: Literal["solid", "dashed", "dotted"] | None = None
+    legend: bool | None = None
+
+
+class DisplayDoc(_Base):
+    version: int = 1
+    display: dict[str, DisplaySection] = Field(default_factory=dict)
+
+
 class ThemeOverride(_Base):
     version: int = 1
+    theme: str | None = None
     palette: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("palette")
@@ -176,7 +197,7 @@ class ThemeOverride(_Base):
         return v
 
 
-EDITABLE_ROOTS = ("/layout", "/card", "/footer", "/legend", "/theme")
+EDITABLE_ROOTS = ("/layout", "/card", "/footer", "/legend", "/theme", "/labels", "/display")
 DOC_KEYS = {
     "layout": "layout",
     "card": "card",
@@ -184,6 +205,7 @@ DOC_KEYS = {
     "legend": "legend",
     "theme": "theme",
     "labels": "labels",
+    "display": "display",
 }
 
 
@@ -196,6 +218,7 @@ def validate_docs(docs: dict[str, dict]) -> dict[str, Any]:
         "legend": LegendContent.model_validate(docs["legend"]),
         "theme": ThemeOverride.model_validate(docs["theme"]),
         "labels": LabelsDoc.model_validate(docs["labels"]),
+        "display": DisplayDoc.model_validate(docs["display"]),
     }
 
 

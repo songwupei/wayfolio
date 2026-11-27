@@ -13,6 +13,7 @@ from pathlib import Path
 import pymupdf
 
 from ..place import Place
+from ..display import load_display
 from .boxes import extract_boxes
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -205,6 +206,11 @@ class PreviewSession:
             cfg["card_content"] = copy.deepcopy(docs["card"])
             cfg["footer_content"] = copy.deepcopy(docs["footer"])
             cfg["legend_content"] = copy.deepcopy(docs["legend"])
+            display = load_display(self.place.display, self.paper)
+            display.update(
+                (docs.get("display", {}).get("display", {}) or {}).get(self.paper, {}) or {}
+            )
+            cfg["display"] = display
             self._write_ir()
 
             old_mtime = self.pdf_path.stat().st_mtime_ns if self.pdf_path.exists() else 0

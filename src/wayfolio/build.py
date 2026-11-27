@@ -39,7 +39,7 @@ def make_ir(
     from .planner import build_plan
     from .routing import AmapWalkingRouter, StraightRouter
     from .labels import load_labels_override
-    from .theme import load_palette_override
+    from .theme import load_palette_override, load_theme, load_theme_name
 
     if labels_override_path is None and card_path:
         candidate = Path(card_path).parent / "labels_override.yaml"
@@ -51,6 +51,9 @@ def make_ir(
         candidate = Path(card_path).parent / "theme_override.yaml"
         if candidate.exists():
             theme_override_path = candidate
+    selected_theme = load_theme_name(theme_override_path)
+    if selected_theme:
+        theme = load_theme(selected_theme)
     palette_override = load_palette_override(theme_override_path)
     if palette_override and theme is not None:
         theme = theme.with_palette(palette_override)
@@ -127,6 +130,7 @@ def make_ir(
             poi_label_scale=poi_cfg.get("label_scale", 1.0),
             road_label_max_per_name=road_cfg.get("max_per_name", 2),
             labels_override=labels_override,
+            amap_poi_levels=(display or {}).get("amap_poi_levels"),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

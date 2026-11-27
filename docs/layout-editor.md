@@ -453,3 +453,38 @@ git switch -c feat/layout-editor
 - 编辑器红框标出溢出盒子，状态栏提示“内容溢出：card / legend”；
 - 批量：标签模式支持按类型“隐藏本类 / 显示本类”；
 - `tools/visual_check.py`：对比两份 PDF 的页面栅格平均差，可做视觉回归。
+
+## 26. 主题选择 / 图层联动 / 图例自动列数（2026-11-27）
+
+### 主题选择
+
+- 编辑器“配色”顶部新增主题下拉，选项来自 `themes/vector/*.json`；
+- 切换主题会重建 IR + 底图，并**清空手动改色**（用户确认的策略）；
+- 主题名写入 `theme_override.yaml`：
+  ```yaml
+  version: 1
+  theme: midnight_blue
+  palette: {}
+  ```
+- `make_ir` 读取 `theme:` 并加载对应主题；CLI / `wayfolio build` 也沿用。
+- 手动改色仍写 `palette`，主题切换时清空。
+
+### 图层联动
+
+- 编辑器新增 `display` 文档（读 `display.yaml`，按纸型写回）；
+- “网格格线”同时写 `legend.grid.show` 与 `display.<paper>.grid`；
+- “公园边界”同时写 `legend.boundary.show` 与 `display.<paper>.boundary`；
+- “POI 等级”写 `display.<paper>.amap_poi_levels`，MapLibre 按 POI `level` 过滤真实 POI；子项一级/二三级可增删对应 level；
+- 网格/边界是 Typst 覆盖层，预览约 0.3–0.5s；POI 等级要重绘底图，约 5–10s（缓存热）。
+
+### 图例自动列数
+
+- 宽度拖拽时自动列数上限从 5 改为 `min(8, 条目数)`；
+- 6 个 POI 分类在约 82mm 宽时变成 6 列一行；
+- 分类/地铁列数仍可在面板手动改，但拖宽度会按宽度重算。
+
+### 兼容性
+
+- 没有 `theme:` 的旧 `theme_override.yaml` 继续按 palette 覆盖；
+- 没有 `amap_poi_levels` 的旧 `display.yaml` 默认 `[1,2,3]`；
+- 正式出图默认值不变：`fit=reflow`、`amap_poi_levels=[1,2,3]`。

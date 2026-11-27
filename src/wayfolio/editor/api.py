@@ -41,6 +41,10 @@ class RestoreBody(BaseModel):
     docs: dict[str, Any]
 
 
+class ThemeBody(BaseModel):
+    theme: str
+
+
 class SwitchBody(BaseModel):
     place: str
     paper: str
@@ -139,13 +143,26 @@ def create_app(manager: EditorManager) -> FastAPI:
         try:
             new_raw = apply_patches(ctx.docs.raw, patches) if patches else ctx.docs.raw
             theme_changed = any(str(item["path"]).startswith("/theme/") for item in patches)
-            if theme_changed:
-                ir = manager.rebuild_ir(new_raw["theme"].get("palette", {}))
+            display_changed = any(str(item["path"]).startswith("/display/") for item in patches)
+            map_display_keys = (
+                "/amap_pois", "/amap_labels", "/amap_poi_levels", "/pois",
+                "/transit", "/transit_stations",
+            )
+            map_display_changed = display_changed and any(
+                key in str(item["path"]) for item in patches for key in map_display_keys
+            )
+            if theme_changed or map_display_changed:
+                if theme_changed:
+                    ir = manager.rebuild_ir(new_raw["theme"].get("palette", {}))
+                else:
+                    ir = manager.rebuild_display(new_raw)
                 cfg = ir.setdefault("meta", {}).setdefault("config", {})
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
                 cfg["footer_content"] = new_raw["footer"]
                 cfg["legend_content"] = new_raw["legend"]
+                display = manager.display_for_raw(new_raw)
+                cfg["display"] = display
                 result = ctx.session.rebuild(ir)
             else:
                 result = ctx.session.update(new_raw)
@@ -194,6 +211,23 @@ def create_app(manager: EditorManager) -> FastAPI:
             "docs": ctx.docs.raw,
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "png": f"/api/page.png?rev={result['rev']}",
+        }
+
+    @app.post("/api/theme")
+    def switch_theme(body: ThemeBody):
+        t0 = time.perf_counter()
+        try:
+            result = manager.switch_theme(body.theme)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, str(exc)) from exc
+        ctx = manager.ctx
+        ctx.pending = diff_docs(ctx.docs.raw, ctx.saved)
+        return {
+            **state_payload(),
+            "rev": result["rev"],
+            "boxes": result["boxes"],
+            "total_ms": round((time.perf_counter() - t0) * 1000, 1),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 

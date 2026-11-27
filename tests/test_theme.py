@@ -2,7 +2,10 @@
 
 import unittest
 
-from wayfolio.theme import available_themes, load_theme
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from wayfolio.theme import available_themes, load_theme, load_theme_name
 
 
 class TestTheme(unittest.TestCase):
@@ -19,6 +22,13 @@ class TestTheme(unittest.TestCase):
         theme.apply_typst(bundle)
         self.assertEqual(bundle["style"]["palette"]["paper"], "#0A1628")
         self.assertEqual(bundle["style"]["palette"]["road_trunk"], theme.palette["road_major"])
+
+    def test_load_selected_name(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "theme_override.yaml"
+            path.write_text("version: 1\ntheme: midnight_blue\npalette: {}\n", encoding="utf-8")
+            self.assertEqual(load_theme_name(path), "midnight_blue")
+        self.assertIsNone(load_theme_name(None))
 
     def test_unknown(self):
         with self.assertRaises(ValueError):
