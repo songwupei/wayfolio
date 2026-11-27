@@ -139,6 +139,8 @@ def make_ir(
             road_label_max_per_name=road_cfg.get("max_per_name", 2),
             labels_override=labels_override,
             amap_poi_levels=(display or {}).get("amap_poi_levels"),
+            amap_poi_categories=(display or {}).get("amap_poi_categories"),
+            transit_lines=(display or {}).get("transit_lines"),
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")

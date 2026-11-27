@@ -216,6 +216,10 @@ class PreviewSession:
             display.update(
                 (docs.get("display", {}).get("display", {}) or {}).get(self.paper, {}) or {}
             )
+            profiles = theme_profiles_from_doc(docs.get("theme") or {})
+            profile = profiles.profile()
+            if profile is not None:
+                display.update(profile.display.get(self.paper, {}) or {})
             cfg["display"] = display
             self._write_ir()
 

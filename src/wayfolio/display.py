@@ -12,6 +12,11 @@ DEFAULTS = {
     "amap_pois": True,
     "amap_labels": True,
     "amap_poi_levels": [1, 2, 3],
+    "amap_poi_categories": None,
+    "transit_lines": None,
+    "rail": False,
+    "rail_lines": None,
+    "rail_stations": False,
     "transit": True,
     "transit_stations": True,
     "trip": False,
@@ -45,6 +50,11 @@ def load_display(path: Path | str | None, paper: str) -> dict[str, bool]:
         elif key == "amap_poi_levels":
             if not isinstance(value, list) or not all(isinstance(v, int) and 1 <= v <= 3 for v in value):
                 raise ValueError(f"{file.name} {paper}.amap_poi_levels 必须是 [1,2,3] 的子集")
+        elif key in ("amap_poi_categories", "transit_lines", "rail_lines"):
+            if value is not None and (
+                not isinstance(value, list) or not all(isinstance(v, str) for v in value)
+            ):
+                raise ValueError(f"{file.name} {paper}.{key} 必须是字符串数组或 null")
         elif not isinstance(value, bool):
             raise ValueError(f"{file.name} {paper}.{key} 必须是布尔值")
         result[key] = value

@@ -114,7 +114,26 @@ class EditorManager:
     def _display_for(self, place: Place, paper: str, docs) -> dict:
         merged = load_display(place.display, paper)
         merged.update((docs.raw.get("display", {}).get("display", {}) or {}).get(paper, {}) or {})
+        profiles = theme_profiles_from_doc(docs.raw.get("theme") or {}, default_theme=self.theme_name)
+        profile = profiles.profile()
+        if profile is not None:
+            merged.update(profile.display.get(paper, {}) or {})
         return merged
+
+    def _write_theme_doc(self, raw: dict, profiles=None, place: Place | None = None, paper: str | None = None) -> Path:
+        profiles = profiles or theme_profiles_from_doc(
+            raw.get("theme") or {}, default_theme=self.theme_name,
+        )
+        place = place or self.ctx.place
+        paper = paper or self.ctx.paper
+        slug = place.id.replace("/", "_")
+        path = ROOT / "cache" / "editor" / slug / paper / "theme_doc.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            yaml.safe_dump(profiles.as_dict(), allow_unicode=True, sort_keys=False),
+            encoding="utf-8",
+        )
+        return path
 
     def _ensure_theme_doc(self, place: Place, docs) -> None:
         profiles = theme_profiles_from_doc(
@@ -130,11 +149,18 @@ class EditorManager:
             }
         docs.raw["theme"] = profiles.as_dict()
 
+    def ensure_theme_doc(self, docs) -> None:
+        self._ensure_theme_doc(self.ctx.place, docs)
+
     def _build(self, place: Place, paper: str) -> Context:
         docs = load_docs(place)
         self._ensure_theme_doc(place, docs)
+        theme_doc = theme_profiles_from_doc(
+            docs.raw.get("theme") or {}, default_theme=self.theme_name,
+        )
         ir = build_editor_ir(
             place, paper, self.theme_name, self.dpi,
+            theme_override_path=self._write_theme_doc(docs.raw, theme_doc, place, paper),
             display=self._display_for(place, paper, docs),
         )
         session = PreviewSession(
@@ -186,8 +212,12 @@ class EditorManager:
         return self._display_for(self.ctx.place, self.ctx.paper, d)
 
     def rebuild_display(self, raw: dict) -> dict:
+        profiles = theme_profiles_from_doc(
+            raw.get("theme") or {}, default_theme=self.theme_name,
+        )
         return build_editor_ir(
             self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
+            theme_override_path=self._write_theme_doc(raw, profiles),
             display=self.display_for_raw(raw),
         )
 
@@ -202,19 +232,26 @@ class EditorManager:
         return build_editor_ir(
             self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
             labels_override_path=path,
+            theme_override_path=self._write_theme_doc(self.ctx.docs.raw),
             display=self._display_for(self.ctx.place, self.ctx.paper, self.ctx.docs),
         )
 
-    def rebuild_ir(self, palette: dict[str, str]) -> dict:
-        doc_profiles = theme_profiles_from_doc(self.ctx.docs.raw.get("theme") or {})
-        doc_profile = doc_profiles.profile()
-        override = _write_preview_theme(
-            self.ctx.place, self.ctx.paper, palette, self.theme_name,
-            legend_hidden=doc_profile.legend_hidden if doc_profile else [],
-        )
+    def rebuild_ir(self, palette: dict[str, str], raw: dict | None = None) -> dict:
+        raw = raw or self.ctx.docs.raw
+
+        class _Docs:
+            pass
+
+        docs = _Docs()
+        docs.raw = raw
+        doc_profiles = theme_profiles_from_doc(raw.get("theme") or {})
+        doc_profile = doc_profiles.profile(create=True)
+        assert doc_profile is not None
+        doc_profile.palette = dict(palette)
         return build_editor_ir(
-            self.ctx.place, self.ctx.paper, self.theme_name, self.dpi, override,
-            display=self._display_for(self.ctx.place, self.ctx.paper, self.ctx.docs),
+            self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
+            theme_override_path=self._write_theme_doc(raw, doc_profiles),
+            display=self._display_for(self.ctx.place, self.ctx.paper, docs),
         )
 
     def export_pdf(self) -> dict:

@@ -118,7 +118,9 @@ function applyPayload(data) {
   renderThemeOptions();
   renderPalette();
   renderLegend();
+  renderLayerEditor();
   renderBoxes();
+  setPanelTab(panelTab);
   updateHistoryButtons();
 }
 
@@ -136,6 +138,7 @@ async function load() {
     renderOptions();
     renderThemeOptions();
     renderLabelOptions();
+    renderLayerEditor();
     renderRoadOptions();
     renderTransitOptions();
     $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
@@ -146,6 +149,7 @@ async function load() {
     renderPalette();
     renderLegend();
     renderBoxes();
+    setPanelTab("layout");
     setStatus(`就绪 · 待保存 ${Object.keys(S.pending || {}).length}`);
   } catch (err) {
     setStatus(`加载失败：${err.message}`, true);
@@ -364,6 +368,152 @@ function legendGroup(title, checks) {
   group.append(head);
   for (const item of checks) group.append(item);
   return group;
+}
+
+function activeThemeId() {
+  return S?.docs?.theme?.active || S?.options?.theme || "";
+}
+
+function currentPaper() {
+  return (S?.paper || "a3").toLowerCase();
+}
+
+function profileDisplayPath(key) {
+  return `/theme/profiles/${activeThemeId()}/display/${currentPaper()}/${key}`;
+}
+
+function effectiveDisplay() {
+  const paper = currentPaper();
+  const base = S?.docs?.display?.display?.[paper] || {};
+  const active = activeThemeId();
+  const prof = S?.docs?.theme?.profiles?.[active]?.display?.[paper] || {};
+  return { ...base, ...prof };
+}
+
+function layerCheck(label, key, kind, checked, id = "", small = false) {
+  const el = document.createElement("label");
+  el.className = "check";
+  if (small) el.style.marginLeft = "10px";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = !!checked;
+  input.dataset.layerKey = key;
+  input.dataset.layerKind = kind;
+  if (id) input.dataset.layerId = id;
+  el.append(input, document.createTextNode(label));
+  return el;
+}
+
+function layerGroup(title, checks) {
+  const group = document.createElement("div");
+  group.className = "group";
+  const head = document.createElement("div");
+  head.className = "group-title";
+  head.textContent = title;
+  group.append(head);
+  for (const item of checks) group.append(item);
+  return group;
+}
+
+function renderLayerEditor() {
+  const root = $("layerEditor");
+  if (!root || !S) return;
+  $("layerTheme").textContent = activeThemeId() ? `· ${activeThemeId()}` : "";
+  const d = effectiveDisplay();
+  const options = S.layer_options || {};
+  const cats = options.categories || [];
+  const levels = options.levels || [1, 2, 3];
+  const lines = options.transit_lines || [];
+  const poiOn = d.amap_pois !== false;
+  const catList = d.amap_poi_categories ?? cats.map((c) => c.id);
+  const levelList = d.amap_poi_levels ?? [1, 2, 3];
+  const transitOn = d.transit !== false;
+  const lineList = d.transit_lines ?? lines.map((l) => l.id);
+  root.innerHTML = "";
+  root.append(layerGroup("POI 点", [
+    layerCheck("显示 POI", "amap_pois", "bool", poiOn),
+    ...cats.map((c) => layerCheck(c.label, "amap_poi_categories", "category", poiOn && catList.includes(c.id), c.id, true)),
+    layerCheck("一级 POI", "amap_poi_levels", "level", levelList.includes(1), "1", true),
+    layerCheck("二级 / 三级 POI", "amap_poi_levels", "level", levelList.some((x) => x === 2 || x === 3), "2", true),
+  ]));
+  root.append(layerGroup("地图文字", [
+    layerCheck("水系 / 区域名", "amap_labels", "bool", d.amap_labels !== false),
+  ]));
+  root.append(layerGroup("轨道交通", [
+    layerCheck("显示地铁", "transit", "bool", transitOn),
+    ...lines.map((l) => layerCheck(l.label || l.id, "transit_lines", "line", transitOn && lineList.includes(l.id), l.id, true)),
+    layerCheck("地铁站点", "transit_stations", "stations", d.transit_stations !== false, "", true),
+  ]));
+  root.append(layerGroup("版式覆盖", [
+    layerCheck("网格格线", "grid", "bool", !!d.grid),
+    layerCheck("公园边界", "boundary", "bool", !!d.boundary),
+    layerCheck("路线", "trip", "bool", !!d.trip),
+  ]));
+  root.append(layerGroup("其他", [
+    layerCheck("P 编号 POI", "pois", "bool", !!d.pois),
+  ]));
+}
+
+function syncLayerHidden(keys, enabled) {
+  const hidden = new Set(S.legend_hidden || []);
+  for (const key of keys) {
+    if (enabled) hidden.delete(key); else hidden.add(key);
+  }
+  S.legend_hidden = [...hidden];
+  return [...hidden];
+}
+
+function applyLayerChange(input) {
+  const d = effectiveDisplay();
+  const kind = input.dataset.layerKind;
+  const key = input.dataset.layerKey;
+  const id = input.dataset.layerId || "";
+  const checked = input.checked;
+  const options = S.layer_options || {};
+  const cats = (options.categories || []).map((c) => c.id);
+  const lines = (options.transit_lines || []).map((l) => l.id);
+  const patches = [];
+  let hidden = S.legend_hidden || [];
+
+  if (kind === "category") {
+    const list = d.amap_poi_categories ?? [...cats];
+    const next = checked ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+    patches.push({ path: profileDisplayPath("amap_poi_categories"), value: next });
+    hidden = syncLayerHidden([`poi.category.${id}`], checked);
+  } else if (kind === "level") {
+    const list = d.amap_poi_levels ?? [1, 2, 3];
+    const levels = id === "1" ? [1] : [2, 3];
+    let next = [...list];
+    for (const level of levels) {
+      if (checked && !next.includes(level)) next.push(level);
+      if (!checked) next = next.filter((x) => x !== level);
+    }
+    next.sort();
+    patches.push({ path: profileDisplayPath("amap_poi_levels"), value: next });
+    hidden = syncLayerHidden(id === "1" ? ["poi.level.1"] : ["poi.level.2-3"], checked);
+  } else if (kind === "line") {
+    const list = d.transit_lines ?? [...lines];
+    const next = checked ? [...new Set([...list, id])] : list.filter((x) => x !== id);
+    patches.push({ path: profileDisplayPath("transit_lines"), value: next });
+    hidden = syncLayerHidden([`transit.line.${id}`], checked);
+  } else if (kind === "stations") {
+    patches.push({ path: profileDisplayPath("transit_stations"), value: checked });
+    hidden = syncLayerHidden(["transit.stations"], checked);
+  } else if (kind === "bool") {
+    patches.push({ path: profileDisplayPath(key), value: checked });
+    if (key === "amap_pois") hidden = syncLayerHidden([
+      ...cats.map((c) => `poi.category.${c}`), "poi.level.1", "poi.level.2-3",
+    ], checked);
+    else if (key === "transit") hidden = syncLayerHidden([
+      "transit.stations", ...lines.map((l) => `transit.line.${l}`),
+    ], checked);
+    else if (key === "grid" || key === "boundary") hidden = syncLayerHidden([key], checked);
+  }
+  patches.push({
+    path: `/theme/profiles/${activeThemeId()}/legend_hidden`,
+    value: hidden,
+  });
+  preview(patches);
 }
 
 function renderLegend() {
@@ -677,14 +827,43 @@ function renderLabels() {
   }
 }
 
+const TAB_SECTIONS = {
+  layout: ["cardSection", "legendSection", "footerSection"],
+  labels: ["labelSection", "roadSection", "transitSection"],
+  layers: ["layerSection"],
+  theme: ["themeSection"],
+};
+let panelTab = "layout";
+
 function setLabelMode(on) {
   labelMode = on;
   renderLabelOptions();
-  $("labelSection").style.display = on ? "" : "none";
-  $("roadSection").style.display = on ? "" : "none";
-  $("transitSection").style.display = on ? "" : "none";
   $("labelModeBtn").classList.toggle("primary", on);
+  $("labelModeBtn").setAttribute("aria-pressed", String(on));
   renderBoxes();
+}
+
+function setPanelTab(tab) {
+  if (!TAB_SECTIONS[tab]) tab = "layout";
+  panelTab = tab;
+  document.querySelectorAll(".panel-tab").forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  const visible = new Set(TAB_SECTIONS[tab]);
+  document.querySelectorAll("#panel section").forEach((section) => {
+    if (section.id === "sessionSection") {
+      section.style.display = "";
+    } else {
+      section.style.display = visible.has(section.id) ? "" : "none";
+    }
+  });
+  if (tab === "layout") {
+    const cardSection = $("cardSection");
+    if (cardSection) cardSection.style.display = S?.boxes?.boxes?.card ? "" : "none";
+  }
+  setLabelMode(tab === "labels");
 }
 
 function selectedLabel() {
@@ -777,8 +956,6 @@ function renderBoxes() {
   }
   if (labelMode) renderLabels();
   if (S.selected && !S.boxes.boxes[S.selected]) S.selected = null;
-  const cardSection = $("cardSection");
-  if (cardSection) cardSection.style.display = S.boxes.boxes.card ? "" : "none";
 }
 
 function offsets(kind, box) {
@@ -1138,32 +1315,12 @@ function bindAll() {
   legendRoot.addEventListener("change", (ev) => {
     const path = ev.target.dataset.path;
     if (!path || ev.target.type !== "checkbox") return;
-    const checked = ev.target.checked;
-    const patches = [{ path, value: checked }];
-    const paper = (S.paper || "a3").toLowerCase();
-    if (path === "/legend/grid/show") {
-      patches.push({ path: `/display/display/${paper}/grid`, value: checked });
-    } else if (path === "/legend/boundary/show") {
-      patches.push({ path: `/display/display/${paper}/boundary`, value: checked });
-    } else if (path === "/legend/levels/show") {
-      patches.push({
-        path: `/display/display/${paper}/amap_poi_levels`,
-        value: checked ? [1, 2, 3] : [],
-      });
-    } else if (path.startsWith("/legend/levels/items/")) {
-      const index = Number(path.split("/")[4]);
-      const current = new Set(
-        S.docs.display?.display?.[paper]?.amap_poi_levels ?? [1, 2, 3],
-      );
-      for (const level of index === 0 ? [1] : [2, 3]) {
-        if (checked) current.add(level); else current.delete(level);
-      }
-      patches.push({
-        path: `/display/display/${paper}/amap_poi_levels`,
-        value: [...current].sort(),
-      });
+    preview([{ path, value: ev.target.checked }]);
+  });
+  $("layerEditor").addEventListener("change", (ev) => {
+    if (ev.target.type === "checkbox" && ev.target.dataset.layerKind) {
+      applyLayerChange(ev.target);
     }
-    preview(patches);
   });
   let legendTimer = null;
   legendRoot.addEventListener("input", (ev) => {
@@ -1177,7 +1334,12 @@ function bindAll() {
   $("export").addEventListener("click", exportPdf);
   $("reload").addEventListener("click", reload);
   $("switchBtn").addEventListener("click", switchSession);
-  $("labelModeBtn").addEventListener("click", () => setLabelMode(!labelMode));
+  $("labelModeBtn").addEventListener("click", () => {
+    setPanelTab(panelTab === "labels" ? "layout" : "labels");
+  });
+  document.querySelectorAll(".panel-tab").forEach((btn) => {
+    btn.addEventListener("click", () => setPanelTab(btn.dataset.tab));
+  });
   $("roadPick").addEventListener("change", () => {
     const road = (S.roads || []).find((x) => x.name === $("roadPick").value);
     if (road) selectRoad(road);

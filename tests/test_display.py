@@ -32,6 +32,16 @@ class TestDisplay(unittest.TestCase):
         with self.assertRaises(ValueError):
             self._load({"display": {"a3": {"amap_poi_levels": [0, 4]}}}, "a3")
 
+    def test_layer_filters(self):
+        cfg = self._load({"display": {"a3": {
+            "amap_poi_categories": ["sight", "food"],
+            "transit_lines": ["M4"],
+        }}}, "a3")
+        self.assertEqual(cfg["amap_poi_categories"], ["sight", "food"])
+        self.assertEqual(cfg["transit_lines"], ["M4"])
+        with self.assertRaises(ValueError):
+            self._load({"display": {"a3": {"amap_poi_categories": [1]}}}, "a3")
+
     def test_missing_falls_back(self):
         cfg = load_display(None, "a4")
         self.assertTrue(cfg["pois"])
