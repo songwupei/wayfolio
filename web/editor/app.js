@@ -1047,25 +1047,49 @@ function bindAll() {
   });
 
   $("applyTheme").addEventListener("click", applyTheme);
+  const isPanelOpen = () => document.body.classList.contains("panel-open");
   const setPanel = (open) => {
     document.body.classList.toggle("panel-open", open);
     $("panelToggle").setAttribute("aria-expanded", String(open));
+    $("panelToggle").setAttribute("aria-label", open ? "关闭设置面板" : "打开设置面板");
     if (open) $("panelClose").focus();
+    else if ($("panel").contains(document.activeElement)) $("panelToggle").focus();
   };
-  $("panelToggle").addEventListener("click", () => setPanel(!document.body.classList.contains("panel-open")));
-  $("panelClose").addEventListener("click", () => {
-    setPanel(false);
-    $("panelToggle").focus();
-  });
+  $("panelToggle").addEventListener("click", () => setPanel(!isPanelOpen()));
+  $("panelClose").addEventListener("click", () => setPanel(false));
   $("panelBackdrop").addEventListener("click", () => setPanel(false));
+  document.querySelector(".skip-link").addEventListener("click", () => {
+    if (window.innerWidth <= 980) setPanel(true);
+  });
   window.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && document.body.classList.contains("panel-open")) {
+    if (ev.key === "Escape" && isPanelOpen()) {
       setPanel(false);
-      $("panelToggle").focus();
+      return;
+    }
+    if (ev.key !== "Tab" || !isPanelOpen()) return;
+    const focusables = [...$("panel").querySelectorAll(
+      'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+    )].filter((el) => el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (ev.shiftKey && document.activeElement === first) {
+      ev.preventDefault();
+      last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault();
+      first.focus();
+    } else if (!document.activeElement || !$("panel").contains(document.activeElement)) {
+      ev.preventDefault();
+      first.focus();
     }
   });
   window.addEventListener("resize", () => {
-    if (window.innerWidth > 980) document.body.classList.remove("panel-open");
+    if (window.innerWidth > 980) {
+      document.body.classList.remove("panel-open");
+      $("panelToggle").setAttribute("aria-expanded", "false");
+      $("panelToggle").setAttribute("aria-label", "打开设置面板");
+    }
   });
   $("themeSelect").addEventListener("change", switchTheme);
   const legendRoot = $("legendEditor");
