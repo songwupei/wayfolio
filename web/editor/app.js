@@ -204,6 +204,7 @@ function syncInputs() {
   set("gapTitle", card.gap?.title_rule_pt);
   set("gapCoords", card.gap?.rule_coords_pt);
   set("gapBottom", card.gap?.coords_bottom_pt);
+  set("cardLineSpacing", card.line_spacing ?? 1.0);
   set("padTop", card.padding_mm?.top);
   set("padRight", card.padding_mm?.right);
   set("padBottom", card.padding_mm?.bottom);
@@ -217,6 +218,7 @@ function syncInputs() {
   set("catCols", typeof legend.columns?.categories === "number" ? legend.columns.categories : "");
   set("transitCols", typeof legend.columns?.transit === "number" ? legend.columns.transit : "");
   if (document.activeElement !== $("legendFit")) $("legendFit").value = legend.fit || "reflow";
+  set("legendLineSpacing", legend.line_spacing ?? 1.0);
 
   const footer = doc.footer || {};
   const attribution = doc.attribution || {};
@@ -1297,6 +1299,7 @@ function bindAll() {
   bindNumber("gapTitle", layoutPath("card", "gap", "title_rule_pt"));
   bindNumber("gapCoords", layoutPath("card", "gap", "rule_coords_pt"));
   bindNumber("gapBottom", layoutPath("card", "gap", "coords_bottom_pt"));
+  bindNumber("cardLineSpacing", layoutPath("card", "line_spacing"));
   bindNumber("padTop", layoutPath("card", "padding_mm", "top"));
   bindNumber("padRight", layoutPath("card", "padding_mm", "right"));
   bindNumber("padBottom", layoutPath("card", "padding_mm", "bottom"));
@@ -1310,6 +1313,7 @@ function bindAll() {
   });
   bindAutoNumber("catCols", layoutPath("legend", "columns", "categories"));
   bindAutoNumber("transitCols", layoutPath("legend", "columns", "transit"));
+  bindNumber("legendLineSpacing", layoutPath("legend", "line_spacing"));
   bindNumber("footerX", layoutPath("footer", "x_mm"));
   bindNumber("footerY", layoutPath("footer", "y_mm"));
   bindNumber("attrX", layoutPath("attribution", "x_mm"));

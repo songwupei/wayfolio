@@ -15,9 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     src = (ROOT / "typst" / "poster.typ").read_text(encoding="utf-8")
+    # gs/ts 必须在模板最前面定义：后面 legend-auto-grid 等函数也会用到 ts。
     src = src.replace(
-        "#let cw = pm.content.at(0) * 1mm\n#let ch = pm.content.at(1) * 1mm",
-        "#let cw = pm.content.at(0) * 1mm\n#let ch = pm.content.at(1) * 1mm\n"
+        '#let display = cfg.at("display", default: (:))',
+        '#let display = cfg.at("display", default: (:))\n'
         "// A3: 版面按 A0 版心等比缩放，字号用较温和的 type scale\n"
         "#let gs = 0.342\n#let ts = 0.75",
     )

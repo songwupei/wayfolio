@@ -165,3 +165,47 @@ class DraftExportTests(unittest.TestCase):
             text = pymupdf.open(path)[0].get_text()
             self.assertIn("DRAFT", text)
             self.assertIn("hello", text)
+
+
+class DarkThemeBoxTests(unittest.TestCase):
+    def test_dark_card_and_legend_are_detected(self):
+        import pymupdf
+        from wayfolio.editor.boxes import MM, extract_boxes
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dark.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page(width=420 * MM, height=297 * MM)
+            dark = (0.04, 0.086, 0.157)
+            page.draw_rect(
+                pymupdf.Rect(45.3 * MM, 19.0 * MM, 147.4 * MM, 53.19 * MM),
+                fill=dark,
+                color=None,
+            )
+            page.draw_rect(
+                pymupdf.Rect(30.0 * MM, 232.6 * MM, 83.19 * MM, 282.0 * MM),
+                fill=dark,
+                color=None,
+            )
+            doc.save(path)
+            doc.close()
+            boxes = extract_boxes(path, 15.0)["boxes"]
+            self.assertIn("card", boxes)
+            self.assertIn("legend", boxes)
+            self.assertAlmostEqual(boxes["card"]["x"], 45.3, places=1)
+            self.assertAlmostEqual(boxes["legend"]["x"], 30.0, places=1)
+
+
+class LineSpacingSchemaTests(unittest.TestCase):
+    def test_line_spacing_roundtrip_and_bounds(self):
+        from wayfolio.editor.schema import validate_docs
+
+        docs = raw_docs()
+        paper = docs["layout"]["papers"]["a3"]
+        paper["card"]["line_spacing"] = 1.25
+        paper["legend"] = {"line_spacing": 1.4}
+        validate_docs(docs)
+
+        paper["card"]["line_spacing"] = 3.0
+        with self.assertRaises(ValidationError):
+            validate_docs(docs)

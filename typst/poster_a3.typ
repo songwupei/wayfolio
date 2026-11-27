@@ -8,6 +8,9 @@
 #let p = ir.pages.at(0)
 #let cfg = meta.at("config", default: (:))
 #let display = cfg.at("display", default: (:))
+// A3: 版面按 A0 版心等比缩放，字号用较温和的 type scale
+#let gs = 0.342
+#let ts = 0.75
 #let pm = cfg.paper
 #let pal = cfg.at("style", default: (:)).at("palette", default: (:))
 #let fonts = cfg.at("style", default: (:)).at("fonts", default: (:))
@@ -47,7 +50,7 @@
 #let legend-auto-grid(cells, avail-w, gap, row-gap, manual: "auto") = context {
   if cells.len() > 0 {
     let widths = cells.map(c => measure(c).width)
-    let cell-w = widths.fold(0pt, calc.max)
+    let cell-w = widths.fold(0pt * ts, calc.max)
     let n = if type(manual) == int {
       calc.min(calc.max(1, manual), cells.len())
     } else if avail-w == auto {
@@ -93,11 +96,11 @@
 #let footer-lay = lay.at("footer", default: (:))
 #let footer-anchor = footer-lay.at("anchor", default: "bottom-center")
 #let footer-x = footer-lay.at("x_mm", default: 0) * 1mm
-#let footer-y = footer-lay.at("y_mm", default: 1.7) * 1mm
+#let footer-y = footer-lay.at("y_mm", default: 5) * 1mm
 #let attribution-lay = lay.at("attribution", default: (:))
 #let attribution-anchor = attribution-lay.at("anchor", default: "bottom-right")
-#let attribution-x = attribution-lay.at("x_mm", default: 3.4) * 1mm
-#let attribution-y = attribution-lay.at("y_mm", default: 6.2) * 1mm
+#let attribution-x = attribution-lay.at("x_mm", default: 10) * 1mm
+#let attribution-y = attribution-lay.at("y_mm", default: 18) * 1mm
 
 #let place-anchored(anchor, x, y, body) = {
   if anchor == "top-left" {
@@ -162,9 +165,6 @@
 
 #let cw = pm.content.at(0) * 1mm
 #let ch = pm.content.at(1) * 1mm
-// A3: 版面按 A0 版心等比缩放，字号用较温和的 type scale
-#let gs = 0.342
-#let ts = 0.75
 
 #let mg = pm.margins_mm
 #set page(width: pm.width_mm * 1mm, height: pm.height_mm * 1mm,
@@ -273,6 +273,8 @@
 #let card-valign = card-lay.at("valign", default: "top")
 #let card-fit = card-lay.at("fit", default: "reflow")
 #let card-v-align = if card-valign == "center" { horizon } else if card-valign == "bottom" { bottom } else { top }
+#let card-line-spacing = card-lay.at("line_spacing", default: 1.0)
+#let card-v(x) = v(x * card-line-spacing)
 #let pad-cfg = card-lay.at("padding_mm", default: (:))
 #let pad-top = pad-cfg.at("top", default: if full { 15 } else { 10 }) * 1mm
 #let pad-right = pad-cfg.at("right", default: if full { 15 } else { 10 }) * 1mm
@@ -288,59 +290,59 @@
     stroke: 0.4pt * ts + ink.transparentize(45%),
   )[
     // 卡片内部只用显式 v() 控制间距，避免段落行距叠加
-    #set par(spacing: 0pt)
+    #set par(spacing: 0pt * ts)
     #let card-content = [
     #if full [
       #if brand-show [
         #text(size: brand-size, tracking: brand-tracking, fill: green)[#brand-text]
-        #v(5mm * gs)
+        #card-v(5mm * gs)
       ]
       #if title-show [
         #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
-        #v(card-rule-gap)
+        #card-v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
-      #v(card-rule-coords-gap)
+      #card-v(card-rule-coords-gap)
       #if subtitle-show [
         #text(size: subtitle-size, fill: muted)[#subtitle-text]
-        #v(2.5mm * gs)
+        #card-v(2.5mm * gs)
       ]
       #if coords-show [
         #text(size: coords-size, fill: muted)[#coords-text]
-        #v(8mm * gs)
+        #card-v(8mm * gs)
       ]
       #if notes-show [
         #text(size: notes-size)[#notes-text]
-        #v(7mm * gs)
+        #card-v(7mm * gs)
       ]
     ] else [
       #if title-show [
         #text(font: title-font, size: title-size, weight: title-weight, tracking: title-tracking, fill: ink)[#title-text]
-        #v(card-rule-gap)
+        #card-v(card-rule-gap)
       ]
       #line(length: rule-width, stroke: 3.2pt * ts + accent)
-      #v(card-rule-coords-gap)
+      #card-v(card-rule-coords-gap)
       #if coords-show [
         #text(size: coords-size, fill: muted)[#coords-text]
-        #v(card-coords-bottom-gap)
+        #card-v(card-coords-bottom-gap)
       ]
     ]
     #if legend-show and poi-show and card-legend-show and poi-items.len() > 0 [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
-      #v(4mm * gs)
+      #card-v(4mm * gs)
       #text(font: label-font, size: legend-group-size, fill: green, weight: "bold")[#poi-title]
-      #v(2.5mm * gs)
-      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
+      #card-v(2.5mm * gs)
+      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs * card-line-spacing, column-gutter: if full { 12mm * gs } else { 8mm * gs },
         ..poi-items.map(it => box[
           #image("/" + it.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#it.label]
         ]).flatten()
       )
     ] else if legend-show and poi-show and card-legend-show [
       #line(length: 100%, stroke: 0.3pt * ts + ink.transparentize(75%))
-      #v(4mm * gs)
+      #card-v(4mm * gs)
       #text(font: label-font, size: legend-group-size, fill: green, weight: "bold")[#poi-title]
-      #v(2.5mm * gs)
-      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs, column-gutter: if full { 12mm * gs } else { 8mm * gs },
+      #card-v(2.5mm * gs)
+      #grid(columns: (auto, auto, auto), row-gutter: 2.5mm * gs * card-line-spacing, column-gutter: if full { 12mm * gs } else { 8mm * gs },
         ..pl.values().map(l => box[
           #image("/assets/amap-icons/" + l.icon, width: if full { 5.2mm * gs } else { 4.5mm * gs }) #h(1.4mm * gs) #text(size: if full { 11pt * ts } else { 10pt * ts })[#l.name]
         ]).flatten()
@@ -354,7 +356,7 @@
         let avail-w = card-width - pad-left - pad-right
         let avail-h = card-height - pad-top - pad-bottom
         let natural = measure(block(width: avail-w)[#card-content])
-        let factor = if natural.height > avail-h and natural.height > 0pt {
+        let factor = if natural.height > avail-h and natural.height > 0pt * ts {
           calc.max(0.5, avail-h / natural.height)
         } else {
           1.0
@@ -399,9 +401,11 @@
 #let legend-columns = legend-lay.at("columns", default: (:))
 #let legend-cat-cols = legend-columns.at("categories", default: "auto")
 #let legend-transit-cols = legend-columns.at("transit", default: "auto")
+#let legend-line-spacing = legend-lay.at("line_spacing", default: 1.0)
+#let legend-v(x) = v(x * legend-line-spacing)
 #let legend-content = [
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
-  #v(2.5mm * gs)
+  #legend-v(2.5mm * gs)
   #if grid-show or (levels-show and level-items.len() > 0) [
     #let grid-cell = if grid-show {
       (rect(width: 28pt * ts, height: 15pt * ts, stroke: 2pt * ts + green), [#grid-label])
@@ -411,44 +415,44 @@
     } else {
       (circle(radius: 4.5pt * ts, fill: paper, stroke: 1.5pt * ts + green), [#it.at("label", default: "")])
     }
-    #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs, column-gutter: 9mm * 1.0,
+    #grid(columns: (auto, auto, auto), row-gutter: 3mm * gs * legend-line-spacing, column-gutter: 9mm * 1.0,
       ..grid-cell,
       ..level-items.map(level-cell).flatten()
     )
   ]
   #if show-amap and poi-show and poi-items.len() > 0 [
-    #v(3mm * gs)
+    #legend-v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
-    #v(1.2mm * gs)
+    #legend-v(1.2mm * gs)
     #let cat-cells = poi-items.map(it => box[
       #image("/" + it.icon, width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
     ])
     #legend-auto-grid(
       cat-cells,
       if legend-width-auto { auto } else { legend-width - legend-inset * 2 },
-      8mm * gs, 2.5mm * gs,
+      8mm * gs, 2.5mm * gs * legend-line-spacing,
       manual: legend-cat-cols,
     )
   ]
   #if show-transit and transit-items.len() > 0 [
-    #v(3mm * gs)
+    #legend-v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
-    #v(1.2mm * gs)
+    #legend-v(1.2mm * gs)
     #let transit-cells = transit-items.map(it => box[
       #image("/" + it.icon, width: legend-line-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
     ])
     #legend-auto-grid(
       transit-cells,
       if legend-width-auto { auto } else { legend-width - legend-inset * 2 },
-      7mm * gs, 2mm * gs,
+      7mm * gs, 2mm * gs * legend-line-spacing,
       manual: legend-transit-cols,
     )
   ]
   #if show-trip [
-    #v(3mm * gs)
+    #legend-v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[路线]
-    #v(1.2mm * gs)
-    #grid(columns: (auto, auto, auto), row-gutter: 2mm * gs, column-gutter: 8mm * gs,
+    #legend-v(1.2mm * gs)
+    #grid(columns: (auto, auto, auto), row-gutter: 2mm * gs * legend-line-spacing, column-gutter: 8mm * gs,
       box(fill: paper, inset: (x: 2mm * gs, y: 0.8mm * gs), radius: 2mm * gs, stroke: 0.5pt * ts + accent.transparentize(50%))[
         #text(size: 12pt * ts, fill: accent, weight: "bold")[D1 D2]], [所属天],
       line(length: 28pt * ts, stroke: 2.2pt * ts + accent), [Day 1],
@@ -456,7 +460,7 @@
     )
   ]
   #if show-boundary [
-    #v(3mm * gs)
+    #legend-v(3mm * gs)
     #grid(columns: (auto, auto), column-gutter: 8mm * gs,
       rect(width: 28pt * ts, height: 15pt * ts, stroke: (paint: green, thickness: 1.2pt * ts, dash: (4pt * ts, 2pt * ts))), [#boundary-label],
     )
@@ -473,7 +477,7 @@
       let avail-w = if legend-width-auto { measure(legend-content).width } else { legend-width - legend-inset * 2 }
       let avail-h = legend-height - legend-inset * 2
       let natural = measure(block(width: avail-w)[#legend-content])
-      let factor = if natural.height > avail-h and natural.height > 0pt {
+      let factor = if natural.height > avail-h and natural.height > 0pt * ts {
         calc.max(0.5, avail-h / natural.height)
       } else { 1.0 }
       scale(factor * 100%, reflow: true, origin: top + left)[#legend-content]

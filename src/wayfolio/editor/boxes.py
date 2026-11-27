@@ -41,9 +41,8 @@ def extract_boxes(
         w, h = rect.width / MM, rect.height / MM
         if not (12 < w < 250 and 6 < h < 180):
             continue
-        fill = drawing.get("fill") or (0, 0, 0)
-        if sum(fill) < 2.4:  # 只收白/纸色底
-            continue
+        # 不按填充亮度过滤：midnight_blue 等深色主题的卡片/图例底板是深色，
+        # 但仍然有清晰的几何位置；靠位置/尺寸区分，避免深色主题拖拽和行距控件消失。
         candidates.append((rect, w, h))
 
     for rect, w, h in candidates:

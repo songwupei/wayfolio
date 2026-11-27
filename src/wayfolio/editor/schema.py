@@ -44,6 +44,7 @@ class CardLayout(_Base):
     anchor: CornerAnchor = "top-right"
     x_mm: float = 0
     y_mm: float = 0
+    line_spacing: float = Field(default=1.0, ge=0.5, le=2.0)
     width_mm: float = Field(default=340, gt=0, le=2000)
     opacity: float = Field(default=0.7, ge=0, le=1)
     padding_mm: Padding | None = None
@@ -62,6 +63,7 @@ class LegendLayout(_Base):
     anchor: CornerAnchor = "bottom-left"
     x_mm: float = 0
     y_mm: float = 0
+    line_spacing: float = Field(default=1.0, ge=0.5, le=2.0)
     width_mm: float | Literal["auto"] | None = None
     height_mm: float | Literal["auto"] | None = None
     valign: Valign = "top"
