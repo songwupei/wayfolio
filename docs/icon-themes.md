@@ -66,6 +66,8 @@ profiles:
 - `VectorProvider` 按 `theme + style` 选 `iconDir`，`fallbackIconDir` 兜底线路/站徽/未生成的类别；
 - `render-one.cjs` 先查主题目录，缺文件再回退 `assets/amap-icons/badges/`；
 - `build.py` 把 `legend.yaml` 里的 `assets/amap-icons/badges/*` 重写成主题目录，图例和地图不会一深一浅；
+- 站徽（`station-*`）和线路标签底（`line-label-pill`）也会按主题重着色：白底→主题底，浅灰边→主题描边，深蓝列车 glyph→主题 glyph；官方线路色 pill（4/9/16）保持不动；
+- 编辑器预览的图例路径也会按 `IR.meta.config.icon_theme` 重写，不再只在正式 build 里生效；
 - 缓存 key 的 `icon_tag` 包含主题 id、风格和图标文件内容，换主题/换风格会自动重绘。
 
 ## 新增主题

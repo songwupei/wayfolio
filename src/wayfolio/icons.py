@@ -55,6 +55,18 @@ def legend_icon_path(path: str, theme: Any, style: str | None = None) -> str:
     return str(target.relative_to(ROOT).as_posix())
 
 
+def rewrite_legend_for_config(doc: dict, cfg: dict | None) -> dict:
+    """按 IR config.icon_theme 改写图例路径；编辑器预览也走这里。"""
+    from types import SimpleNamespace
+
+    meta = (cfg or {}).get("icon_theme") or {}
+    theme_id = meta.get("id")
+    if not theme_id:
+        return doc
+    ref = SimpleNamespace(id=str(theme_id), icons={})
+    return rewrite_legend_icons(doc, ref, meta.get("style"))
+
+
 def rewrite_legend_icons(doc: dict, theme: Any, style: str | None = None) -> dict:
     """原地/浅拷贝改写 legend categories 的 icon 路径，返回同一结构。"""
     import copy

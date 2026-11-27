@@ -17,6 +17,7 @@ import subprocess
 from pathlib import Path
 
 import yaml
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets" / "amap-icons"
@@ -84,6 +85,45 @@ def _write_badge(
     tmp.unlink(missing_ok=True)
 
 
+def _near(rgb: tuple[int, int, int], target: tuple[int, int, int], tol: int = 14) -> bool:
+    return all(abs(a - b) <= tol for a, b in zip(rgb, target))
+
+
+def _recolor_station(
+    src: Path,
+    out: Path,
+    *,
+    fill: str | None,
+    stroke: str,
+    glyph: str | None,
+    style: str,
+) -> None:
+    """站徽/线路标签的白色底、浅灰边、深蓝列车 glyph 换成主题色。"""
+    image = Image.open(src).convert("RGBA")
+    pixels = image.load()
+    fill_rgb = tuple(int(fill[i:i + 2], 16) for i in (1, 3, 5)) if fill else None
+    stroke_rgb = tuple(int(stroke[i:i + 2], 16) for i in (1, 3, 5))
+    glyph_rgb = tuple(int(glyph[i:i + 2], 16) for i in (1, 3, 5)) if glyph else None
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, a = pixels[x, y]
+            if a == 0:
+                continue
+            if r > 238 and g > 238 and b > 238:
+                if style == "ring":
+                    pixels[x, y] = (r, g, b, 0)
+                elif fill_rgb:
+                    pixels[x, y] = (*fill_rgb, a)
+                continue
+            if _near((r, g, b), (216, 210, 198)):
+                pixels[x, y] = (*stroke_rgb, a)
+                continue
+            if glyph_rgb and _near((r, g, b), (47, 93, 138)):
+                pixels[x, y] = (*glyph_rgb, a)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    image.save(out)
+
+
 def build_global(manifest: dict) -> None:
     for key, item in (manifest.get("badges") or {}).items():
         out = ASSETS / item["file"]
@@ -137,6 +177,19 @@ def build_theme(theme_path: Path, manifest: dict, styles: list[str]) -> list[Pat
                 glyph_color=glyph,
             )
             produced.append(out_dir / f"{key}.png")
+        station_glyph = _color(glyph_default, palette) if glyph_mode == "mono" else None
+        for name in ("station-4-9-16", "station-16", "station-4", "station-9", "line-label-pill"):
+            src = ASSETS / "badges" / f"{name}.png"
+            if not src.exists():
+                continue
+            _recolor_station(
+                src,
+                out_dir / f"{name}.png",
+                fill=fill,
+                stroke=stroke,
+                glyph=station_glyph,
+                style=style,
+            )
         print(f"{theme['id']:28s} {style:5s} -> {out_dir.relative_to(ROOT)}")
     return produced
 

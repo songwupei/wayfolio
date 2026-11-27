@@ -182,6 +182,12 @@ def make_ir(
     )
     if theme is not None:
         theme.apply_typst(bundle)
+        from .icons import resolve_style
+
+        bundle["icon_theme"] = {
+            "id": theme.id,
+            "style": resolve_style(theme, icon_style),
+        }
     elif palette_override:
         bundle.setdefault("style", {}).setdefault("palette", {}).update(palette_override)
     poi_cfg = Path("config/poi_layers.yaml")

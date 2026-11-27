@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from ..icons import rewrite_legend_for_config
 from ..labels import label_catalog, labels_from_doc, page_geometry, road_catalog, transit_catalog
 from ..theme import PALETTE_KEYS
 from ..legend_mask import conflicts as legend_conflicts
@@ -210,7 +211,7 @@ def create_app(manager: EditorManager) -> FastAPI:
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
                 cfg["footer_content"] = new_raw["footer"]
-                cfg["legend_content"] = new_raw["legend"]
+                cfg["legend_content"] = rewrite_legend_for_config(new_raw["legend"], cfg)
                 display = manager.display_for_raw(new_raw)
                 cfg["display"] = display
                 result = ctx.session.rebuild(ir)
@@ -254,7 +255,7 @@ def create_app(manager: EditorManager) -> FastAPI:
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
                 cfg["footer_content"] = new_raw["footer"]
-                cfg["legend_content"] = new_raw["legend"]
+                cfg["legend_content"] = rewrite_legend_for_config(new_raw["legend"], cfg)
                 result = ctx.session.rebuild(ir)
             else:
                 result = ctx.session.update(new_raw)
@@ -307,7 +308,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             cfg["layout_content"] = ctx.docs.raw["layout"]
             cfg["card_content"] = ctx.docs.raw["card"]
             cfg["footer_content"] = ctx.docs.raw["footer"]
-            cfg["legend_content"] = ctx.docs.raw["legend"]
+            cfg["legend_content"] = rewrite_legend_for_config(ctx.docs.raw["legend"], cfg)
             result = ctx.session.rebuild(ir)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
@@ -339,7 +340,7 @@ def create_app(manager: EditorManager) -> FastAPI:
                 cfg["layout_content"] = ctx.docs.raw["layout"]
                 cfg["card_content"] = ctx.docs.raw["card"]
                 cfg["footer_content"] = ctx.docs.raw["footer"]
-                cfg["legend_content"] = ctx.docs.raw["legend"]
+                cfg["legend_content"] = rewrite_legend_for_config(ctx.docs.raw["legend"], cfg)
                 result = ctx.session.rebuild(ir)
             else:
                 result = ctx.session.update(ctx.docs.raw)
@@ -385,7 +386,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             cfg["layout_content"] = ctx.docs.raw["layout"]
             cfg["card_content"] = ctx.docs.raw["card"]
             cfg["footer_content"] = ctx.docs.raw["footer"]
-            cfg["legend_content"] = ctx.docs.raw["legend"]
+            cfg["legend_content"] = rewrite_legend_for_config(ctx.docs.raw["legend"], cfg)
             result = ctx.session.rebuild(ir)
         elif had_theme:
             ir = manager.rebuild_ir(_active_palette(ctx.docs.raw))
@@ -393,7 +394,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             cfg["layout_content"] = ctx.docs.raw["layout"]
             cfg["card_content"] = ctx.docs.raw["card"]
             cfg["footer_content"] = ctx.docs.raw["footer"]
-            cfg["legend_content"] = ctx.docs.raw["legend"]
+            cfg["legend_content"] = rewrite_legend_for_config(ctx.docs.raw["legend"], cfg)
             result = ctx.session.rebuild(ir)
         else:
             result = ctx.session.update(ctx.docs.raw)

@@ -252,6 +252,7 @@ python tools/amap_labels.py merge \
 - [x] `legend.yaml` 图标路径跟随主题；缓存 key 包含图标风格。
 - [x] 编辑器主题面板“图标风格：跟随主题 / 圆形 / Ring”。
 - [x] 单测覆盖 preset、目录、图例路径、profile 往返。
+- [x] 站徽 `station-*` / `line-label-pill` 深色重着色，编辑器预览图例也走主题路径。
 
 ## 矢量源缓存（2026-11-27）
 

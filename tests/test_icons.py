@@ -57,3 +57,22 @@ class ThemeIconTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IconConfigRewriteTests(unittest.TestCase):
+    def test_station_badges_exist(self):
+        theme = load_theme("midnight_blue")
+        for style in ("badge", "ring"):
+            directory = icon_dir(theme, style)
+            self.assertTrue((directory / "station-4-9-16.png").exists())
+            self.assertTrue((directory / "line-label-pill.png").exists())
+
+    def test_rewrite_legend_for_config(self):
+        from wayfolio.icons import rewrite_legend_for_config
+
+        doc = {"categories": {"items": [
+            {"icon": "assets/amap-icons/badges/sight.png"},
+        ]}}
+        out = rewrite_legend_for_config(doc, {"icon_theme": {"id": "midnight_blue", "style": "ring"}})
+        self.assertIn("themes/midnight_blue/ring/badges/sight.png", out["categories"]["items"][0]["icon"])
+        self.assertIn("amap-icons/badges/sight.png", rewrite_legend_for_config(doc, {})["categories"]["items"][0]["icon"])

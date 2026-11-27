@@ -209,8 +209,11 @@ class PreviewSession:
             cfg["footer_content"] = copy.deepcopy(docs["footer"])
             profiles = theme_profiles_from_doc(docs.get("theme") or {})
             profile = profiles.profile()
-            cfg["legend_content"] = apply_hidden(
-                docs["legend"], profile.legend_hidden if profile else [],
+            from ..icons import rewrite_legend_for_config
+
+            cfg["legend_content"] = rewrite_legend_for_config(
+                apply_hidden(docs["legend"], profile.legend_hidden if profile else []),
+                cfg,
             )
             display = load_display(self.place.display, self.paper)
             display.update(
