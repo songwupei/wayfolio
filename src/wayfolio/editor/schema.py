@@ -54,8 +54,8 @@ class CardLayout(_Base):
 
 
 class LegendColumns(_Base):
-    categories: int = Field(default=3, ge=1, le=8)
-    transit: int = Field(default=4, ge=1, le=8)
+    categories: int | Literal["auto"] = "auto"
+    transit: int | Literal["auto"] = "auto"
 
 
 class LegendLayout(_Base):

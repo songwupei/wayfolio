@@ -252,3 +252,9 @@ python tools/amap_labels.py merge \
 
 - [x] 按 UI Design Brain / UI Skills / Frontend Design 原则重做 web/editor 视觉与响应式。
 - [x] 侧栏卡片化、输入 focus ring、焦点可见、移动端抽屉、状态区 aria-live。
+
+## 图例通用排版（2026-11-27）
+
+- [x] 地铁站图标移入 POI 图例；地铁图例只保留线路。
+- [x] Typst 测量自动列数 + 等宽列；宽度 auto 用自然列宽。
+- [x] 列数支持 auto / 手动整数；拖动宽度不再覆盖手动列数。

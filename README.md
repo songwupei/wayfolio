@@ -136,7 +136,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 ```
 
 - 预览用常驻 `typst watch`，松手后约 1–3s 出新图；点“保存到 YAML”才动仓库文件。
-- 支持 A3 / A0，地点/纸型可在编辑器里直接切换（单服务多会话）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`；顶部“导出正式 PDF”直接跑 `build_one.sh` 并 verify；图例可切换分类/线路显隐和标题；支持撤销/重做、5mm 吸附、方向键 0.5/5mm 微调；card/图例可四边/四角缩放，宽高支持 auto，溢出可选 reflow/shrink/clip，图例按宽度自动列数；编辑器可选主题，网格/边界/POI 等级联动地图；编辑器 UI 已按高密度工具重做（纸色/墨绿/金色、响应式侧栏抽屉）；标签模式支持水系/区域标签拖动、POI 名称偏移、道路名/地铁线手动沿线、单标签恢复自动、按类型批量显隐（重新应用底图）；`tools/visual_check.py` 做 PDF 视觉回归。
+- 支持 A3 / A0，地点/纸型可在编辑器里直接切换（单服务多会话）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`；顶部“导出正式 PDF”直接跑 `build_one.sh` 并 verify；图例可切换分类/线路显隐和标题；支持撤销/重做、5mm 吸附、方向键 0.5/5mm 微调；card/图例可四边/四角缩放，宽高支持 auto，溢出可选 reflow/shrink/clip，图例按实际 cell 宽度自动等宽列数；编辑器可选主题，网格/边界/POI 等级联动地图；编辑器 UI 已按高密度工具重做（纸色/墨绿/金色、响应式侧栏抽屉）；标签模式支持水系/区域标签拖动、POI 名称偏移、道路名/地铁线手动沿线、单标签恢复自动、按类型批量显隐（重新应用底图）；`tools/visual_check.py` 做 PDF 视觉回归。
 - 设计稿与里程碑：[docs/layout-editor.md](docs/layout-editor.md)
 
 ## 环境

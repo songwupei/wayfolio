@@ -206,8 +206,8 @@ function syncInputs() {
   set("legendY", legend.y_mm);
   set("legendW", legend.width_mm === "auto" || legend.width_mm == null ? "" : legend.width_mm);
   set("legendH", legend.height_mm === "auto" || legend.height_mm == null ? "" : legend.height_mm);
-  set("catCols", legend.columns?.categories ?? 3);
-  set("transitCols", legend.columns?.transit ?? 4);
+  set("catCols", typeof legend.columns?.categories === "number" ? legend.columns.categories : "");
+  set("transitCols", typeof legend.columns?.transit === "number" ? legend.columns.transit : "");
   if (document.activeElement !== $("legendFit")) $("legendFit").value = legend.fit || "reflow";
 
   const footer = doc.footer || {};
@@ -894,16 +894,6 @@ function startHandle(ev, el, kind, box, edge) {
     if (edge.includes("n") || edge.includes("s")) {
       patches.push({ path: layoutPath(kind, "height_mm"), value: round1(current.h) });
     }
-    if (kind === "legend" && (edge.includes("e") || edge.includes("w"))) {
-      const catCount = (S.docs.legend?.categories?.items || []).length || 8;
-      const transitCount = (S.docs.legend?.transit?.items || []).length || 6;
-      const cats = clamp(Math.round((current.w - 10) / 12), 2, Math.min(8, Math.max(2, catCount)));
-      const transit = clamp(Math.round((current.w - 10) / 10), 2, Math.min(8, Math.max(2, transitCount)));
-      patches.push(
-        { path: layoutPath("legend", "columns", "categories"), value: cats },
-        { path: layoutPath("legend", "columns", "transit"), value: transit },
-      );
-    }
     preview(patches);
   }
 
@@ -954,6 +944,18 @@ function bindNumber(id, path, transform = (v) => v) {
     const value = parseFloat($(id).value);
     if (!Number.isFinite(value)) return;
     preview([{ path, value: transform(value) }]);
+  });
+}
+
+function bindAutoNumber(id, path) {
+  $(id).addEventListener("change", () => {
+    const raw = $(id).value.trim();
+    if (!raw) {
+      preview([{ path, value: "auto" }]);
+      return;
+    }
+    const value = parseFloat(raw);
+    if (Number.isFinite(value)) preview([{ path, value: Math.round(value) }]);
   });
 }
 
@@ -1008,8 +1010,8 @@ function bindAll() {
   $("legendFit").addEventListener("change", () => {
     preview([{ path: layoutPath("legend", "fit"), value: $("legendFit").value }]);
   });
-  bindNumber("catCols", layoutPath("legend", "columns", "categories"), (v) => Math.round(v));
-  bindNumber("transitCols", layoutPath("legend", "columns", "transit"), (v) => Math.round(v));
+  bindAutoNumber("catCols", layoutPath("legend", "columns", "categories"));
+  bindAutoNumber("transitCols", layoutPath("legend", "columns", "transit"));
   bindNumber("footerX", layoutPath("footer", "x_mm"));
   bindNumber("footerY", layoutPath("footer", "y_mm"));
   bindNumber("attrX", layoutPath("attribution", "x_mm"));

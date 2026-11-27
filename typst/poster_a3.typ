@@ -42,6 +42,26 @@
 #let legend-item-size = legend-lay.at("item_pt", default: 9.5) * 1pt
 #let legend-icon-width = legend-lay.at("icon_mm", default: 4.4) * 1mm
 #let legend-line-width = legend-lay.at("line_mm", default: 9) * 1mm
+
+// 图例分组自动排版：等宽列，列数由可用宽度和实际 cell 宽度决定。
+#let legend-auto-grid(cells, avail-w, gap, row-gap, manual: "auto") = context {
+  if cells.len() > 0 {
+    let widths = cells.map(c => measure(c).width)
+    let cell-w = widths.fold(0pt, calc.max)
+    let n = if type(manual) == int {
+      calc.min(calc.max(1, manual), cells.len())
+    } else if avail-w == auto {
+      cells.len()
+    } else {
+      calc.max(1, calc.min(
+        cells.len(),
+        calc.floor((avail-w + gap) / (cell-w + gap)),
+      ))
+    }
+    let cols = if avail-w == auto { (auto,) * n } else { (1fr,) * n }
+    grid(columns: cols, column-gutter: gap, row-gutter: row-gap, ..cells)
+  }
+}
 #let card-lay = lay.at("card", default: (:))
 #let card-pos = card-lay.at("position", default: "top-right")
 #let card-offset = card-lay.at("offset_mm", default: (-14, 14))
@@ -377,8 +397,8 @@
 #let legend-fit = legend-lay.at("fit", default: "reflow")
 #let legend-inset = 8mm * gs
 #let legend-columns = legend-lay.at("columns", default: (:))
-#let legend-cat-cols = legend-columns.at("categories", default: 3)
-#let legend-transit-cols = legend-columns.at("transit", default: 4)
+#let legend-cat-cols = legend-columns.at("categories", default: "auto")
+#let legend-transit-cols = legend-columns.at("transit", default: "auto")
 #let legend-content = [
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
   #v(2.5mm * gs)
@@ -400,21 +420,28 @@
     #v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
     #v(1.2mm * gs)
-    #grid(columns: (auto,) * legend-cat-cols, row-gutter: 2.5mm * gs, column-gutter: 8mm * gs,
-      ..poi-items.map(it => box[
-        #image("/" + it.icon, width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
-      ]).flatten()
+    #let cat-cells = poi-items.map(it => box[
+      #image("/" + it.icon, width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
+    ])
+    #legend-auto-grid(
+      cat-cells,
+      if legend-width-auto { auto } else { legend-width - legend-inset * 2 },
+      8mm * gs, 2.5mm * gs,
+      manual: legend-cat-cols,
     )
   ]
   #if show-transit and transit-items.len() > 0 [
     #v(3mm * gs)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #v(1.2mm * gs)
-    #grid(columns: (auto,) * legend-transit-cols, row-gutter: 2mm * gs, column-gutter: 7mm * gs,
-      box[#image("/assets/amap-icons/badges/metro.png", width: legend-icon-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#transit-station-label]],
-      ..transit-items.map(it => box[
-        #image("/" + it.icon, width: legend-line-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
-      ]).flatten()
+    #let transit-cells = transit-items.map(it => box[
+      #image("/" + it.icon, width: legend-line-width) #h(1mm * gs) #text(font: label-font, size: legend-item-size)[#it.label]
+    ])
+    #legend-auto-grid(
+      transit-cells,
+      if legend-width-auto { auto } else { legend-width - legend-inset * 2 },
+      7mm * gs, 2mm * gs,
+      manual: legend-transit-cols,
     )
   ]
   #if show-trip [
