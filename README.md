@@ -177,6 +177,7 @@ docs/plan.md        主方案（决策、架构、里程碑、风险）
 docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
 docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回退）
 docs/cache-prune.md  渲染缓存 manifest 与安全清理
+docs/visual-regression.md 视觉回归基线与对比命令
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）

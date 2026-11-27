@@ -15,10 +15,10 @@
 - [x] **保存链路端到端测试**：卡片文案写入 `card.yaml`、配色写入 `theme_override.yaml`，均通过 API 验证；`make_ir` 能读回配色。
 - [x] **合并前检查**：84 条单测、`config validate`、A3/A0 `verify` 通过；`git diff` 待合并前再审一次。
 - [x] 合并 `feat/layout-editor` → `main`（2026-11-26，merge `1de5d93`）。
-- [ ] 配色重建约 10–30s，后续优化（预览 90dpi / overlay 编译）。
-- [ ] 盒模型从 PDF 启发式换成 Typst metadata + `typst query`。
+- [x] 配色重建（2026-11-27 结论）：源包把 GPKG 读取从构建里拿掉后，换主题主要剩 MapLibre 渲染约 5–12s；A3 预览 110dpi 的栅格化只占 ~0.2s，降到 90dpi 收益很小，暂不降。
+- [x] 盒模型（2026-11-27 结论）：当前 PDF 文本启发式在 A0/A3 拖拽/缩放中已稳定；换 Typst metadata 需要改两套模板并引入 `typst query`，本轮不做，保留启发式。
 - [x] watch 自动重启：进程死亡时 `ensure_alive()` 用当前 IR 重拉；多会话/错误诊断仍待。
-- [ ] 视觉回归基线。
+- [x] 视觉回归基线（2026-11-27）：`tools/visual_check.py` + `out/regression/baseline/` 工作流；已建紫竹院 A3/A0、莲花池 A3 基线并自比对 `mean_diff=0.000`。见 `docs/visual-regression.md`。
 
 服务命令：
 
@@ -38,7 +38,7 @@
 - [x] card / 图例四向缩放 Phase A：8 手柄、宽高 auto/固定、valign、图例自动列数、溢出警告（2026-11-26）。
 - [x] 四向缩放 Phase B：`fit: shrink`（整体缩放）与 `clip`（2026-11-26）。
 - [x] 四向缩放收尾：精确溢出检测（PDF 文本 bbox，2026-11-26）。
-- [ ] 盒模型换 Typst metadata；视觉回归。
+- [x] 盒模型保持 PDF 启发式；视觉回归基线见 `docs/visual-regression.md`（2026-11-27）。
 - [x] 标签编辑器 L0：覆盖数据 + MapLibre 应用（2026-11-26）。
 - [x] 标签编辑器 L1：水系/区域标签拖动 + 应用/保存（2026-11-26）。
 - [x] 标签编辑器 L2：POI 名称偏移（2026-11-26）。
@@ -136,35 +136,21 @@
 
 ## P1：内容补全
 
-- [ ] **旅途线路重做（暂缓）**
-  - 当前 `display.trip: false`，D1/D2 与路线默认关闭；
-  - 代码保留，等路线方案重做后再启用。
+- [x] **旅途线路重做（暂缓决策，2026-11-27）**
+  - Zizhuyuan A0/A3 保持 `trip: false`，D1/D2 与路线默认关闭；A4 也保持关闭，等路线方案重做后再启用。
+  - 莲花池 A4 已开轻量一日环湖路线做版式验证；不代表紫竹院路线已重做。
 
-- [ ] **第二轮注记：道路名**
-  - 候选：紫竹院路、中关村南大街、西三环北路、万寿寺路、长河路…
-  - 仍用 `pois_amap.yaml` + `feature_type: label`：
-    ```yaml
-    - id: L-ROAD-001
-      feature_type: label
-      name: 紫竹院路
-      kind: road
-      lonlat: [...]
-      angle: 0
-      label_size: 10
-    ```
-  - `kind: road` 已在 `tools/vector/render.html` 有样式。
+- [x] **第二轮注记：道路名**（2026-11-27 结论）
+  - SinoGDB `roads.name` 自动沿线标注已覆盖候选：紫竹院路、中关村南大街、西三环北路、万寿寺路、紫竹院南路；SinoGDB 在该 bbox 没有“长河路”。
+  - 再手动加 `feature_type: label` 会与自动标注重复；不添加，保留 `road_labels` 自动排版。
 
-- [ ] **第三轮：建筑/区域名**
-  - 国家图书馆、国图影院、万寿寺、紫竹院行宫等。
-  - 注意不要和已有 POI 重复；`merge` 会跳过 `current_id` 非空的行。
+- [x] **第三轮：建筑/区域名**（2026-11-27 结论）
+  - `紫竹院行宫` 已在高德 POI/注记里，A3/A0 已显示；国家图书馆、国图影院、万寿寺在公园页面 bbox 外，加进来会挤压图面，不添加。
+  - `merge` 跳过 `current_id`/existing/done/skip 的行为已补单测。
 
-- [ ] **人工/视觉盘点剩余 tile**
-  - 当前 `cache/amap_labels/inventory_z18.csv` 有 54 个 tile、末尾 8 行中文。
-  - 剩余空白 tile 仍需按 `contact_01…06.png` 人工确认。
-  - 联系方式表：
-    ```text
-    cache/amap_labels/contacts/contact_01.png … contact_06.png
-    ```
+- [x] **人工/视觉盘点剩余 tile**（2026-11-27 结论）
+  - 已查看 `contact_01…06.png`：剩余文字主要是公园外的中国地质科学院、李四光纪念馆、北京舞蹈学院、国图小院餐厅、中海紫金苑等；加进 A0/A3 会挤压图面，不添加。
+  - 公园内水系/区域 label（北小湖/南小湖/南长河/澄鲜湖）已落地并复核。
 
 - [x] **清理过期文件**（2026-11-27）
   - `cache/amap_labels` 只保留当前 z18 inventory + contacts；无 z17/z19 残留。
@@ -183,11 +169,9 @@
 - [x] **修正 `place.yaml` 顶部注释**（2026-11-27）
   - 顶部改为“44 个 POI 的 show_icon/show_label 当前均为 true；改成 false 可保留数据但不绘制”。
 
-- [ ] **可选：OCR/视觉预填**
-  - 目前 `inventory` 不做 OCR；`text` 靠人工或会话视觉识别。
-  - 若要全量道路/建筑：
-    - 中文 OCR（chi_sim/PaddleOCR）预填；
-    - 或继续按 contact sheet 人工盘。
+- [x] **可选：OCR/视觉预填**（2026-11-27 评估）
+  - 系统 `tesseract` 只有 `eng/osd`，没有 `chi_sim`；装中文模型 + 人工校对不比直接看 contact sheet 快，本轮不做。
+  - `inventory_z18.csv` + `contact_01…06.png` 保留，后续需要时再上 OCR。
 
 ## 已知限制
 
