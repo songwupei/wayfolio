@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from ..labels import label_catalog, labels_from_doc, page_geometry, road_catalog, transit_catalog
 from ..theme import PALETTE_KEYS
+from ..legend_mask import conflicts as legend_conflicts
 from ..theme_profiles import theme_profiles_from_doc
 from .manager import EditorManager
 from .patch import apply_patches, diff_docs, load_docs, save_patches
@@ -60,6 +61,10 @@ def create_app(manager: EditorManager) -> FastAPI:
         palette = cfg.get("style", {}).get("palette", {})
         return {key: palette[key] for key in PALETTE_KEYS if key in palette}
 
+    def _active_profile():
+        profiles = theme_profiles_from_doc(manager.ctx.docs.raw.get("theme") or {})
+        return profiles.profile()
+
     def _active_palette(raw: dict) -> dict[str, str]:
         profiles = theme_profiles_from_doc(raw.get("theme") or {})
         profile = profiles.profile()
@@ -84,6 +89,12 @@ def create_app(manager: EditorManager) -> FastAPI:
             "rev": st["rev"],
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "legend_conflicts": legend_conflicts(
+                ctx.docs.raw.get("legend") or {},
+                {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
+                _active_profile().legend_hidden if _active_profile() else [],
+            ),
             "labels": label_catalog(ctx.place, ctx.session.ir, labels_from_doc(ctx.docs.raw["labels"])),
             "label_geometry": _label_geometry(ctx.session.ir),
             "roads": road_catalog(ctx.session.ir, labels_from_doc(ctx.docs.raw["labels"])),
@@ -183,6 +194,12 @@ def create_app(manager: EditorManager) -> FastAPI:
             "docs": ctx.docs.raw,
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "legend_conflicts": legend_conflicts(
+                ctx.docs.raw.get("legend") or {},
+                {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
+                _active_profile().legend_hidden if _active_profile() else [],
+            ),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
@@ -217,6 +234,12 @@ def create_app(manager: EditorManager) -> FastAPI:
             "docs": ctx.docs.raw,
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "legend_conflicts": legend_conflicts(
+                ctx.docs.raw.get("legend") or {},
+                {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
+                _active_profile().legend_hidden if _active_profile() else [],
+            ),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
@@ -288,6 +311,12 @@ def create_app(manager: EditorManager) -> FastAPI:
             "changes": changes, "docs": ctx.docs.raw, "pending": ctx.pending,
             "rev": result["rev"], "boxes": result["boxes"],
             "palette": effective_palette(),
+            "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "legend_conflicts": legend_conflicts(
+                ctx.docs.raw.get("legend") or {},
+                {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
+                _active_profile().legend_hidden if _active_profile() else [],
+            ),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
@@ -330,6 +359,12 @@ def create_app(manager: EditorManager) -> FastAPI:
         return {
             **result, "docs": ctx.docs.raw, "pending": ctx.pending,
             "palette": effective_palette(),
+            "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "legend_conflicts": legend_conflicts(
+                ctx.docs.raw.get("legend") or {},
+                {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
+                _active_profile().legend_hidden if _active_profile() else [],
+            ),
             "png": f"/api/page.png?rev={result['rev']}",
         }
 
