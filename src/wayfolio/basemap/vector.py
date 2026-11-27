@@ -18,6 +18,7 @@ import yaml
 from shapely.geometry import LineString, box, shape
 from shapely.ops import unary_union
 
+from ..cache_admin import write_render_manifest
 from ..crs import BBox
 from ..source import SourcePack, load_regions, resolve_region, source_tag_for_config
 from ..style import Style
@@ -30,6 +31,9 @@ POI_DATA = ROOT / "data" / "pois_amap.yaml"
 POI_CONFIG = ROOT / "config" / "poi_layers.yaml"
 MAX_TILE_PX = 3500
 TILE_OVERLAP = 128
+# 渲染管线版本：只有会改变底图像素的改动才需要 bump。
+# 不再 hash vector.py 本身，避免无关代码改动把 600MB 缓存全部作废。
+RENDER_VERSION = "v22"
 
 
 def _resolve_path(value: str | Path) -> Path:
@@ -200,7 +204,6 @@ class VectorProvider:
         render_files = [ROOT / "tools" / "vector" / "render.html", ROOT / "tools" / "vector" / "render-one.cjs"]
         if all(f.exists() for f in render_files):
             render_tag = hashlib.sha1(b"".join(f.read_bytes() for f in render_files)).hexdigest()[:10]
-        provider_tag = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:10]
         poi_tag = poi_tag + ("1" if self.amap_pois else "0") + ("1" if self.amap_labels else "0")
         transit_tag = "0"
         if self.transit and self.transit_path and self.transit_path.exists():
@@ -225,23 +228,29 @@ class VectorProvider:
         source = self._source_pack(bbox)
         source_tag = source.tag if source is not None else source_tag_for_config(self.cfg)
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|src{source_tag}|ds{self.datasets_tag}|v21".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|src{source_tag}|ds{self.datasets_tag}|{RENDER_VERSION}".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
         out = work / "basemap.png"
+        source_meta = {
+            "mode": "pack" if source is not None else "gpkg",
+            "region": source.region.name if source is not None else None,
+            "generation": source.generation if source is not None else None,
+            "tag": source_tag,
+        }
         (work / "source.json").write_text(
-            json.dumps(
-                {
-                    "mode": "pack" if source is not None else "gpkg",
-                    "region": source.region.name if source is not None else None,
-                    "generation": source.generation if source is not None else None,
-                    "tag": source_tag,
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
+            json.dumps(source_meta, ensure_ascii=False, indent=2),
             encoding="utf-8",
+        )
+        write_render_manifest(
+            work,
+            key=key,
+            bbox=bbox.as_list(),
+            px=px,
+            dpi=dpi,
+            theme=self.theme.id if self.theme is not None else None,
+            source=source_meta,
         )
 
         if not out.exists():

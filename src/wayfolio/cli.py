@@ -270,6 +270,91 @@ def source_check(
         raise typer.Exit(1)
 
 
+cache_app = typer.Typer(help="渲染缓存（cache/vector）管理；不动 cache/sources。", no_args_is_help=True)
+app.add_typer(cache_app, name="cache")
+
+
+@cache_app.command("status")
+def cache_status(
+    cache_dir: Path = typer.Option(Path("cache/vector"), "--cache-dir"),
+) -> None:
+    """查看渲染缓存目录数、体积和最大目录。"""
+    from .cache_admin import scan_render_cache
+
+    entries = scan_render_cache(cache_dir)
+    if not entries:
+        typer.echo("没有渲染缓存。")
+        return
+    total = sum(item.size for item in entries)
+    manifested = sum(1 for item in entries if item.has_manifest)
+    groups = {item.group for item in entries}
+    typer.echo(
+        f"渲染目录 {len(entries)} 个，合计 {total / 1024 / 1024:.1f} MB；"
+        f"{manifested} 个有 manifest，{len(groups)} 个 bbox/px 组。"
+    )
+    for item in sorted(entries, key=lambda entry: entry.size, reverse=True)[:5]:
+        typer.echo(
+            f"  {item.dir.name}  {item.size / 1024 / 1024:7.2f} MB  "
+            f"{item.theme or '-'}  {item.last_used_iso}"
+        )
+
+
+@cache_app.command("prune")
+def cache_prune(
+    max_gb: float | None = typer.Option(
+        None, "--max-gb", min=0, help="总大小上限（GB）；不传则只按每组保留数"
+    ),
+    keep: int = typer.Option(3, "--keep", min=1, help="每个 bbox/px 组保留最近几份"),
+    protect_minutes: int = typer.Option(
+        10, "--protect-minutes", min=0, help="最近 N 分钟内的目录不删"
+    ),
+    yes: bool = typer.Option(False, "--yes", help="真正删除；默认 dry-run"),
+    cache_dir: Path = typer.Option(Path("cache/vector"), "--cache-dir"),
+) -> None:
+    """按组保留 + 总大小上限清理 cache/vector；默认 dry-run。"""
+    from .cache_admin import plan_prune, prune_render_cache, scan_render_cache
+
+    entries = scan_render_cache(cache_dir)
+    if not entries:
+        typer.echo("没有渲染缓存。")
+        return
+    max_bytes = int(max_gb * 1024**3) if max_gb is not None else None
+    plan = plan_prune(
+        entries,
+        keep_per_group=keep,
+        max_bytes=max_bytes,
+        protect_minutes=protect_minutes,
+    )
+    cap = f"，上限 {max_gb:.2f} GB" if max_gb is not None else ""
+    typer.echo(
+        f"扫描 {len(entries)} 个目录，{plan.total_bytes / 1024 / 1024:.1f} MB；"
+        f"每组保留 {keep} 份{cap}。"
+    )
+    if not plan.delete:
+        typer.echo("没有需要删除的目录。")
+        return
+    typer.echo(
+        f"计划删除 {len(plan.delete)} 个目录，释放 "
+        f"{plan.freed_bytes / 1024 / 1024:.1f} MB；"
+        f"剩余 {plan.after_bytes / 1024 / 1024:.1f} MB。"
+    )
+    result = prune_render_cache(
+        plan, cache_dir, dry_run=not yes, log=lambda message: typer.echo(message)
+    )
+    for path, error in result.errors:
+        typer.echo(f"跳过 {path}: {error}", err=True)
+    if max_bytes is not None and plan.after_bytes > max_bytes:
+        typer.echo(
+            f"注意：受保护目录或每组保留数限制，剩余仍高于上限 "
+            f"{max_bytes / 1024 / 1024 / 1024:.2f} GB。",
+            err=True,
+        )
+    if yes:
+        typer.echo(f"已删除 {len(result.deleted)} 个目录，释放 {result.freed_bytes / 1024 / 1024:.1f} MB。")
+    else:
+        typer.echo("dry-run：未删除；确认后加 --yes 执行。")
+
+
 @app.command()
 def doctor(
     network: bool = typer.Option(False, "--network", help="额外探测高德静态图与 OSM 瓦片。"),

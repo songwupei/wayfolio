@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 108 条单测
+python -m unittest discover -s tests -t .   # 115 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -113,6 +113,8 @@ wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
 wayfolio source pack --region beijing-west    # 接一次硬盘，切项目内矢量源包
 wayfolio source status                        # 看源包代/体积/源状态
+wayfolio cache status                         # 看底图渲染缓存
+wayfolio cache prune --max-gb 1.5             # dry-run；确认后加 --yes
 python tools/build_basemap_book.py                                  # A4 地图册（去图例）+ 详解图例
 python tools/split_a0_basemap.py                                    # A0 底图 1:1 切成 A4 分幅
 typst compile typst/sample.typ out/sample.pdf
@@ -173,6 +175,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 docs/plan.md        主方案（决策、架构、里程碑、风险）
 docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
 docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回退）
+docs/cache-prune.md  渲染缓存 manifest 与安全清理
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）

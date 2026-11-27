@@ -281,6 +281,7 @@ python tools/amap_labels.py merge \
 - [x] `wayfolio source pack / status / check`；manifest 记录源 last_change 与 FGB sha256。
 - [x] `VectorProvider` 优先读源包，`auto` 回退 GPKG，缓存 key 带 source_tag。
 - [x] 保留 GPKG 要素顺序，源包与直接读 GPKG 的出图逐像素一致。
-- [x] 合成 GPKG 单测 10 条；全量 108 条单测通过。
-- [ ] `cache/vector` 约 600MB 渲染缓存的 manifest + prune（下一步）。
-- [ ] 莲花池 `place.yaml` 首次接盘/高德数据补齐后，用源包跑一遍离线验证。
+- [x] 合成 GPKG 单测 10 条；全量 115 条单测通过。
+- [x] `cache/vector` 渲染缓存 manifest + `cache status/prune`（2026-11-27）。
+- [x] 三个地点源包覆盖：紫竹院/玲珑塔/莲花池要素数与 GPKG 一致；紫竹院 A3/A0、玲珑塔 A3 整版通过。
+- [ ] 莲花池 `place.yaml` 首次接盘/高德数据补齐后，用源包跑一遍整版离线验证。

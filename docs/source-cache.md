@@ -125,4 +125,16 @@ SinoGDB 派生数据默认只放 `cache/sources`，不提交、不再分发。�
 - 区域 bbox 必须覆盖页面 bbox，否则回退 GPKG；`source pack` 不会自动扩区域。
 - 源包是机器本地缓存，换机器要重新接盘切一次。
 - `source check` 只能比较源文件指纹，不能判断上游数据内容是否“更好”；是否刷新由人决定。
-- `cache/vector` 目前仍有约 600MB 渲染缓存，后续再补 per-render manifest 与 `cache prune`。
+- `cache/vector` 的渲染缓存已补 per-render manifest 与 `cache prune`，见 [docs/cache-prune.md](cache-prune.md)。
+
+## 已核对的三个地点
+
+`beijing-west` 区域按三个公园 bbox 对比源包与直接读 GPKG，要素数全部一致：
+
+| 地点 | roads | landuse | water | building | 结论 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 紫竹院 | 292 | 47 | 5 | 109 | A3/A0 `plan` + A3 PDF `verify` 通过 |
+| 玲珑塔 | 24 | 5 | 1 | 0 | A3 `plan` 通过，`source.json` = pack |
+| 莲花池 | 377 | 58 | 1 | 117 | bbox 覆盖 + 底图渲染通过 |
+
+莲花池目前还没有 `data/places.yaml` 条目和 `place.yaml`/`trip.yaml`，所以只验证到“源包覆盖 + 底图能出”，没有做整版海报。等莲花池数据入库后再补整版离线验证。
