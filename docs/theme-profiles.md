@@ -75,3 +75,43 @@ A1 目前写盘发生在“构建成功后、session.rebuild 前”；构建失�
   - 切 Midnight → 写 v3；
   - 改午夜水色 → 切回默认 → 再切午夜，水色恢复 `#2F6F8F`；
   - pending 只剩 layout 等改动，不再包含 theme。
+
+## A2：legend_hidden 自动隐藏
+
+### 图层 key
+
+图例项通过 `layer` 映射到地图图层：
+
+```yaml
+categories.items:
+  - {label: 景点, category: sight, layer: poi.category.sight}
+  - {label: 地铁站, layer: transit.stations}
+levels.items:
+  - {label: 一级 POI, levels: [1], layer: poi.level.1}
+  - {label: 二级 / 三级 POI, levels: [2,3], layer: poi.level.2-3}
+transit.items:
+  - {label: 4号线, line: M4, layer: transit.line.M4}
+grid.layer: grid
+boundary.layer: boundary
+```
+
+`legend_hidden` 存这些 key，不改共享 `legend.yaml` 的 show。
+
+### 构建/预览
+
+- `make_ir` 读取 active profile，`apply_hidden()` 后写 `legend_content`；
+- `PreviewSession.update` 同样应用当前 profile mask；
+- 图例内容保持共享，只是渲染时覆盖 show。
+
+### 切主题自动隐藏
+
+- 目标 profile 的 display（a3/a0 任一）不可见的基础图例项，写入 `target.legend_hidden`；
+- 写入后构建/预览，图例不会再显示图上没有的项；
+- 状态接口返回 `legend_hidden` / `legend_conflicts`；
+- 图例编辑器顶部显示“当前主题自动隐藏：…”。
+
+### 验证
+
+- 单元：key 映射、apply、conflicts、mask 后 conflicts 为空；
+- 隔离实测：目标主题只显示 sight → 自动隐藏 bus/food/parking/shop/toilet/boundary；
+- A3 构建 + verify 通过；渲染图例只剩“景点/地铁站”。

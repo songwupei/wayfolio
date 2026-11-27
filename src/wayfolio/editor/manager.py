@@ -16,6 +16,7 @@ from ..display import load_display
 from ..place import Place, available_places, resolve_place
 from ..theme import available_themes, load_theme
 from ..theme_profiles import ThemeProfile, load_theme_profiles, theme_profiles_from_doc, write_theme_profiles
+from ..legend_mask import conflicts as legend_conflicts
 from .patch import Docs, load_docs
 from .preview import PreviewSession, content_texts
 
@@ -68,6 +69,7 @@ def _write_preview_theme(
     palette: dict[str, str],
     theme_name: str | None = None,
     display: dict | None = None,
+    legend_hidden: list[str] | None = None,
 ) -> Path:
     slug = place.id.replace("/", "_")
     path = ROOT / "cache" / "editor" / slug / paper.lower() / "theme_preview.yaml"
@@ -78,6 +80,8 @@ def _write_preview_theme(
     profile.palette = dict(palette)
     if display:
         profile.display[paper.lower()] = dict(display)
+    if legend_hidden is not None:
+        profile.legend_hidden = list(legend_hidden)
     profiles.active = theme_name
     path.write_text(
         yaml.safe_dump(profiles.as_dict(), allow_unicode=True, sort_keys=False),
@@ -202,8 +206,11 @@ class EditorManager:
         )
 
     def rebuild_ir(self, palette: dict[str, str]) -> dict:
+        doc_profiles = theme_profiles_from_doc(self.ctx.docs.raw.get("theme") or {})
+        doc_profile = doc_profiles.profile()
         override = _write_preview_theme(
             self.ctx.place, self.ctx.paper, palette, self.theme_name,
+            legend_hidden=doc_profile.legend_hidden if doc_profile else [],
         )
         return build_editor_ir(
             self.ctx.place, self.ctx.paper, self.theme_name, self.dpi, override,
@@ -249,9 +256,16 @@ class EditorManager:
         for p, display in displays.items():
             if p not in target.display:
                 target.display[p] = display
+        target_displays = {
+            p: target.display.get(p, displays[p]) for p in PAPERS
+        }
+        for key in legend_conflicts(ctx.docs.raw.get("legend") or {}, target_displays, target.legend_hidden):
+            if key not in target.legend_hidden:
+                target.legend_hidden.append(key)
         override = _write_preview_theme(
             ctx.place, ctx.paper, target.palette, theme_name,
             display=target.display.get(ctx.paper),
+            legend_hidden=target.legend_hidden,
         )
         ir = build_editor_ir(
             ctx.place, ctx.paper, theme_name, self.dpi, theme_override_path=override,

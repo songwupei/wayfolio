@@ -39,6 +39,7 @@ def make_ir(
     from .planner import build_plan
     from .routing import AmapWalkingRouter, StraightRouter
     from .labels import load_labels_override
+    from .legend_mask import apply_hidden
     from .theme import load_palette_override, load_theme
     from .theme_profiles import load_theme_profiles
 
@@ -216,7 +217,10 @@ def make_ir(
         import yaml
 
         doc = yaml.safe_load(Path(legend_path).read_text(encoding="utf-8")) or {}
-        bundle["legend_content"] = doc.get("legend", doc) or {}
+        legend_doc = doc.get("legend", doc) or {}
+        if profile is not None:
+            legend_doc = apply_hidden(legend_doc, profile.legend_hidden)
+        bundle["legend_content"] = legend_doc
     if layout_doc:
         bundle["layout_content"] = layout_doc
     if display and display.get("boundary"):

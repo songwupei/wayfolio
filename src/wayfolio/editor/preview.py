@@ -14,6 +14,8 @@ import pymupdf
 
 from ..place import Place
 from ..display import load_display
+from ..legend_mask import apply_hidden
+from ..theme_profiles import theme_profiles_from_doc
 from .boxes import extract_boxes
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -205,7 +207,11 @@ class PreviewSession:
             cfg["layout_content"] = copy.deepcopy(docs["layout"])
             cfg["card_content"] = copy.deepcopy(docs["card"])
             cfg["footer_content"] = copy.deepcopy(docs["footer"])
-            cfg["legend_content"] = copy.deepcopy(docs["legend"])
+            profiles = theme_profiles_from_doc(docs.get("theme") or {})
+            profile = profiles.profile()
+            cfg["legend_content"] = apply_hidden(
+                docs["legend"], profile.legend_hidden if profile else [],
+            )
             display = load_display(self.place.display, self.paper)
             display.update(
                 (docs.get("display", {}).get("display", {}) or {}).get(self.paper, {}) or {}

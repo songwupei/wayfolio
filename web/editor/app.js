@@ -110,6 +110,8 @@ function applyPayload(data) {
   if (data.roads) S.roads = data.roads;
   if (data.transit) S.transit = data.transit;
   if (data.label_geometry) S.label_geometry = data.label_geometry;
+  if (data.legend_hidden) S.legend_hidden = data.legend_hidden;
+  if (data.legend_conflicts) S.legend_conflicts = data.legend_conflicts;
   $("pageImg").src = data.png;
   $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
   syncInputs();
@@ -129,6 +131,8 @@ async function load() {
     S.roads = S.roads || [];
     S.transit = S.transit || [];
     S.label_geometry = S.label_geometry || null;
+    S.legend_hidden = S.legend_hidden || [];
+    S.legend_conflicts = S.legend_conflicts || [];
     renderOptions();
     renderThemeOptions();
     renderLabelOptions();
@@ -368,6 +372,38 @@ function renderLegend() {
   if (root.contains(document.activeElement) && document.activeElement !== document.body) return;
   const lg = S.docs.legend || {};
   root.innerHTML = "";
+
+  const hidden = new Set(S.legend_hidden || []);
+  const hiddenLabels = [];
+  const conflicts = new Set(S.legend_conflicts || []);
+  const labelFor = (key) => {
+    if (key.startsWith("poi.category.")) {
+      const cat = key.split(".")[2];
+      const item = (lg.categories?.items || []).find((x) => x.category === cat || (!x.category && (x.icon || "").includes(`/${cat}.png`)));
+      return item?.label || key;
+    }
+    if (key.startsWith("transit.line.")) {
+      const line = key.split(".")[2];
+      const item = (lg.transit?.items || []).find((x) => x.line === line);
+      return item?.label || key;
+    }
+    if (key === "transit.stations") return "地铁站";
+    if (key === "poi.level.1") return "一级 POI";
+    if (key === "poi.level.2-3") return "二级 / 三级 POI";
+    if (key === "grid") return "网格格线";
+    if (key === "boundary") return "公园边界";
+    return key;
+  };
+  for (const key of hidden) hiddenLabels.push(labelFor(key));
+  if (hiddenLabels.length || conflicts.size) {
+    const note = document.createElement("p");
+    note.className = "legend-note";
+    const parts = [];
+    if (hiddenLabels.length) parts.push(`当前主题自动隐藏：${hiddenLabels.join("、")}`);
+    if (conflicts.size) parts.push(`⚠ 图例/图层不一致：${[...conflicts].map(labelFor).join("、")}`);
+    note.textContent = parts.join(" · ");
+    root.append(note);
+  }
 
   root.append(legendCheck("显示图例", "/legend/show", lg.show !== false));
   root.append(legendText("总标题", "/legend/title", lg.title));
