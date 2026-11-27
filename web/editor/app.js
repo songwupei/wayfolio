@@ -312,7 +312,11 @@ function applyTheme() {
     const key = input.dataset.key;
     const before = (S.palette?.[key] || "").toLowerCase();
     if (input.value.toLowerCase() !== before) {
-      patches.push({ path: `/theme/palette/${key}`, value: input.value.toUpperCase() });
+      const active = S.docs?.theme?.active;
+      patches.push({
+        path: active ? `/theme/profiles/${active}/palette/${key}` : `/theme/palette/${key}`,
+        value: input.value.toUpperCase(),
+      });
     }
   });
   if (!patches.length) {

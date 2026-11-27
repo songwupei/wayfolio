@@ -39,7 +39,8 @@ def make_ir(
     from .planner import build_plan
     from .routing import AmapWalkingRouter, StraightRouter
     from .labels import load_labels_override
-    from .theme import load_palette_override, load_theme, load_theme_name
+    from .theme import load_palette_override, load_theme
+    from .theme_profiles import load_theme_profiles
 
     if labels_override_path is None and card_path:
         candidate = Path(card_path).parent / "labels_override.yaml"
@@ -51,12 +52,18 @@ def make_ir(
         candidate = Path(card_path).parent / "theme_override.yaml"
         if candidate.exists():
             theme_override_path = candidate
-    selected_theme = load_theme_name(theme_override_path)
+    profiles = load_theme_profiles(theme_override_path)
+    profile = profiles.profile()
+    selected_theme = profiles.active
     if selected_theme:
         theme = load_theme(selected_theme)
-    palette_override = load_palette_override(theme_override_path)
+    palette_override = profile.palette if profile is not None else load_palette_override(theme_override_path)
     if palette_override and theme is not None:
         theme = theme.with_palette(palette_override)
+    if profile is not None and profile.display:
+        merged_display = dict(display or {})
+        merged_display.update(profile.display.get(str(paper).lower(), {}) or {})
+        display = merged_display
 
     if theme is not None and basemap != "vector":
         raise ValueError("--theme 目前只支持 --basemap vector")
