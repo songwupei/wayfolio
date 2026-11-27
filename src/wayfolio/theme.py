@@ -75,6 +75,18 @@ class Theme:
 _COLOR = re.compile(r"^#[0-9A-F]{6}$")
 
 
+def load_theme_name(path: Path | str | None) -> str | None:
+    """读取地点级 theme_override.yaml 里选中的主题名。"""
+    if not path:
+        return None
+    p = Path(path)
+    if not p.exists():
+        return None
+    data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    name = data.get("theme")
+    return str(name) if name else None
+
+
 def load_palette_override(path: Path | str | None) -> dict[str, str]:
     """读取地点级 theme_override.yaml，允许只写部分颜色。"""
     if not path:

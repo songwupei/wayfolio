@@ -40,6 +40,7 @@ def raw_docs():
         "legend": {"show": True},
         "theme": {"version": 1, "palette": {}},
         "labels": {"version": 1, "labels": {}, "poi_labels": {}, "roads": [], "transit": []},
+        "display": {"version": 1, "display": {"a3": {}, "a0": {}}},
     }
 
 
@@ -99,6 +100,18 @@ class PatchTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertIn("L-WATER-001", text)
             self.assertIn("北小湖", text)
+            self.assertEqual(len(changes), 1)
+
+    def test_display_save_creates_paper_section(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "display.yaml"
+            docs = Docs(place=None, raw=raw_docs(), files={"display": path})  # type: ignore[arg-type]
+            changes = save_patches(docs, [
+                {"path": "/display/display/a3/grid", "value": True},
+            ])
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("a3", text)
+            self.assertIn("grid: true", text)
             self.assertEqual(len(changes), 1)
 
     def test_save_preserves_comments(self):

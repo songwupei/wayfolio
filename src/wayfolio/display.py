@@ -11,6 +11,7 @@ DEFAULTS = {
     "pois": True,
     "amap_pois": True,
     "amap_labels": True,
+    "amap_poi_levels": [1, 2, 3],
     "transit": True,
     "transit_stations": True,
     "trip": False,
@@ -41,6 +42,9 @@ def load_display(path: Path | str | None, paper: str) -> dict[str, bool]:
         if key == "grid_style":
             if value not in ("solid", "dashed", "dotted"):
                 raise ValueError(f"{file.name} {paper}.grid_style 只能是 solid / dashed / dotted")
+        elif key == "amap_poi_levels":
+            if not isinstance(value, list) or not all(isinstance(v, int) and 1 <= v <= 3 for v in value):
+                raise ValueError(f"{file.name} {paper}.amap_poi_levels 必须是 [1,2,3] 的子集")
         elif not isinstance(value, bool):
             raise ValueError(f"{file.name} {paper}.{key} 必须是布尔值")
         result[key] = value

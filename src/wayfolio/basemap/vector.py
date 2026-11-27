@@ -80,6 +80,7 @@ class VectorProvider:
         poi_label_scale: float = 1.0,
         road_label_max_per_name: int = 2,
         labels_override=None,
+        amap_poi_levels=None,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -106,6 +107,7 @@ class VectorProvider:
         self.poi_label_scale = poi_label_scale
         self.road_label_max_per_name = road_label_max_per_name
         self.labels_override = labels_override
+        self.amap_poi_levels = amap_poi_levels
 
     def fetch(
         self,
@@ -150,7 +152,7 @@ class VectorProvider:
                 json.dumps(raw, sort_keys=True, default=str).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -243,6 +245,9 @@ class VectorProvider:
                         continue
                     item_id = str(item.get("id", ""))
                     is_poi = ft != "label"
+                    if is_poi and self.amap_poi_levels is not None:
+                        if int(item.get("level", 1)) not in self.amap_poi_levels:
+                            continue
                     override = None
                     if self.labels_override is not None:
                         source = (

@@ -23,6 +23,7 @@ ROOT_KEYS = {
     "legend": "legend",
     "theme": None,
     "labels": None,
+    "display": None,
 }
 
 
@@ -50,6 +51,7 @@ def load_docs(place: Place) -> Docs:
         "legend": place.legend,
         "theme": place.theme_override,
         "labels": place.labels_override,
+        "display": place.display,
     }
     raw = {}
     for name, path in files.items():
@@ -57,6 +59,8 @@ def load_docs(place: Place) -> Docs:
             raw[name] = {"version": 1, "palette": {}}
         elif not path.exists() and name == "labels":
             raw[name] = {"version": 1, "labels": {}, "poi_labels": {}, "roads": [], "transit": []}
+        elif not path.exists() and name == "display":
+            raw[name] = {"version": 1, "display": {"a3": {}, "a0": {}}}
         else:
             raw[name] = _read(path, ROOT_KEYS[name])
     validate_docs(raw)
@@ -128,6 +132,9 @@ def save_patches(docs: Docs, patches: list[dict]) -> list[dict]:
         elif doc == "labels":
             before = ""
             data = ry.load("version: 1\nlabels: {}\npoi_labels: {}\nroads: []\ntransit: []\n")
+        elif doc == "display":
+            before = ""
+            data = ry.load("version: 1\ndisplay:\n  a3: {}\n  a0: {}\n")
         else:
             raise FileNotFoundError(path)
         root = ROOT_KEYS[doc]

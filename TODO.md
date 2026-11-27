@@ -240,3 +240,10 @@ python tools/amap_labels.py merge \
   --csv cache/amap_labels/inventory_z18.csv \
   --place beijing/haidian/zizhuyuan
 ```
+
+## 主题 / 图层 / 图例列数（2026-11-27）
+
+- [x] 编辑器主题选择 + `theme_override.yaml` 持久化 + 切换清空手动色。
+- [x] “网格格线 / 公园边界”联动地图（display 文档，即时）。
+- [x] “POI 等级”联动真实 POI（`amap_poi_levels`，重建底图）。
+- [x] 图例宽度自动列数上限改为条目数（6 类 POI 可一行）。

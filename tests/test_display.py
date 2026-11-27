@@ -26,6 +26,12 @@ class TestDisplay(unittest.TestCase):
         self.assertTrue(cfg["boundary"])
         self.assertTrue(cfg["amap_labels"])
 
+    def test_poi_levels(self):
+        cfg = self._load({"display": {"a3": {"amap_poi_levels": [1, 3]}}}, "a3")
+        self.assertEqual(cfg["amap_poi_levels"], [1, 3])
+        with self.assertRaises(ValueError):
+            self._load({"display": {"a3": {"amap_poi_levels": [0, 4]}}}, "a3")
+
     def test_missing_falls_back(self):
         cfg = load_display(None, "a4")
         self.assertTrue(cfg["pois"])

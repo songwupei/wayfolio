@@ -105,6 +105,7 @@ function applyPayload(data) {
   S.pending = data.pending || {};
   S.boxes = data.boxes;
   S.palette = data.palette || S.palette || {};
+  if (data.options) S.options = data.options;
   if (data.labels) S.labels = data.labels;
   if (data.roads) S.roads = data.roads;
   if (data.transit) S.transit = data.transit;
@@ -112,6 +113,7 @@ function applyPayload(data) {
   $("pageImg").src = data.png;
   $("meta").textContent = `${S.place} · ${S.paper.toUpperCase()} · rev ${S.rev}`;
   syncInputs();
+  renderThemeOptions();
   renderPalette();
   renderLegend();
   renderBoxes();
@@ -128,6 +130,7 @@ async function load() {
     S.transit = S.transit || [];
     S.label_geometry = S.label_geometry || null;
     renderOptions();
+    renderThemeOptions();
     renderLabelOptions();
     renderRoadOptions();
     renderTransitOptions();
@@ -239,6 +242,45 @@ const PALETTE_LABELS = {
   water: "水", land: "陆地", forest: "林", grass: "草", building: "建筑",
   road_major: "主路", road_minor: "次路", road_path: "园路", halo: "描边",
 };
+
+function renderThemeOptions() {
+  const select = $("themeSelect");
+  if (!select || !S?.options) return;
+  const themes = S.options.themes || [];
+  select.innerHTML = "";
+  for (const theme of themes) {
+    const opt = document.createElement("option");
+    opt.value = theme.id;
+    opt.textContent = theme.name || theme.id;
+    select.append(opt);
+  }
+  const active = S.options.theme || S.docs?.theme?.theme;
+  if (active) select.value = active;
+  const current = themes.find((x) => x.id === select.value);
+  $("themeDesc").textContent = current?.description || "";
+}
+
+async function switchTheme() {
+  const theme = $("themeSelect").value;
+  if (!theme || theme === (S.options?.theme || S.docs?.theme?.theme)) return;
+  if (!confirm("切换主题会清空当前手动改色，确定？")) {
+    renderThemeOptions();
+    return;
+  }
+  setStatus("切换主题，重建底图（约 10–30s）…");
+  try {
+    const data = await fetchJSON("/api/theme", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+    applyPayload(data);
+    setStatus(`主题已切换 · ${data.total_ms ?? ""} ms`);
+  } catch (err) {
+    setStatus(`切换主题失败：${err.message}`, true);
+    renderThemeOptions();
+  }
+}
 
 function renderPalette() {
   const grid = $("paletteGrid");
@@ -853,8 +895,10 @@ function startHandle(ev, el, kind, box, edge) {
       patches.push({ path: layoutPath(kind, "height_mm"), value: round1(current.h) });
     }
     if (kind === "legend" && (edge.includes("e") || edge.includes("w"))) {
-      const cats = clamp(Math.round((current.w - 10) / 12), 2, 5);
-      const transit = clamp(Math.round((current.w - 10) / 10), 2, 6);
+      const catCount = (S.docs.legend?.categories?.items || []).length || 8;
+      const transitCount = (S.docs.legend?.transit?.items || []).length || 6;
+      const cats = clamp(Math.round((current.w - 10) / 12), 2, Math.min(8, Math.max(2, catCount)));
+      const transit = clamp(Math.round((current.w - 10) / 10), 2, Math.min(8, Math.max(2, transitCount)));
       patches.push(
         { path: layoutPath("legend", "columns", "categories"), value: cats },
         { path: layoutPath("legend", "columns", "transit"), value: transit },
@@ -1003,11 +1047,37 @@ function bindAll() {
   });
 
   $("applyTheme").addEventListener("click", applyTheme);
+  $("themeSelect").addEventListener("change", switchTheme);
   const legendRoot = $("legendEditor");
   legendRoot.addEventListener("change", (ev) => {
     const path = ev.target.dataset.path;
     if (!path || ev.target.type !== "checkbox") return;
-    preview([{ path, value: ev.target.checked }]);
+    const checked = ev.target.checked;
+    const patches = [{ path, value: checked }];
+    const paper = (S.paper || "a3").toLowerCase();
+    if (path === "/legend/grid/show") {
+      patches.push({ path: `/display/display/${paper}/grid`, value: checked });
+    } else if (path === "/legend/boundary/show") {
+      patches.push({ path: `/display/display/${paper}/boundary`, value: checked });
+    } else if (path === "/legend/levels/show") {
+      patches.push({
+        path: `/display/display/${paper}/amap_poi_levels`,
+        value: checked ? [1, 2, 3] : [],
+      });
+    } else if (path.startsWith("/legend/levels/items/")) {
+      const index = Number(path.split("/")[4]);
+      const current = new Set(
+        S.docs.display?.display?.[paper]?.amap_poi_levels ?? [1, 2, 3],
+      );
+      for (const level of index === 0 ? [1] : [2, 3]) {
+        if (checked) current.add(level); else current.delete(level);
+      }
+      patches.push({
+        path: `/display/display/${paper}/amap_poi_levels`,
+        value: [...current].sort(),
+      });
+    }
+    preview(patches);
   });
   let legendTimer = null;
   legendRoot.addEventListener("input", (ev) => {
