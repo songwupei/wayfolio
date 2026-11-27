@@ -262,4 +262,4 @@ python tools/amap_labels.py merge \
 ## 设计 skill（2026-11-27）
 
 - [x] 新增 `.agents/skills/design-ux`：SKILL.md + 审计清单 + patterns + tokens + Wayfolio 案例。
-- [ ] 可选：复制到 `~/.dsh/skills/`，跨项目复用。
+- [x] 已复制到 `~/.dsh/skills/design-ux`，可跨项目复用（源版本在项目内）。
