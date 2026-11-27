@@ -267,7 +267,10 @@ class EditorManager:
         if proc.returncode != 0:
             raise RuntimeError("构建失败：\n" + output[-3000:])
         slug = Path(*[part.capitalize() for part in self.ctx.place.id.split("/")])
-        pdf = ROOT / "out" / slug / self.ctx.paper / f"vector_{theme}.pdf"
+        name = f"vector_{theme}"
+        if self.dpi != 150:
+            name += f"_{self.dpi}dpi"
+        pdf = ROOT / "out" / slug / self.ctx.paper / f"{name}.pdf"
         return {
             "ok": True,
             "elapsed_s": round(time.perf_counter() - t0, 1),

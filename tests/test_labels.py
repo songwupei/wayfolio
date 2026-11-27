@@ -56,3 +56,65 @@ roads:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AmapLabelSchemaTests(unittest.TestCase):
+    ROOT = Path(__file__).resolve().parents[1]
+    POIS = ROOT / "data/Beijing/Haidian/Zizhuyuan/pois_amap.yaml"
+    BOUNDARY = ROOT / "data/Beijing/Haidian/Zizhuyuan/boundary.geojson"
+
+    def test_label_rows_have_required_fields(self):
+        import yaml
+
+        data = yaml.safe_load(self.POIS.read_text(encoding="utf-8"))
+        labels = [p for p in data["pois"] if p.get("feature_type") == "label"]
+        self.assertGreater(len(labels), 0)
+        ids = [p["id"] for p in labels]
+        self.assertEqual(len(ids), len(set(ids)))
+        for item in labels:
+            self.assertTrue(item["name"])
+            self.assertIn(item.get("kind"), {"water", "road", "area", "building"})
+            self.assertEqual(len(item["lonlat"]), 2)
+            self.assertIsInstance(item.get("label_size", 11), (int, float))
+
+    def test_mergeable_rows_skips_existing_and_done(self):
+        from tools.amap_labels import mergeable_rows
+
+        rows = [
+            {"text": "a", "current_id": "", "status": ""},
+            {"text": "b", "current_id": "P01", "status": ""},
+            {"text": "c", "current_id": "", "status": "existing"},
+            {"text": "d", "current_id": "", "status": "done"},
+            {"text": "e", "current_id": "", "status": "skip"},
+            {"text": "f", "current_id": " ", "status": " "},
+        ]
+        self.assertEqual([row["text"] for row in mergeable_rows(rows)], ["a", "f"])
+
+    def test_boundary_is_valid_closed_polygon(self):
+        import json
+
+        from shapely.geometry import shape
+
+        data = json.loads(self.BOUNDARY.read_text(encoding="utf-8"))
+        geom = shape(data["features"][0]["geometry"])
+        self.assertTrue(geom.is_valid, geom.is_valid_reason if hasattr(geom, "is_valid_reason") else "")
+        self.assertGreater(geom.area, 0)
+        ring = list(geom.exterior.coords)
+        self.assertEqual(ring[0], ring[-1])
+        self.assertGreaterEqual(len(ring), 4)
+
+    def test_display_amap_labels_override(self):
+        from tempfile import TemporaryDirectory
+
+        import yaml
+
+        from wayfolio.display import load_display
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "display.yaml"
+            path.write_text(
+                yaml.safe_dump({"display": {"a0": {"amap_labels": False}}}),
+                encoding="utf-8",
+            )
+            self.assertFalse(load_display(path, "a0")["amap_labels"])
+            self.assertTrue(load_display(path, "a3")["amap_labels"])

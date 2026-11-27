@@ -529,6 +529,9 @@ def _build_once(
             base = Path("out") / output_name(slug, paper_obj.name, basemap, lang)
             base = base.with_suffix("")
         target = out or base.with_name(base.name + theme_suffix).with_suffix(".pdf")
+    if out is None and dpi != 150:
+        # 150dpi 是默认产物名；300dpi 等加后缀，避免覆盖正式版。
+        target = target.with_name(f"{target.stem}_{dpi}dpi{target.suffix}")
     target.parent.mkdir(parents=True, exist_ok=True)
 
     typst = shutil.which("typst")

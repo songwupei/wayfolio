@@ -202,12 +202,20 @@ def inventory(bbox: list[float], zoom: int, ensure_pdf: bool = False, place_id: 
     print("填 text/kind/angle 后运行：python tools/amap_labels.py merge --csv " + str(csv_path))
 
 
-def merge(csv_path: Path, boundary=None) -> None:
-    rows = [
-        r for r in csv.DictReader(csv_path.open(encoding="utf-8"))
-        if not (r.get("current_id") or "").strip()
-        and (r.get("status") or "").strip() not in ("existing", "done", "skip")
+SKIP_STATUSES = ("existing", "done", "skip")
+
+
+def mergeable_rows(rows):
+    """merge 只处理新行：已有 current_id 或标记 existing/done/skip 的都跳过。"""
+    return [
+        row for row in rows
+        if not (row.get("current_id") or "").strip()
+        and (row.get("status") or "").strip() not in SKIP_STATUSES
     ]
+
+
+def merge(csv_path: Path, boundary=None) -> None:
+    rows = mergeable_rows(list(csv.DictReader(csv_path.open(encoding="utf-8"))))
     for row in rows:
         z, x, y = int(row["z"]), int(row["x"]), int(row["y"])
         px, py = int(row["px"]), int(row["py"])

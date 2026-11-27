@@ -62,34 +62,16 @@
 
 ## P0：出最终版前必须处理
 
-- [ ] **确认最终显示开关**
-  - 当前 `data/Beijing/Haidian/Zizhuyuan/display.yaml` 大部分是 `false`：
-    ```yaml
-    a0:
-      card: false
-      pois: false
-      amap_pois: true
-      amap_labels: true
-      trip: false
-      boundary: false
-    ```
-  - 最终版通常需要：
-    ```yaml
-    a0:
-      card: true
-      pois: true
-      amap_pois: true
-      amap_labels: true
-      trip: true
-      boundary: true
-    ```
-  - A4 同理，`a4.card` 对 A4 模板无效。
+- [x] **确认最终显示开关**（2026-11-27）
+  - A0：`card: true`、`boundary: true`、`amap_pois/amap_labels: true`；`pois: false`（手绘 POI 在 poster 里只画 P 编号，A0 用高德文字更可读）；`trip: false`（等线路重做）；`grid/transit/legend: true`。
+  - A3：`card: true`、`pois/boundary: false`、`grid: false`，保持干净总览。
+  - A4：沿用 `amap_pois/amap_labels: true`、`pois/trip/boundary: false`；`a4.card` 对 A4 模板无效。
+  - A0 已按上述开关重出并 `verify` 通过。
 
-- [ ] **最终确认公园边界**
-  - 当前使用：`data/.../boundary.geojson`
-  - 状态：手描近似边界，不是测绘边界。
-  - 已知问题：东侧可能压到国家图书馆/国图影院，南侧可能压到紫竹院路。
-  - 调参：
+- [x] **最终确认公园边界**（2026-11-27 复核）
+  - 结论：保留当前手描边界，不采用 archive 的 SinoGDB landuse 面；在 vector A0 上叠加复核，东侧未压到国家图书馆（边界东 116.318，图书馆在更东），南侧红线在紫竹院路北侧，未见明显越界。仍是近似边界，不是测绘边界。
+  - 当前使用：`data/.../boundary.geojson`，手描近似边界，不是测绘边界。
+  - 调参方式（以后仍可微调）：
     ```bash
     python tools/boundary_overlay.py
     # 改 boundary.geojson
@@ -98,9 +80,9 @@
     ```
   - 旧文件在 `archive/boundary_sinogdb_landuse.geojson`，**不要再用**。
 
-- [ ] **复核水系 label 落点**
+- [x] **复核水系 label 落点**（2026-11-27）
   - [x] 南小湖 → tile `215774/99298`，px `100`，py `150`，已在水面。
-  - [ ] 北小湖 → 复核是否在湖面。
+  - [x] 北小湖 → 落点 `116.3147, 39.9410` 已在 SinoGDB water polygon 内（point-in-polygon 复核，2026-11-27）。
   - [x] 南长河 → 已移到北侧主河道 `116.3100, 39.9436`。
   - 文件：
     - 数据：`data/.../pois_amap.yaml` 的 `L-WATER-*`
@@ -139,18 +121,18 @@
   ```
 - [x] **A3 图标/线宽放大**（`PaperProfile.visual_scale=1.35`）
 
-- [ ] **A3 视觉精调**
-  - 标题卡宽度/字号/图例在 420×297 上是否仍偏大；
-  - `gs=0.342`、`ts=0.75` 是否合适；
-  - 左下角图例和页脚是否碰撞；
+- [x] **A3 视觉精调**（2026-11-27）
+  - 标题卡 102.1mm / 54pt 保持；图例从 `y_mm: -15`（底板压到页边、底 297mm）改为 `x_mm: 15, y_mm: 0`，底边对齐版心底 282mm，不出血、不与页脚碰撞；
+  - `extract_boxes` 复核：card `(45.3,19.0,102.1,34.2)`，legend `(30.0,232.6,71.9,49.4)`，无 overflow；
+  - 300dpi 同时重出。
   - 改 `poster.typ` 后要重新运行：
     ```bash
     python tools/build_poster_a3.py
     bash scripts/build_one.sh a3 mediterranean_summer_plus 150
     ```
-- [ ] **A3 300dpi 样张**
-  - 当前 A3 只出了 150dpi；
-  - 需要补 `-o ..._300dpi.pdf`。
+- [x] **A3 300dpi 样张**（2026-11-27）
+  - `out/.../a3/vector_mediterranean_summer_plus_300dpi.pdf`，4606×3154 底图，`verify` 通过；
+  - 修了产物命名：非 150dpi 自动加 `_300dpi`，不再覆盖 150dpi 正式版。
 
 ## P1：内容补全
 
@@ -184,27 +166,22 @@
     cache/amap_labels/contacts/contact_01.png … contact_06.png
     ```
 
-- [ ] **清理过期文件**
-  - 已删：`sheet_z17.png`、`inventory_z17.csv`、`sheet_z19.png`、`inventory_z19.csv`。
-  - 待定：`boundary.geojson` 是否移到 `archive/`，避免误用。
+- [x] **清理过期文件**（2026-11-27）
+  - `cache/amap_labels` 只保留当前 z18 inventory + contacts；无 z17/z19 残留。
+  - `boundary.geojson` 是当前生效边界，**不移动**；`archive/boundary_sinogdb_landuse.geojson` 仅作对照保留。
+  - 已清理本轮临时调参图/测试 PDF。
 
 ## P2：工程与文档
 
-- [ ] **补测试**
-  - `feature_type: label` 的 schema/merge；
-  - `display.amap_labels` 开关；
-  - `boundary.geojson` 是否有效/闭合；
-  - `merge` 跳过 `current_id` 的行为。
+- [x] **补测试**（2026-11-27）
+  - 新增 4 条：`feature_type: label` 字段/ID 唯一、`mergeable_rows` 跳过 `current_id`/existing/done/skip、boundary 有效闭合、`display.amap_labels` 覆盖。
+  - 全量单测见本轮收尾。
 
-- [ ] **更新文档**
-  - `data/.../README.md` 已写文件说明、边界微调、inventory 流程。
-  - 需要补：
-    - `run.sh` 用法；
-    - `review/water_labels.csv` 的字段说明；
-    - `boundary.geojson` 已废弃的说明。
+- [x] **更新文档**（2026-11-27）
+  - `data/.../README.md` 补 `run.sh` / 300dpi 用法、`review/water_labels.csv` 字段表、边界“当前生效、不要移动”说明。
 
-- [ ] **修正 `place.yaml` 顶部注释**
-  - 现在写着 `show_icon/show_label 都为 false`，但实际 44 个 POI 都是 `true`，注释已过期。
+- [x] **修正 `place.yaml` 顶部注释**（2026-11-27）
+  - 顶部改为“44 个 POI 的 show_icon/show_label 当前均为 true；改成 false 可保留数据但不绘制”。
 
 - [ ] **可选：OCR/视觉预填**
   - 目前 `inventory` 不做 OCR；`text` 靠人工或会话视觉识别。
