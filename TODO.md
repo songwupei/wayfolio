@@ -247,3 +247,8 @@ python tools/amap_labels.py merge \
 - [x] “网格格线 / 公园边界”联动地图（display 文档，即时）。
 - [x] “POI 等级”联动真实 POI（`amap_poi_levels`，重建底图）。
 - [x] 图例宽度自动列数上限改为条目数（6 类 POI 可一行）。
+
+## 编辑器 UI 重做（2026-11-27）
+
+- [x] 按 UI Design Brain / UI Skills / Frontend Design 原则重做 web/editor 视觉与响应式。
+- [x] 侧栏卡片化、输入 focus ring、焦点可见、移动端抽屉、状态区 aria-live。

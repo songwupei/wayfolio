@@ -1047,6 +1047,26 @@ function bindAll() {
   });
 
   $("applyTheme").addEventListener("click", applyTheme);
+  const setPanel = (open) => {
+    document.body.classList.toggle("panel-open", open);
+    $("panelToggle").setAttribute("aria-expanded", String(open));
+    if (open) $("panelClose").focus();
+  };
+  $("panelToggle").addEventListener("click", () => setPanel(!document.body.classList.contains("panel-open")));
+  $("panelClose").addEventListener("click", () => {
+    setPanel(false);
+    $("panelToggle").focus();
+  });
+  $("panelBackdrop").addEventListener("click", () => setPanel(false));
+  window.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && document.body.classList.contains("panel-open")) {
+      setPanel(false);
+      $("panelToggle").focus();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 980) document.body.classList.remove("panel-open");
+  });
   $("themeSelect").addEventListener("change", switchTheme);
   const legendRoot = $("legendEditor");
   legendRoot.addEventListener("change", (ev) => {
