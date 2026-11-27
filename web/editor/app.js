@@ -229,6 +229,11 @@ function syncInputs() {
   if (document.activeElement !== $("footerShow")) {
     $("footerShow").checked = !!S.docs.footer?.show;
   }
+  if ($("iconStyle") && document.activeElement !== $("iconStyle")) {
+    const active = S?.docs?.theme?.active;
+    const value = S?.icon_style || S?.docs?.theme?.profiles?.[active]?.icon_style || "auto";
+    $("iconStyle").value = value;
+  }
 
   set("titleText", S.docs.card?.title?.text);
   set("coordsText", S.docs.card?.coordinates?.text);
@@ -1396,6 +1401,12 @@ function bindAll() {
     }
   });
   $("themeSelect").addEventListener("change", switchTheme);
+  $("iconStyle").addEventListener("change", () => {
+    const active = S?.docs?.theme?.active;
+    if (!active) return;
+    setStatus("重建主题图标…");
+    preview([{ path: `/theme/profiles/${active}/icon_style`, value: $("iconStyle").value }]);
+  });
   const legendRoot = $("legendEditor");
   legendRoot.addEventListener("change", (ev) => {
     const path = ev.target.dataset.path;

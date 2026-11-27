@@ -20,6 +20,7 @@ from shapely.ops import unary_union
 
 from ..cache_admin import write_render_manifest
 from ..crs import BBox
+from ..icons import icon_dir, resolve_style
 from ..source import SourcePack, load_regions, resolve_region, source_tag_for_config
 from ..style import Style
 from .provider import Basemap
@@ -94,6 +95,7 @@ class VectorProvider:
         amap_poi_levels=None,
         amap_poi_categories=None,
         transit_lines=None,
+        icon_style: str | None = None,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.source_cfg = dict(self.cfg.get("source") or {})
@@ -139,6 +141,9 @@ class VectorProvider:
         self.amap_poi_levels = amap_poi_levels
         self.amap_poi_categories = amap_poi_categories
         self.transit_lines = transit_lines
+        self.icon_style = resolve_style(theme, icon_style)
+        self.icon_dir = icon_dir(theme, self.icon_style)
+        self.icon_fallback = ROOT / "assets" / "amap-icons" / "badges"
 
     def _source_pack(self, bbox: BBox) -> SourcePack | None:
         """按页面 bbox 找区域包；找不到时按配置回退到外部 GPKG。"""
@@ -196,10 +201,14 @@ class VectorProvider:
             poi_tag = hashlib.sha1(
                 (self.poi_data.read_bytes() + POI_CONFIG.read_bytes())
             ).hexdigest()[:10]
-        icon_tag = ""
-        icon_files = sorted((ROOT / "assets" / "amap-icons" / "badges").glob("*.png"))
-        if icon_files:
-            icon_tag = hashlib.sha1(b"".join(f.read_bytes() for f in icon_files)).hexdigest()[:10]
+        icon_root = self.icon_dir or self.icon_fallback
+        icon_files = sorted(icon_root.glob("*.png"))
+        icon_tag = hashlib.sha1(
+            (
+                f"{getattr(self.theme, 'id', 'default')}|{self.icon_style}|"
+                + "".join(f.name + f.read_bytes().hex() for f in icon_files)
+            ).encode()
+        ).hexdigest()[:10]
         render_tag = ""
         render_files = [ROOT / "tools" / "vector" / "render.html", ROOT / "tools" / "vector" / "render-one.cjs"]
         if all(f.exists() for f in render_files):
@@ -587,7 +596,8 @@ class VectorProvider:
                     "dataDir": str(work),
                     "out": str(path),
                     "poi_layers": poi_layers,
-                    "iconDir": str(ROOT / "assets" / "amap-icons" / "badges"),
+                    "iconDir": str(self.icon_dir or self.icon_fallback),
+                    "fallbackIconDir": str(self.icon_fallback),
                 }
                 if manual_roads:
                     args["manual_roads_geojson"] = "/data/manual_roads.geojson"

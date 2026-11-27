@@ -209,3 +209,30 @@ class LineSpacingSchemaTests(unittest.TestCase):
         paper["card"]["line_spacing"] = 3.0
         with self.assertRaises(ValidationError):
             validate_docs(docs)
+
+
+class MovedBoxTests(unittest.TestCase):
+    def test_card_detected_after_moving_right(self):
+        import pymupdf
+        from wayfolio.editor.boxes import MM, extract_boxes
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "moved.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page(width=420 * MM, height=297 * MM)
+            card = pymupdf.Rect(180 * MM, 20 * MM, 282 * MM, 55 * MM)
+            legend = pymupdf.Rect(30 * MM, 220 * MM, 83 * MM, 270 * MM)
+            page.draw_rect(card, fill=(0.96, 0.96, 0.96), color=None)
+            page.draw_rect(legend, fill=(0.96, 0.96, 0.96), color=None)
+            page.insert_text((185 * MM, 30 * MM), "Moved Card")
+            page.insert_text((35 * MM, 230 * MM), "图例")
+            doc.save(path)
+            doc.close()
+            boxes = extract_boxes(
+                path,
+                15.0,
+                texts={"card": ["Moved Card"], "legend": ["图例"]},
+            )["boxes"]
+            self.assertIn("card", boxes)
+            self.assertIn("legend", boxes)
+            self.assertGreater(boxes["card"]["x"], 90)

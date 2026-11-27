@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from typing import Any
 from pathlib import Path
 
 import yaml
@@ -25,6 +26,7 @@ class Theme:
     description: str
     print_safe: bool
     palette: dict[str, str]
+    icons: dict[str, Any]
 
     @property
     def colors(self) -> dict[str, str]:
@@ -58,7 +60,7 @@ class Theme:
             palette[key] = value
         return Theme(
             id=self.id, name=self.name, description=self.description,
-            print_safe=self.print_safe, palette=palette,
+            print_safe=self.print_safe, palette=palette, icons=dict(self.icons),
         )
 
     def apply_typst(self, bundle: dict) -> None:
@@ -120,13 +122,46 @@ def _validate(data: dict, path: Path) -> Theme:
     bad = [f"{k}={v}" for k, v in palette.items() if not v.startswith("#") or len(v) != 7]
     if bad:
         raise ValueError(f"{path.name} 颜色不合法：{', '.join(bad)}")
+    icons = _validate_icons(data.get("icons") or {}, path)
     return Theme(
         id=str(data["id"]),
         name=str(data["name"]),
         description=str(data.get("description", "")),
         print_safe=bool(data.get("print_safe", True)),
         palette=palette,
+        icons=icons,
     )
+
+
+ICON_STYLES = ("badge", "ring")
+ICON_GLYPHS = ("category", "mono")
+DEFAULT_ICONS: dict[str, Any] = {
+    "style": "badge",
+    "fill": "paper",
+    "stroke": "muted",
+    "stroke_alpha": 0.6,
+    "stroke_width": 1.5,
+    "opacity": 0.95,
+    "glyph": "category",
+    "glyph_color": None,
+    "category_overrides": {},
+}
+
+
+def _validate_icons(raw: dict, path: Path) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path.name} 的 icons 不是映射")
+    icons = dict(DEFAULT_ICONS)
+    icons.update(raw)
+    if icons["style"] not in ICON_STYLES:
+        raise ValueError(f"{path.name} icons.style 只能是 badge / ring")
+    if icons["glyph"] not in ICON_GLYPHS:
+        raise ValueError(f"{path.name} icons.glyph 只能是 category / mono")
+    overrides = icons.get("category_overrides") or {}
+    if not isinstance(overrides, dict):
+        raise ValueError(f"{path.name} icons.category_overrides 不是映射")
+    icons["category_overrides"] = dict(overrides)
+    return icons
 
 
 def available_themes() -> list[Theme]:

@@ -18,5 +18,18 @@
     "road_minor": "#8B7355",
     "road_path": "#6B5B4F",
     "halo": "#0A1628"
+  },
+  "icons": {
+    "style": "badge",
+    "fill": "building",
+    "stroke": "ink",
+    "stroke_alpha": 0.55,
+    "stroke_width": 1.5,
+    "opacity": 0.92,
+    "glyph": "mono",
+    "glyph_color": "#E8C766",
+    "category_overrides": {
+      "food": "accent"
+    }
   }
 }

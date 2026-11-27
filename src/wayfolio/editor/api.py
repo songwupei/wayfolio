@@ -114,6 +114,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "rev": st["rev"],
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "icon_style": _active_profile().icon_style if _active_profile() else "auto",
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
             "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
@@ -191,7 +192,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             map_display_keys = (
                 "/amap_pois", "/amap_labels", "/amap_poi_levels", "/amap_poi_categories",
                 "/pois", "/transit", "/transit_stations", "/transit_lines",
-                "/rail", "/rail_lines", "/rail_stations",
+                "/rail", "/rail_lines", "/rail_stations", "/icon_style",
             )
             map_display_changed = display_changed and any(
                 key in path for path in paths for key in map_display_keys
@@ -226,6 +227,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "docs": ctx.docs.raw,
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "icon_style": _active_profile().icon_style if _active_profile() else "auto",
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
             "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
@@ -267,6 +269,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "docs": ctx.docs.raw,
             "pending": ctx.pending,
             "palette": effective_palette(),
+            "icon_style": _active_profile().icon_style if _active_profile() else "auto",
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
             "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
@@ -346,6 +349,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "changes": changes, "docs": ctx.docs.raw, "pending": ctx.pending,
             "rev": result["rev"], "boxes": result["boxes"],
             "palette": effective_palette(),
+            "icon_style": _active_profile().icon_style if _active_profile() else "auto",
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
             "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
@@ -396,6 +400,7 @@ def create_app(manager: EditorManager) -> FastAPI:
         return {
             **result, "docs": ctx.docs.raw, "pending": ctx.pending,
             "palette": effective_palette(),
+            "icon_style": _active_profile().icon_style if _active_profile() else "auto",
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
             "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(

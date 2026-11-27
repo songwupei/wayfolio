@@ -18,5 +18,16 @@
     "road_minor": "#D0AE99",
     "road_path": "#C9BAAB",
     "halo": "#FBF9F4"
+  },
+  "icons": {
+    "style": "badge",
+    "fill": "paper",
+    "stroke": "ink",
+    "stroke_alpha": 0.55,
+    "stroke_width": 1.5,
+    "opacity": 0.96,
+    "glyph": "category",
+    "glyph_color": null,
+    "category_overrides": {}
   }
 }

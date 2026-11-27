@@ -33,7 +33,7 @@ def extract_boxes(
     page_h = page.rect.height / MM
     boxes: dict[str, dict] = {}
 
-    candidates = []
+    candidates: list[tuple[pymupdf.Rect, float, float]] = []
     for drawing in page.get_drawings():
         if drawing["type"] != "f":
             continue
@@ -41,16 +41,48 @@ def extract_boxes(
         w, h = rect.width / MM, rect.height / MM
         if not (12 < w < 250 and 6 < h < 180):
             continue
-        # 不按填充亮度过滤：midnight_blue 等深色主题的卡片/图例底板是深色，
-        # 但仍然有清晰的几何位置；靠位置/尺寸区分，避免深色主题拖拽和行距控件消失。
+        if w > page_w * 0.8 or h > page_h * 0.8:
+            continue
         candidates.append((rect, w, h))
 
-    for rect, w, h in candidates:
-        x, y = rect.x0 / MM, rect.y0 / MM
-        if x < 90 and y < 100 and w > 80:
-            boxes["card"] = _rect(rect)
-        elif x < 120 and y > page_h - 220 and w < 220 and h > 8:
-            boxes["legend"] = _rect(rect)
+    def _norm(value: str) -> str:
+        return "".join(str(value).split())
+
+    def _score(rect: pymupdf.Rect, expected: list[str]) -> int:
+        if not expected:
+            return 0
+        content = _norm(page.get_text("text", clip=rect) or "")
+        return sum(
+            1 for item in expected
+            if len(_norm(item)) >= 2 and _norm(item) in content
+        )
+
+    card_expected = [str(x) for x in ((texts or {}).get("card") or []) if str(x).strip()]
+    legend_expected = [str(x) for x in ((texts or {}).get("legend") or []) if str(x).strip()]
+
+    # 卡片/图例可以被拖到版面任何位置，不能再假设“左上/左下”。
+    # 优先用卡片标题、图例标题等文字把候选底板对上；文字不够时再退回几何规则。
+    used: set[int] = set()
+    for kind, expected in (("card", card_expected), ("legend", legend_expected)):
+        scored = [(_score(rect, expected), index, rect, w, h) for index, (rect, w, h) in enumerate(candidates)]
+        scored = [item for item in scored if item[0] > 0]
+        if not scored:
+            continue
+        _, index, rect, _, _ = max(scored, key=lambda item: item[0])
+        boxes[kind] = _rect(rect)
+        used.add(index)
+
+    if "card" not in boxes or "legend" not in boxes:
+        for index, (rect, w, h) in enumerate(candidates):
+            if index in used:
+                continue
+            x, y = rect.x0 / MM, rect.y0 / MM
+            if "card" not in boxes and w > 80:
+                boxes["card"] = _rect(rect)
+                used.add(index)
+            elif "legend" not in boxes and w < 220 and h > 8 and y > page_h - 220:
+                boxes["legend"] = _rect(rect)
+                used.add(index)
 
     clip = pymupdf.Rect(0, (page_h - 50) * MM, page_w * MM, page_h * MM)
     groups: dict[tuple[int, int], list] = {}

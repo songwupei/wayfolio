@@ -32,17 +32,29 @@ from .theme import PALETTE_KEYS
 _COLOR = re.compile(r"^#[0-9A-F]{6}$")
 
 
+ICON_STYLES = ("auto", "badge", "ring")
+
+
+def _icon_style(value: Any) -> str:
+    style = str(value or "auto")
+    if style not in ICON_STYLES:
+        raise ValueError(f"图标风格只能是 auto / badge / ring：{style}")
+    return style
+
+
 @dataclass
 class ThemeProfile:
     palette: dict[str, str] = field(default_factory=dict)
     display: dict[str, dict[str, Any]] = field(default_factory=dict)
     legend_hidden: list[str] = field(default_factory=list)
+    icon_style: str = "auto"
 
     def as_dict(self) -> dict:
         return {
             "palette": dict(self.palette),
             "display": copy.deepcopy(self.display),
             "legend_hidden": list(self.legend_hidden),
+            "icon_style": self.icon_style,
         }
 
 
@@ -114,6 +126,7 @@ def load_theme_profiles(path: Path | str | None, *, default_theme: str | None = 
                 palette=_palette(raw.get("palette") or {}),
                 display=_display(raw.get("display") or {}),
                 legend_hidden=[str(x) for x in (raw.get("legend_hidden") or [])],
+                icon_style=_icon_style(raw.get("icon_style")),
             )
         return result
 
@@ -151,6 +164,7 @@ def theme_profiles_from_doc(data: dict | None, *, default_theme: str | None = No
                 palette=_palette(raw.get("palette") or {}),
                 display=_display(raw.get("display") or {}),
                 legend_hidden=[str(x) for x in (raw.get("legend_hidden") or [])],
+                icon_style=_icon_style(raw.get("icon_style")),
             )
         return result
     active = str(data.get("theme") or data.get("active") or default_theme or "") or None

@@ -6,7 +6,10 @@
 
 ```text
 manifest.yaml          # 类别 → glyph / 颜色 / 文件
-badges/*.png           # 生成的 128px 徽章
+badges/*.png           # 旧版全局白底徽章（兜底）
+themes/<theme>/
+  badge/badges/*.png   # 主题化实心圆徽章
+  ring/badges/*.png    # 主题化透明底 ring
 source/fa6-*.svg       # Font Awesome 原始 SVG
 ```
 
@@ -39,10 +42,11 @@ POI icons: Font Awesome Free (CC BY 4.0)
     color: "#7A4A2A"
 ```
 
-3. 生成徽章：
+3. 生成全局兜底和主题徽章：
 
 ```bash
 python tools/build_amap_icons.py
+python tools/build_amap_icons.py --all-themes
 ```
 
 4. 在 `config/poi_layers.yaml` 中给对应类别加：
@@ -74,7 +78,12 @@ assets/beijing-subway-colors.json
 - 128×128 PNG，白圆 `r=56`，1.5px 淡灰描边；
 - glyph 约 64×64，居中，单色；
 - 地图上通过 MapLibre `icon-size` 缩放，不直接改 PNG 尺寸；
-- 深色主题不反色，白圆底保留。
+- 主题化图标由 `themes/<theme>/{badge,ring}/badges` 提供，深色主题不再用白圆底；
+- 生成：
+  ```bash
+  python tools/build_amap_icons.py --all-themes
+  ```
+  主题配置见 `themes/vector/<theme>.json` 的 `icons` 块和 `docs/icon-themes.md`。
 
 ## 与高德原图的关系
 

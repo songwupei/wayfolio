@@ -70,6 +70,7 @@ def _write_preview_theme(
     theme_name: str | None = None,
     display: dict | None = None,
     legend_hidden: list[str] | None = None,
+    icon_style: str = "auto",
 ) -> Path:
     slug = place.id.replace("/", "_")
     path = ROOT / "cache" / "editor" / slug / paper.lower() / "theme_preview.yaml"
@@ -82,6 +83,7 @@ def _write_preview_theme(
         profile.display[paper.lower()] = dict(display)
     if legend_hidden is not None:
         profile.legend_hidden = list(legend_hidden)
+    profile.icon_style = icon_style
     profiles.active = theme_name
     path.write_text(
         yaml.safe_dump(profiles.as_dict(), allow_unicode=True, sort_keys=False),
@@ -320,6 +322,7 @@ class EditorManager:
             ctx.place, ctx.paper, target.palette, theme_name,
             display=target.display.get(ctx.paper),
             legend_hidden=target.legend_hidden,
+            icon_style=target.icon_style,
         )
         ir = build_editor_ir(
             ctx.place, ctx.paper, theme_name, self.dpi, theme_override_path=override,

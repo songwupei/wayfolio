@@ -235,6 +235,15 @@ python tools/amap_labels.py merge \
 - [x] A3：四页签 + 图层面板 + POI分类/等级/地铁线路/站点过滤（铁路待做，2026-11-27）。
 - [x] A4：草稿导出与切换回滚加固（2026-11-27）：`--draft` 输出 `*_draft.pdf` 并加 DRAFT 水印；强制切换写 `pending_backup.yaml`。
 
+## POI 图标主题化（2026-11-27）
+
+- [x] 主题 JSON `icons`：badge/ring、fill/stroke/glyph、深色金色 + 餐饮 accent。
+- [x] `tools/build_amap_icons.py --all-themes` 生成 3 主题 × badge/ring。
+- [x] `VectorProvider` 按主题/风格选图标目录，`render-one.cjs` 回退全局。
+- [x] `legend.yaml` 图标路径跟随主题；缓存 key 包含图标风格。
+- [x] 编辑器主题面板“图标风格：跟随主题 / 圆形 / Ring”。
+- [x] 单测覆盖 preset、目录、图例路径、profile 往返。
+
 ## 矢量源缓存（2026-11-27）
 
 - [x] 源包方案定为 FlatGeobuf 区域包（放弃 0.02° GeoJSON 瓦片）。

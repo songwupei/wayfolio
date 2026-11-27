@@ -192,6 +192,7 @@ class ThemeProfileModel(_Base):
     palette: dict[str, str] = Field(default_factory=dict)
     display: dict[str, dict[str, Any]] = Field(default_factory=dict)
     legend_hidden: list[str] = Field(default_factory=list)
+    icon_style: Literal["auto", "badge", "ring"] = "auto"
 
     @field_validator("palette")
     @classmethod

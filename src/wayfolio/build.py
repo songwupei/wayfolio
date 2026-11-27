@@ -30,6 +30,7 @@ def make_ir(
     transit_label_path=None,
     theme_override_path=None,
     labels_override_path=None,
+    icon_style: str | None = None,
 ):
     from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
     from .config import load_bundle
@@ -55,6 +56,10 @@ def make_ir(
             theme_override_path = candidate
     profiles = load_theme_profiles(theme_override_path)
     profile = profiles.profile()
+    if icon_style == "auto":
+        icon_style = None
+    if icon_style is None and profile is not None:
+        icon_style = getattr(profile, "icon_style", "auto")
     selected_theme = profiles.active
     if selected_theme:
         theme = load_theme(selected_theme)
@@ -141,6 +146,7 @@ def make_ir(
             amap_poi_levels=(display or {}).get("amap_poi_levels"),
             amap_poi_categories=(display or {}).get("amap_poi_categories"),
             transit_lines=(display or {}).get("transit_lines"),
+            icon_style=icon_style,
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")
@@ -222,6 +228,10 @@ def make_ir(
         legend_doc = doc.get("legend", doc) or {}
         if profile is not None:
             legend_doc = apply_hidden(legend_doc, profile.legend_hidden)
+        if theme is not None:
+            from .icons import rewrite_legend_icons
+
+            legend_doc = rewrite_legend_icons(legend_doc, theme, icon_style)
         bundle["legend_content"] = legend_doc
     if layout_doc:
         bundle["layout_content"] = layout_doc

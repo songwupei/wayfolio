@@ -9,7 +9,12 @@ const server = http.createServer((req, res) => {
   if (u === '/' ) file = path.join(root, 'render.html');
   else if (u === '/config.json') { res.writeHead(200, {'Content-Type':'application/json'}); res.end(JSON.stringify(cfg)); return; }
   else if (u.startsWith('/data/')) file = path.join(cfg.dataDir, path.basename(u));
-  else if (u.startsWith('/icons/')) file = path.join(cfg.iconDir, path.basename(u));
+  else if (u.startsWith('/icons/')) {
+    file = path.join(cfg.iconDir, path.basename(u));
+    if (!fs.existsSync(file) && cfg.fallbackIconDir) {
+      file = path.join(cfg.fallbackIconDir, path.basename(u));
+    }
+  }
   else file = path.join(root, u);
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found'); return; }

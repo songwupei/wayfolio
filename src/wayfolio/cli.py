@@ -379,6 +379,7 @@ def plan(
     lang_opt: str = typer.Option("auto", "--lang", help="auto / zh / en；auto 按底图判断"),
     labels: str = typer.Option("default", "--labels", help="default / all（all 收全部 POI 等级）"),
     theme_name: str | None = typer.Option(None, "--theme", help="vector 主题名或 JSON 路径"),
+    icon_style: str | None = typer.Option(None, "--icon-style", help="badge / ring / 跟随主题"),
     out: Path = typer.Option(Path("cache/ir.json"), "--out"),
 ) -> None:
     """只生成 IR，便于调试与校验。"""
@@ -424,7 +425,7 @@ def plan(
             poster_title=poster_title, poster_title_opacity=poster_title_opacity,
             card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
             boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
-            transit_label_path=transit_label_path,
+            transit_label_path=transit_label_path, icon_style=icon_style,
         )
         problems = validate_ir(ir)
         if problems:
@@ -460,6 +461,7 @@ def _build_once(
     dpi: int,
     skip_verify: bool,
     draft: bool = False,
+    icon_style: str | None = None,
     theme=None,
     poi_data=None,
     slug_override: str | None = None,
@@ -487,7 +489,7 @@ def _build_once(
         poster_title=poster_title, poster_title_opacity=poster_title_opacity,
         card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
         boundary_path=boundary_path, legend_path=legend_path, layout_path=layout_path,
-        transit_label_path=transit_label_path,
+        transit_label_path=transit_label_path, icon_style=icon_style,
     )
     problems = validate_ir(ir)
     if problems:
@@ -615,6 +617,7 @@ def build(
     labels: str = typer.Option("default", "--labels", help="default / all（all 收全部 POI 等级）"),
     basemap_only: bool = typer.Option(False, "--basemap-only", help="只出满版底图，无网格/POI/图例"),
     theme_name: str | None = typer.Option(None, "--theme", help="vector 主题名或 JSON 路径"),
+    icon_style: str | None = typer.Option(None, "--icon-style", help="badge / ring / 跟随主题"),
     all_themes: bool = typer.Option(False, "--all-themes", help="vector 全部主题各出一份"),
     out: Path | None = typer.Option(None, "-o", "--out"),
     dpi: int = typer.Option(150, "--dpi"),
@@ -670,7 +673,7 @@ def build(
                     park=park, trip=trip, paper=paper, basemap=basemap,
                     style=style, route=route, lang_opt=lang_opt, labels=labels,
                     basemap_only=basemap_only, out=None, dpi=dpi,
-                    skip_verify=skip_verify, draft=draft, theme=theme,
+                    skip_verify=skip_verify, draft=draft, icon_style=icon_style, theme=theme,
                     poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                     card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
@@ -683,7 +686,7 @@ def build(
                 park=park, trip=trip, paper=paper, basemap=basemap,
                 style=style, route=route, lang_opt=lang_opt, labels=labels,
                 basemap_only=basemap_only, out=out, dpi=dpi,
-                skip_verify=skip_verify, draft=draft, theme=theme_obj,
+                skip_verify=skip_verify, draft=draft, icon_style=icon_style, theme=theme_obj,
                 poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                 card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,

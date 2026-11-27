@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 120 条单测
+python -m unittest discover -s tests -t .   # 127 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -112,6 +112,7 @@ wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --theme m
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # A0 紧凑标题卡（默认）
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
 wayfolio build --paper a4 --basemap vector --route amap --place $PLACE --draft                  # 草稿：DRAFT 水印
+wayfolio build --paper a3 --basemap vector --route amap --place $PLACE --theme midnight_blue --icon-style ring  # 深色 ring 图标
 wayfolio source pack --region beijing-west    # 接一次硬盘，切项目内矢量源包
 wayfolio source status                        # 看源包代/体积/源状态
 wayfolio cache status                         # 看底图渲染缓存
@@ -178,6 +179,7 @@ docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
 docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回退）
 docs/cache-prune.md  渲染缓存 manifest 与安全清理
 docs/visual-regression.md 视觉回归基线与对比命令
+docs/icon-themes.md  POI 图标主题化（badge / ring / 金色 glyph）
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）
