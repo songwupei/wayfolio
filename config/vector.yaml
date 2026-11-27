@@ -6,3 +6,8 @@ datasets:
   building: {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-Building-latest_2026.2.8/SinoGDB-Building-latest.gpkg", layer: "SinoGDB-Building-latest"}
 renderer: {engine: maplibre, mode: geojson, dpi: 300, simplify_m: 0, chromium: /usr/bin/chromium, glyphs: local, local_ideograph_font: "LXGW WenKai"}
 cache: {dir: cache/vector}
+source:
+  regions: config/source_regions.yaml
+  cache_dir: cache/sources
+  # auto: 有源包用源包，没有回退外部 GPKG；pack: 必须有源包；gpkg: 总是读外部盘
+  mode: auto

@@ -569,6 +569,11 @@ renderer:
 cache:
   dir: cache/vector
   key: [bbox, px, style_hash, data_version]
+
+source:                    # 外部 GPKG 的区域源包，见 docs/source-cache.md
+  regions: config/source_regions.yaml
+  cache_dir: cache/sources
+  mode: auto               # auto | pack | gpkg
 ```
 
 B2 时只需把 `mode` 改成 `pmtiles`，增加：

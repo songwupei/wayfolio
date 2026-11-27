@@ -143,6 +143,7 @@ class VectorConfig(BaseModel):
     datasets: dict[str, dict[str, Any]]
     renderer: dict[str, Any]
     cache: dict[str, Any] = {}
+    source: dict[str, Any] = {}
 
 
 def _load(path: Path, model):

@@ -135,6 +135,141 @@ def config_show(
     typer.echo(json.dumps(bundle, ensure_ascii=False, indent=2))
 
 
+source_app = typer.Typer(help="矢量源数据区域包（FlatGeobuf）。", no_args_is_help=True)
+app.add_typer(source_app, name="source")
+
+
+def _load_vector_config(path: Path) -> dict:
+    import yaml
+
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    if not data.get("datasets"):
+        raise ValueError(f"{path} 没有 datasets")
+    return data
+
+
+@source_app.command("pack")
+def source_pack(
+    region: str | None = typer.Option(None, "--region", "-r", help="区域名；省略则构建全部区域"),
+    refresh: bool = typer.Option(False, "--refresh", help="强制重建"),
+    vector: Path = typer.Option(Path("config/vector.yaml"), "--vector"),
+    regions: Path = typer.Option(Path("config/source_regions.yaml"), "--regions"),
+    cache_dir: Path = typer.Option(Path("cache/sources"), "--cache-dir"),
+) -> None:
+    """构建/复用区域源包。"""
+    from .source import build_region, load_regions
+
+    try:
+        cfg = _load_vector_config(vector)
+        names = [region] if region else sorted(load_regions(regions))
+    except Exception as exc:  # noqa: BLE001 - CLI 需要展示配置错误
+        typer.echo(f"source pack 失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    if not names:
+        typer.echo("没有配置区域；先编辑 config/source_regions.yaml。", err=True)
+        raise typer.Exit(2)
+    for name in names:
+        try:
+            result = build_region(
+                name,
+                cfg,
+                regions_path=regions,
+                cache_dir=cache_dir,
+                refresh=refresh,
+                log=lambda message: typer.echo(message, err=True),
+            )
+        except Exception as exc:  # noqa: BLE001
+            typer.echo(f"{name}: 失败：{exc}", err=True)
+            raise typer.Exit(2) from exc
+        action = "复用" if result.reused else "构建"
+        typer.echo(
+            f"{name}: {action} {result.dir.name}，"
+            f"{len(result.manifest['datasets'])} 个数据集，"
+            f"{result.size_bytes / 1024 / 1024:.2f} MB，"
+            f"{result.elapsed_s:.1f}s"
+        )
+
+
+@source_app.command("status")
+def source_status(
+    vector: Path = typer.Option(Path("config/vector.yaml"), "--vector"),
+    regions: Path = typer.Option(Path("config/source_regions.yaml"), "--regions"),
+    cache_dir: Path = typer.Option(Path("cache/sources"), "--cache-dir"),
+) -> None:
+    """列出区域包、体积和源数据状态。"""
+    from .source import status_all
+
+    try:
+        cfg = _load_vector_config(vector)
+        rows = status_all(cfg, regions_path=regions, cache_dir=cache_dir)
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"source status 失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    if not rows:
+        typer.echo("没有配置区域。")
+        return
+    for row in rows:
+        generation = row["generation"] or "-"
+        size = f"{row['bytes'] / 1024 / 1024:.2f} MB" if row["bytes"] else "-"
+        typer.echo(
+            f"{row['region']:16s} {row['status']:11s} {generation:30s} "
+            f"{row['datasets']} 个数据集  {size}"
+        )
+        for name, reason in row.get("stale") or []:
+            typer.echo(f"  stale: {name}（{reason}）")
+        for name, reason in row.get("unavailable") or []:
+            typer.echo(f"  unavailable: {name}（{reason}）")
+
+
+@source_app.command("check")
+def source_check(
+    region: str | None = typer.Option(None, "--region", "-r", help="区域名；省略则检查全部"),
+    strict: bool = typer.Option(False, "--strict", help="源不可用也算失败"),
+    vector: Path = typer.Option(Path("config/vector.yaml"), "--vector"),
+    regions: Path = typer.Option(Path("config/source_regions.yaml"), "--regions"),
+    cache_dir: Path = typer.Option(Path("cache/sources"), "--cache-dir"),
+) -> None:
+    """检查源包是否存在、是否落后于外部 GPKG。"""
+    from .source import check_region, load_regions
+
+    try:
+        cfg = _load_vector_config(vector)
+        names = [region] if region else sorted(load_regions(regions))
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"source check 失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    if not names:
+        typer.echo("没有配置区域。", err=True)
+        raise typer.Exit(2)
+    bad = False
+    for name in names:
+        try:
+            row = check_region(name, cfg, regions_path=regions, cache_dir=cache_dir)
+        except Exception as exc:  # noqa: BLE001
+            typer.echo(f"{name}: 失败：{exc}", err=True)
+            bad = True
+            continue
+        status = row["status"]
+        if status == "ok":
+            typer.echo(f"{name}: ok（{row['generation']}）")
+        elif status == "missing":
+            typer.echo(f"{name}: missing", err=True)
+            bad = True
+        elif status == "stale":
+            typer.echo(f"{name}: stale（{row['generation']}）", err=True)
+            for item, reason in row["stale"]:
+                typer.echo(f"  - {item}: {reason}", err=True)
+            bad = True
+        else:
+            typer.echo(
+                f"{name}: 源不可用，无法校验（沿用 {row['generation']}）", err=True
+            )
+            if strict:
+                bad = True
+    if bad:
+        raise typer.Exit(1)
+
+
 @app.command()
 def doctor(
     network: bool = typer.Option(False, "--network", help="额外探测高德静态图与 OSM 瓦片。"),

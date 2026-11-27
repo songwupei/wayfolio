@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import subprocess
+import warnings
 from pathlib import Path
 
 from PIL import Image
@@ -18,6 +19,7 @@ from shapely.geometry import LineString, box, shape
 from shapely.ops import unary_union
 
 from ..crs import BBox
+from ..source import SourcePack, load_regions, resolve_region, source_tag_for_config
 from ..style import Style
 from .provider import Basemap
 
@@ -28,6 +30,11 @@ POI_DATA = ROOT / "data" / "pois_amap.yaml"
 POI_CONFIG = ROOT / "config" / "poi_layers.yaml"
 MAX_TILE_PX = 3500
 TILE_OVERLAP = 128
+
+
+def _resolve_path(value: str | Path) -> Path:
+    path = Path(value)
+    return path if path.is_absolute() else ROOT / path
 
 
 def _mercator_y(lat: float) -> float:
@@ -85,6 +92,22 @@ class VectorProvider:
         transit_lines=None,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+        self.source_cfg = dict(self.cfg.get("source") or {})
+        self.source_mode = str(self.source_cfg.get("mode", "auto"))
+        if self.source_mode not in ("auto", "pack", "gpkg"):
+            raise ValueError("vector.source.mode 只能是 auto / pack / gpkg")
+        self.source_cache_dir = _resolve_path(self.source_cfg.get("cache_dir", "cache/sources"))
+        self.source_regions_path = _resolve_path(
+            self.source_cfg.get("regions", "config/source_regions.yaml")
+        )
+        try:
+            self.regions = load_regions(self.source_regions_path)
+        except Exception as exc:
+            warnings.warn(f"源区域配置读取失败：{exc}", RuntimeWarning, stacklevel=2)
+            self.regions = {}
+        self.datasets_tag = hashlib.sha1(
+            json.dumps(self.cfg.get("datasets") or {}, sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()[:8]
         self.theme = theme
         self.poi_data = Path(poi_data) if poi_data else POI_DATA
         self.amap_pois = amap_pois
@@ -112,6 +135,50 @@ class VectorProvider:
         self.amap_poi_levels = amap_poi_levels
         self.amap_poi_categories = amap_poi_categories
         self.transit_lines = transit_lines
+
+    def _source_pack(self, bbox: BBox) -> SourcePack | None:
+        """按页面 bbox 找区域包；找不到时按配置回退到外部 GPKG。"""
+        if self.source_mode == "gpkg":
+            return None
+        region = resolve_region(bbox.as_list(), self.regions)
+        if region is None:
+            if self.source_mode == "pack":
+                raise RuntimeError(
+                    f"没有源区域完整包含 bbox {bbox.as_list()}；"
+                    f"请检查 {self.source_regions_path} 或加宽区域"
+                )
+            if self.regions:
+                warnings.warn(
+                    f"bbox {bbox.as_list()} 不在任何源区域内，回退读取外部 GPKG",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+            return None
+        pack = SourcePack.open(region, self.source_cache_dir)
+        if pack is None:
+            if self.source_mode == "pack":
+                raise RuntimeError(
+                    f"源包 {region.name} 不存在；接上外部硬盘后运行 "
+                    f"`wayfolio source pack --region {region.name}`"
+                )
+            warnings.warn(
+                f"源包 {region.name} 不存在，回退读取外部 GPKG；"
+                f"建议运行 `wayfolio source pack --region {region.name}`",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return None
+        missing = sorted(set(self.cfg.get("datasets") or {}) - set(pack.datasets))
+        if missing:
+            message = (
+                f"源包 {region.name}/{pack.generation} 缺少数据集：{', '.join(missing)}；"
+                f"运行 `wayfolio source pack --region {region.name} --refresh`"
+            )
+            if self.source_mode == "pack":
+                raise RuntimeError(message)
+            warnings.warn(message + "，回退外部 GPKG", RuntimeWarning, stacklevel=2)
+            return None
+        return pack
 
     def fetch(
         self,
@@ -155,18 +222,62 @@ class VectorProvider:
             label_tag = hashlib.sha1(
                 json.dumps(raw, sort_keys=True, default=str).encode()
             ).hexdigest()[:10]
+        source = self._source_pack(bbox)
+        source_tag = source.tag if source is not None else source_tag_for_config(self.cfg)
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|src{source_tag}|ds{self.datasets_tag}|v21".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
         out = work / "basemap.png"
+        (work / "source.json").write_text(
+            json.dumps(
+                {
+                    "mode": "pack" if source is not None else "gpkg",
+                    "region": source.region.name if source is not None else None,
+                    "generation": source.generation if source is not None else None,
+                    "tag": source_tag,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
         if not out.exists():
             clip = box(bbox.west, bbox.south, bbox.east, bbox.north)
             road_feats = []
             for name, ds in self.cfg["datasets"].items():
-                gdf = gpd.read_file(ds["path"], layer=ds["layer"], bbox=tuple(bbox.as_list()))
+                gdf = None
+                if source is not None:
+                    try:
+                        gdf = source.read(name, bbox.as_list())
+                    except Exception as exc:
+                        if self.source_mode == "pack":
+                            raise RuntimeError(
+                                f"源包 {source.dir} 读取 {name} 失败：{exc}"
+                            ) from exc
+                        warnings.warn(
+                            f"源包 {source.generation} 读取 {name} 失败，回退外部 GPKG：{exc}",
+                            RuntimeWarning,
+                            stacklevel=2,
+                        )
+                if gdf is None:
+                    try:
+                        gdf = gpd.read_file(
+                            ds["path"], layer=ds["layer"], bbox=tuple(bbox.as_list())
+                        )
+                    except Exception as exc:
+                        hint = (
+                            f"源包 {source.generation} 中没有 {name}；"
+                            if source is not None
+                            else "没有可用源包；"
+                        )
+                        raise RuntimeError(
+                            f"读取矢量图层 {name} 失败：{ds['path']}\n"
+                            f"{hint}接上外部硬盘后运行 "
+                            f"`wayfolio source pack --region <区域>`"
+                        ) from exc
                 gdf = gdf[gdf.geometry.notna()].copy()
                 gdf["geometry"] = gdf.geometry.intersection(clip)
                 gdf = gdf[~gdf.geometry.is_empty]

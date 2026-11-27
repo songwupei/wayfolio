@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 82 条单测
+python -m unittest discover -s tests -t .   # 108 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -111,6 +111,8 @@ wayfolio build --paper a0 --basemap osm --route amap --basemap-only --place $PLA
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --theme midnight_blue  # vector 主题
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # A0 紧凑标题卡（默认）
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
+wayfolio source pack --region beijing-west    # 接一次硬盘，切项目内矢量源包
+wayfolio source status                        # 看源包代/体积/源状态
 python tools/build_basemap_book.py                                  # A4 地图册（去图例）+ 详解图例
 python tools/split_a0_basemap.py                                    # A0 底图 1:1 切成 A4 分幅
 typst compile typst/sample.typ out/sample.pdf
@@ -124,6 +126,17 @@ wayfolio plan --paper a4 --basemap osm --place beijing/haidian/zizhuyuan \
 wayfolio verify out/Beijing/Haidian/Zizhuyuan/a4/osm.pdf --ir cache/ir_a4_osm.json
 wayfolio build --paper a0 --basemap amap --route straight   # 没有高德 key 时直线兜底
 ```
+
+## 矢量源数据缓存
+
+`--basemap vector` 的 roads / landuse / water / building 来自外部 SinoGDB GPKG。接一次硬盘后运行：
+
+```bash
+wayfolio source pack --region beijing-west
+wayfolio source check
+```
+
+它会把北京西 60km² 切成约 4MB 的 FlatGeobuf 区域包，放到 `cache/sources/`；之后同一区域的地点、A3/A0、所有主题都读这份包，不再碰 `/mnt`。没有包时 `auto` 模式回退读 GPKG 并警告；`source.mode: pack` 可强制离线。细节见 [docs/source-cache.md](docs/source-cache.md)。
 
 ## 版式编辑器（实验）
 
@@ -159,6 +172,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 ```
 docs/plan.md        主方案（决策、架构、里程碑、风险）
 docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
+docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回退）
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）

@@ -1,0 +1,7 @@
+version: 1
+# 源数据区域包：一次接盘把 GPKG 切成 FlatGeobuf，放到 cache/sources。
+# 区域 bbox 要完整包含该区域所有地点的页面 bbox；新地点超出时加新区域或扩 bbox。
+regions:
+  beijing-west:
+    bbox: [116.27, 39.88, 116.35, 39.96]
+    note: 紫竹院 / 玲珑塔 / 莲花池一带

@@ -273,3 +273,14 @@ python tools/amap_labels.py merge \
 - [x] A2：legend_hidden 自动隐藏/冲突检查（2026-11-27）。
 - [x] A3：四页签 + 图层面板 + POI分类/等级/地铁线路/站点过滤（铁路待做，2026-11-27）。
 - [ ] A4：草稿导出与切换回滚加固。
+
+## 矢量源缓存（2026-11-27）
+
+- [x] 源包方案定为 FlatGeobuf 区域包（放弃 0.02° GeoJSON 瓦片）。
+- [x] `config/source_regions.yaml`：北京西 60km²，覆盖紫竹院/玲珑塔/莲花池。
+- [x] `wayfolio source pack / status / check`；manifest 记录源 last_change 与 FGB sha256。
+- [x] `VectorProvider` 优先读源包，`auto` 回退 GPKG，缓存 key 带 source_tag。
+- [x] 保留 GPKG 要素顺序，源包与直接读 GPKG 的出图逐像素一致。
+- [x] 合成 GPKG 单测 10 条；全量 108 条单测通过。
+- [ ] `cache/vector` 约 600MB 渲染缓存的 manifest + prune（下一步）。
+- [ ] 莲花池 `place.yaml` 首次接盘/高德数据补齐后，用源包跑一遍离线验证。

@@ -65,6 +65,7 @@ class TestBundle(unittest.TestCase):
         self.assertEqual(len(bundle["layers"]["order"]), 14)
         self.assertNotIn("fade", bundle["layers"]["order"])
         self.assertIn("vector", bundle)
+        self.assertEqual(bundle["vector"]["source"]["mode"], "auto")
 
 
 if __name__ == "__main__":
