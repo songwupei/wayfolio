@@ -399,10 +399,12 @@
 #let legend-cat-cols = legend-columns.at("categories", default: "auto")
 #let legend-transit-cols = legend-columns.at("transit", default: "auto")
 #let legend-line-spacing = legend-lay.at("line_spacing", default: 1.0)
+#let legend-title-gap = legend-lay.at("title_gap_mm", default: 2.5) * 1mm
+#let legend-group-gap = legend-lay.at("group_gap_mm", default: 3.0) * 1mm
 #let legend-v(x) = v(x * legend-line-spacing)
 #let legend-content = [
   #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
-  #legend-v(2.5mm)
+  #legend-v(legend-title-gap)
   #if grid-show or (levels-show and level-items.len() > 0) [
     #let grid-cell = if grid-show {
       (rect(width: 28pt, height: 15pt, stroke: 2pt + green), [#grid-label])
@@ -418,7 +420,7 @@
     )
   ]
   #if show-amap and poi-show and poi-items.len() > 0 [
-    #legend-v(3mm)
+    #legend-v(legend-group-gap)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
     #legend-v(1.2mm)
     #let cat-cells = poi-items.map(it => box[
@@ -432,7 +434,7 @@
     )
   ]
   #if show-transit and transit-items.len() > 0 [
-    #legend-v(3mm)
+    #legend-v(legend-group-gap)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
     #legend-v(1.2mm)
     #let transit-cells = transit-items.map(it => box[
@@ -446,7 +448,7 @@
     )
   ]
   #if show-trip [
-    #legend-v(3mm)
+    #legend-v(legend-group-gap)
     #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[路线]
     #legend-v(1.2mm)
     #grid(columns: (auto, auto, auto), row-gutter: 2mm * legend-line-spacing, column-gutter: 8mm,
@@ -457,7 +459,7 @@
     )
   ]
   #if show-boundary [
-    #legend-v(3mm)
+    #legend-v(legend-group-gap)
     #grid(columns: (auto, auto), column-gutter: 8mm,
       rect(width: 28pt, height: 15pt, stroke: (paint: green, thickness: 1.2pt, dash: (4pt, 2pt))), [#boundary-label],
     )

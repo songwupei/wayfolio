@@ -71,6 +71,8 @@ class LegendLayout(_Base):
     columns: LegendColumns | None = None
     background_opacity: float = Field(default=0.95, ge=0, le=1)
     border_opacity: float = Field(default=0.35, ge=0, le=1)
+    title_gap_mm: float = Field(default=2.5, ge=0, le=50)
+    group_gap_mm: float = Field(default=3.0, ge=0, le=50)
 
 
 class FooterLayout(_Base):

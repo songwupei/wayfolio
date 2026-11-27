@@ -25,6 +25,15 @@ def main() -> None:
     # 避免缩放 pm.width_mm * 1mm 这类单位换算
     src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)mm\b", r"\1mm * gs", src)
     src = re.sub(r"(?<!\* )(\d+(?:\.\d+)?)pt\b", r"\1pt * ts", src)
+    # 图例标题/分组间距是 A0 mm token，A3 也要按版心缩放（* 1mm 被负向断言跳过）。
+    src = src.replace(
+        'legend-lay.at("title_gap_mm", default: 2.5) * 1mm',
+        'legend-lay.at("title_gap_mm", default: 2.5) * 1mm * gs',
+    )
+    src = src.replace(
+        'legend-lay.at("group_gap_mm", default: 3.0) * 1mm',
+        'legend-lay.at("group_gap_mm", default: 3.0) * 1mm * gs',
+    )
     # A3 图例不要跟着版心缩到 0.342；保留约 0.85 的可读尺寸
     src = src.replace("4.4mm * gs", "4.4mm * 1.0")
     src = src.replace("9mm * gs", "9mm * 1.0")

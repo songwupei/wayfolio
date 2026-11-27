@@ -219,6 +219,8 @@ function syncInputs() {
   set("transitCols", typeof legend.columns?.transit === "number" ? legend.columns.transit : "");
   if (document.activeElement !== $("legendFit")) $("legendFit").value = legend.fit || "reflow";
   set("legendLineSpacing", legend.line_spacing ?? 1.0);
+  set("legendTitleGap", legend.title_gap_mm ?? 2.5);
+  set("legendGroupGap", legend.group_gap_mm ?? 3.0);
 
   const footer = doc.footer || {};
   const attribution = doc.attribution || {};
@@ -1319,6 +1321,8 @@ function bindAll() {
   bindAutoNumber("catCols", layoutPath("legend", "columns", "categories"));
   bindAutoNumber("transitCols", layoutPath("legend", "columns", "transit"));
   bindNumber("legendLineSpacing", layoutPath("legend", "line_spacing"));
+  bindNumber("legendTitleGap", layoutPath("legend", "title_gap_mm"));
+  bindNumber("legendGroupGap", layoutPath("legend", "group_gap_mm"));
   bindNumber("footerX", layoutPath("footer", "x_mm"));
   bindNumber("footerY", layoutPath("footer", "y_mm"));
   bindNumber("attrX", layoutPath("attribution", "x_mm"));

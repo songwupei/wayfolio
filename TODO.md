@@ -216,6 +216,8 @@ python tools/amap_labels.py merge \
 
 ## 图例通用排版（2026-11-27）
 
+- [x] 图例标题后 / 分组前独立间距：`legend.title_gap_mm`、`legend.group_gap_mm`，编辑器图例面板可调；`line_spacing` 仍为总倍率。
+
 - [x] 地铁站图标移入 POI 图例；地铁图例只保留线路。
 - [x] Typst 测量自动列数 + 等宽列；宽度 auto 用自然列宽。
 - [x] 列数支持 auto / 手动整数；拖动宽度不再覆盖手动列数。

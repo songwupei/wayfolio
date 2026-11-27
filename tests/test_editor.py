@@ -236,3 +236,16 @@ class MovedBoxTests(unittest.TestCase):
             self.assertIn("card", boxes)
             self.assertIn("legend", boxes)
             self.assertGreater(boxes["card"]["x"], 90)
+
+
+class LegendGapSchemaTests(unittest.TestCase):
+    def test_legend_gap_bounds(self):
+        from wayfolio.editor.schema import validate_docs
+
+        docs = raw_docs()
+        paper = docs["layout"]["papers"]["a3"]
+        paper["legend"] = {"title_gap_mm": 8.0, "group_gap_mm": 4.0}
+        validate_docs(docs)
+        paper["legend"]["title_gap_mm"] = -1
+        with self.assertRaises(ValidationError):
+            validate_docs(docs)
