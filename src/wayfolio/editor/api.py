@@ -70,6 +70,27 @@ def create_app(manager: EditorManager) -> FastAPI:
         profile = profiles.profile()
         return dict(profile.palette) if profile is not None else {}
 
+    def layer_options() -> dict:
+        import yaml as _yaml
+        poi_cfg = ROOT / "config" / "poi_layers.yaml"
+        categories = []
+        if poi_cfg.exists():
+            layers = _yaml.safe_load(poi_cfg.read_text(encoding="utf-8")).get("layers", {})
+            for key, value in layers.items():
+                if value.get("enabled", True):
+                    categories.append({"id": key, "label": value.get("name", key)})
+        lines = []
+        transit = manager.ctx.place.transit
+        if transit.exists():
+            data = _yaml.safe_load(transit.read_text(encoding="utf-8")) or {}
+            for m in data.get("metro", []):
+                lines.append({"id": m.get("id", ""), "label": m.get("label", m.get("name", ""))})
+        return {
+            "categories": categories,
+            "levels": [1, 2, 3],
+            "transit_lines": lines,
+        }
+
     def _label_geometry(ir: dict) -> dict:
         g = page_geometry(ir)
         return {
@@ -90,6 +111,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "pending": ctx.pending,
             "palette": effective_palette(),
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
                 ctx.docs.raw.get("legend") or {},
                 {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
@@ -159,20 +181,26 @@ def create_app(manager: EditorManager) -> FastAPI:
         t0 = time.perf_counter()
         try:
             new_raw = apply_patches(ctx.docs.raw, patches) if patches else ctx.docs.raw
-            theme_changed = any(str(item["path"]).startswith("/theme/") for item in patches)
-            display_changed = any(str(item["path"]).startswith("/display/") for item in patches)
+            paths = [str(item["path"]) for item in patches]
+            theme_changed = any(path.startswith("/theme/") for path in paths)
+            display_changed = any(path.startswith("/display/") for path in paths)
             map_display_keys = (
-                "/amap_pois", "/amap_labels", "/amap_poi_levels", "/pois",
-                "/transit", "/transit_stations",
+                "/amap_pois", "/amap_labels", "/amap_poi_levels", "/amap_poi_categories",
+                "/pois", "/transit", "/transit_stations", "/transit_lines",
+                "/rail", "/rail_lines", "/rail_stations",
             )
             map_display_changed = display_changed and any(
-                key in str(item["path"]) for item in patches for key in map_display_keys
+                key in path for path in paths for key in map_display_keys
             )
-            if theme_changed or map_display_changed:
-                if theme_changed:
-                    ir = manager.rebuild_ir(_active_palette(new_raw))
-                else:
+            map_theme_changed = theme_changed and any(
+                key in path for path in paths for key in map_display_keys
+            )
+            palette_changed = theme_changed and any("/palette/" in path for path in paths)
+            if palette_changed or map_display_changed or map_theme_changed:
+                if display_changed:
                     ir = manager.rebuild_display(new_raw)
+                else:
+                    ir = manager.rebuild_ir(_active_palette(new_raw), new_raw)
                 cfg = ir.setdefault("meta", {}).setdefault("config", {})
                 cfg["layout_content"] = new_raw["layout"]
                 cfg["card_content"] = new_raw["card"]
@@ -195,6 +223,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "pending": ctx.pending,
             "palette": effective_palette(),
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
                 ctx.docs.raw.get("legend") or {},
                 {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
@@ -235,6 +264,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "pending": ctx.pending,
             "palette": effective_palette(),
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
                 ctx.docs.raw.get("legend") or {},
                 {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
@@ -293,6 +323,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             changes = save_patches(ctx.docs, patches)
             fresh = load_docs(ctx.place)
             ctx.docs.raw = fresh.raw
+            manager.ensure_theme_doc(ctx.docs)
             ctx.saved = copy.deepcopy(ctx.docs.raw)
             ctx.pending.clear()
             if labels_changed:
@@ -312,6 +343,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             "rev": result["rev"], "boxes": result["boxes"],
             "palette": effective_palette(),
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
                 ctx.docs.raw.get("legend") or {},
                 {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},
@@ -336,6 +368,7 @@ def create_app(manager: EditorManager) -> FastAPI:
         had_labels = any(path.startswith("/labels/") for path in ctx.pending)
         fresh = load_docs(ctx.place)
         ctx.docs.raw = fresh.raw
+        manager.ensure_theme_doc(ctx.docs)
         ctx.saved = copy.deepcopy(ctx.docs.raw)
         ctx.pending.clear()
         if had_labels:
@@ -360,6 +393,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             **result, "docs": ctx.docs.raw, "pending": ctx.pending,
             "palette": effective_palette(),
             "legend_hidden": _active_profile().legend_hidden if _active_profile() else [],
+            "layer_options": layer_options(),
             "legend_conflicts": legend_conflicts(
                 ctx.docs.raw.get("legend") or {},
                 {ctx.paper: (ctx.session.ir.get("meta", {}).get("config", {}).get("display") or {})},

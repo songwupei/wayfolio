@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>途册 · 版式编辑器</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/static/style.css?v=20261127e">
+  <link rel="stylesheet" href="/static/style.css?v=20261127f">
 </head>
 <body>
   <a class="skip-link" href="#panel">跳到设置面板</a>
@@ -41,7 +41,14 @@
         </div>
         <button id="panelClose" class="panel-close" type="button" aria-label="关闭设置面板" title="关闭">×</button>
       </div>
-      <section>
+      <nav class="panel-tabs" role="tablist" aria-label="设置分类">
+        <button class="panel-tab active" type="button" role="tab" data-tab="layout" aria-selected="true">版式</button>
+        <button class="panel-tab" type="button" role="tab" data-tab="labels" aria-selected="false">标签</button>
+        <button class="panel-tab" type="button" role="tab" data-tab="layers" aria-selected="false">图层</button>
+        <button class="panel-tab" type="button" role="tab" data-tab="theme" aria-selected="false">主题</button>
+      </nav>
+
+      <section id="sessionSection">
         <h2>会话</h2>
         <div class="row">
           <label>地点<select id="placeSelect"></select></label>
@@ -51,6 +58,12 @@
           </select></label>
         </div>
         <button id="switchBtn">切换地点 / 纸型</button>
+      </section>
+
+      <section id="layerSection">
+        <h2>图层 <span id="layerTheme" class="layer-theme"></span></h2>
+        <p class="muted">图层随主题保存；关掉图层时，对应图例项会自动隐藏。</p>
+        <div id="layerEditor" class="layer-editor"></div>
       </section>
 
       <section id="labelSection" style="display:none">
@@ -154,7 +167,7 @@
         </details>
       </section>
 
-      <section>
+      <section id="legendSection">
         <h2>图例</h2>
         <div id="legendEditor" class="legend-editor"></div>
         <div class="row">
@@ -176,7 +189,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="themeSection">
         <h2>配色</h2>
         <label>主题<select id="themeSelect"></select></label>
         <p id="themeDesc" class="muted"></p>
@@ -185,7 +198,7 @@
         <p class="muted">改色会重绘矢量底图，约 10–30s；保存后写入地点级 theme_override.yaml。</p>
       </section>
 
-      <section>
+      <section id="footerSection">
         <h2>页脚 / 出处</h2>
         <label class="check"><input id="footerShow" type="checkbox"> 显示页脚</label>
         <div class="row">
@@ -211,6 +224,6 @@
     <form method="dialog"><button>关闭</button></form>
   </dialog>
 
-  <script type="module" src="/static/app.js?v=20261127e"></script>
+  <script type="module" src="/static/app.js?v=20261127f"></script>
 </body>
 </html>

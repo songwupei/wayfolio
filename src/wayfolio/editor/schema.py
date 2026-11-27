@@ -167,8 +167,13 @@ class DisplaySection(_Base):
     amap_pois: bool | None = None
     amap_labels: bool | None = None
     amap_poi_levels: list[int] | None = None
+    amap_poi_categories: list[str] | None = None
     transit: bool | None = None
     transit_stations: bool | None = None
+    transit_lines: list[str] | None = None
+    rail: bool | None = None
+    rail_lines: list[str] | None = None
+    rail_stations: bool | None = None
     trip: bool | None = None
     boundary: bool | None = None
     grid: bool | None = None

@@ -81,6 +81,8 @@ class VectorProvider:
         road_label_max_per_name: int = 2,
         labels_override=None,
         amap_poi_levels=None,
+        amap_poi_categories=None,
+        transit_lines=None,
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.theme = theme
@@ -108,6 +110,8 @@ class VectorProvider:
         self.road_label_max_per_name = road_label_max_per_name
         self.labels_override = labels_override
         self.amap_poi_levels = amap_poi_levels
+        self.amap_poi_categories = amap_poi_categories
+        self.transit_lines = transit_lines
 
     def fetch(
         self,
@@ -152,7 +156,7 @@ class VectorProvider:
                 json.dumps(raw, sort_keys=True, default=str).encode()
             ).hexdigest()[:10]
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
+            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|{provider_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|v20".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -248,6 +252,9 @@ class VectorProvider:
                     if is_poi and self.amap_poi_levels is not None:
                         if int(item.get("level", 1)) not in self.amap_poi_levels:
                             continue
+                    if is_poi and self.amap_poi_categories is not None:
+                        if str(item.get("category", "")) not in self.amap_poi_categories:
+                            continue
                     override = None
                     if self.labels_override is not None:
                         source = (
@@ -303,6 +310,8 @@ class VectorProvider:
                 colors = {m.get("id"): m.get("color", "#666666") for m in tdata.get("metro", [])}
                 for m in tdata.get("metro", []):
                     if not m.get("show", True):
+                        continue
+                    if self.transit_lines is not None and m.get("id") not in self.transit_lines:
                         continue
                     for coords in m.get("lines", []):
                         if len(coords) >= 2:
@@ -362,6 +371,9 @@ class VectorProvider:
                     for st in tdata.get("stations", []):
                         if not st.get("show", True):
                             continue
+                        if self.transit_lines is not None:
+                            if not any(line in self.transit_lines for line in st.get("lines", [])):
+                                continue
                         lines = st.get("lines", [])
                         lon, lat = st.get("lonlat", [0, 0])
                         eps = 0.0012
