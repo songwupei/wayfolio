@@ -263,7 +263,7 @@ function renderThemeOptions() {
 async function switchTheme() {
   const theme = $("themeSelect").value;
   if (!theme || theme === (S.options?.theme || S.docs?.theme?.theme)) return;
-  if (!confirm("切换主题会清空当前手动改色，确定？")) {
+  if (!confirm("切换主题会保存当前主题配置，并恢复目标主题上次调整版本，确定？")) {
     renderThemeOptions();
     return;
   }

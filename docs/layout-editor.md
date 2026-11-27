@@ -459,7 +459,7 @@ git switch -c feat/layout-editor
 ### 主题选择
 
 - 编辑器“配色”顶部新增主题下拉，选项来自 `themes/vector/*.json`；
-- 切换主题会重建 IR + 底图，并**清空手动改色**（用户确认的策略）；
+- 切换主题会重建 IR + 底图，并**恢复该主题上次调整的 palette/display profile**；不再清空；
 - 主题名写入 `theme_override.yaml`：
   ```yaml
   version: 1
