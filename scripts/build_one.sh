@@ -22,6 +22,7 @@ PLACE="${PLACE:-beijing/haidian/zizhuyuan}"
 ROUTE="${ROUTE:-amap}"
 POSTER_TITLE="${POSTER_TITLE:-compact}"
 OUT="${OUT:-}"
+DRAFT="${DRAFT:-0}"
 
 if [[ ! -x .venv/bin/python ]]; then
   echo "找不到 .venv，请先运行：bash scripts/bootstrap.sh" >&2
@@ -45,6 +46,10 @@ cmd=(.venv/bin/python -m wayfolio build
   --dpi "$DPI"
   --poster-title "$POSTER_TITLE"
 )
+
+if [[ "$DRAFT" == "1" ]]; then
+  cmd+=(--draft)
+fi
 
 if [[ -n "$OUT" ]]; then
   cmd+=(-o "$OUT")

@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 119 条单测
+python -m unittest discover -s tests -t .   # 120 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -111,6 +111,7 @@ wayfolio build --paper a0 --basemap osm --route amap --basemap-only --place $PLA
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --theme midnight_blue  # vector 主题
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # A0 紧凑标题卡（默认）
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
+wayfolio build --paper a4 --basemap vector --route amap --place $PLACE --draft                  # 草稿：DRAFT 水印
 wayfolio source pack --region beijing-west    # 接一次硬盘，切项目内矢量源包
 wayfolio source status                        # 看源包代/体积/源状态
 wayfolio cache status                         # 看底图渲染缓存

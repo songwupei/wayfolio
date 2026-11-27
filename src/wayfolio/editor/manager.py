@@ -197,6 +197,16 @@ class EditorManager:
             return
         if self.ctx.pending and not force:
             raise ValueError("当前有未保存改动，请先保存或强制切换")
+        if self.ctx.pending and force:
+            # 强制切换会丢弃未保存改动；先落一份可恢复的 YAML 草稿。
+            slug = self.ctx.place.id.replace("/", "_")
+            backup = ROOT / "cache" / "editor" / slug / self.paper / "pending_backup.yaml"
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            backup.write_text(
+                yaml.safe_dump(self.ctx.docs.raw, allow_unicode=True, sort_keys=False),
+                encoding="utf-8",
+            )
+            self.last_switch_backup = backup
         new_ctx = self._build(resolve_place(place_id), paper)
         old = self.ctx
         self.ctx = new_ctx
@@ -254,11 +264,13 @@ class EditorManager:
             display=self._display_for(self.ctx.place, self.ctx.paper, docs),
         )
 
-    def export_pdf(self) -> dict:
+    def export_pdf(self, draft: bool = False) -> dict:
         theme = self.theme_name or "mediterranean_summer_plus"
         t0 = time.perf_counter()
         env = os.environ.copy()
         env["PLACE"] = self.ctx.place.id
+        if draft:
+            env["DRAFT"] = "1"
         proc = subprocess.run(
             ["bash", "scripts/build_one.sh", self.ctx.paper, theme, str(self.dpi)],
             cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
@@ -270,6 +282,8 @@ class EditorManager:
         name = f"vector_{theme}"
         if self.dpi != 150:
             name += f"_{self.dpi}dpi"
+        if draft:
+            name += "_draft"
         pdf = ROOT / "out" / slug / self.ctx.paper / f"{name}.pdf"
         return {
             "ok": True,

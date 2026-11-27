@@ -459,6 +459,7 @@ def _build_once(
     out: Path | None,
     dpi: int,
     skip_verify: bool,
+    draft: bool = False,
     theme=None,
     poi_data=None,
     slug_override: str | None = None,
@@ -476,7 +477,7 @@ def _build_once(
     transit_label_path=None,
 ) -> Path:
     from .ir import validate_ir, write_ir
-    from .postprocess import add_bookmarks
+    from .postprocess import add_bookmarks, stamp_draft
     from .verify import verify as run_verify
 
     lang = resolve_lang(basemap, lang_opt)
@@ -532,6 +533,8 @@ def _build_once(
     if out is None and dpi != 150:
         # 150dpi 是默认产物名；300dpi 等加后缀，避免覆盖正式版。
         target = target.with_name(f"{target.stem}_{dpi}dpi{target.suffix}")
+    if draft:
+        target = target.with_name(f"{target.stem}_draft{target.suffix}")
     target.parent.mkdir(parents=True, exist_ok=True)
 
     typst = shutil.which("typst")
@@ -556,6 +559,8 @@ def _build_once(
         raise ValueError("Typst 编译失败：\n" + (exc.stderr or "")[:2000]) from exc
 
     add_bookmarks(target, ir)
+    if draft:
+        stamp_draft(target)
     meta = ir["meta"]
     typer.echo(
         f"已生成 {target}：{meta['page_count']} 页，{meta.get('lang', 'zh')} 版，"
@@ -613,6 +618,7 @@ def build(
     all_themes: bool = typer.Option(False, "--all-themes", help="vector 全部主题各出一份"),
     out: Path | None = typer.Option(None, "-o", "--out"),
     dpi: int = typer.Option(150, "--dpi"),
+    draft: bool = typer.Option(False, "--draft", help="加 DRAFT 水印，输出 *_draft.pdf"),
     skip_verify: bool = typer.Option(False, "--skip-verify"),
 ) -> None:
     """一条命令：IR → Typst → 书签 → 校验。"""
@@ -664,7 +670,7 @@ def build(
                     park=park, trip=trip, paper=paper, basemap=basemap,
                     style=style, route=route, lang_opt=lang_opt, labels=labels,
                     basemap_only=basemap_only, out=None, dpi=dpi,
-                    skip_verify=skip_verify, theme=theme,
+                    skip_verify=skip_verify, draft=draft, theme=theme,
                     poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                     poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                     card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,
@@ -677,7 +683,7 @@ def build(
                 park=park, trip=trip, paper=paper, basemap=basemap,
                 style=style, route=route, lang_opt=lang_opt, labels=labels,
                 basemap_only=basemap_only, out=out, dpi=dpi,
-                skip_verify=skip_verify, theme=theme_obj,
+                skip_verify=skip_verify, draft=draft, theme=theme_obj,
                 poi_data=poi_data, slug_override=slug_override, place_id=place_id,
                 poster_title=poster_title, poster_title_opacity=poster_title_opacity,
                 card_path=card_path, footer_path=footer_path, display=display, transit_path=transit_path,

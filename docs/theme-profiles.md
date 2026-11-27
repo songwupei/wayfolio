@@ -170,4 +170,4 @@ display:
 
 - 铁路 rail 数据/过滤；
 - 图例反向保护的自动化测试；
-- 草稿导出（A4）。
+- ~~草稿导出（A4）~~：已支持 `wayfolio build --draft` / `DRAFT=1 build_one.sh`，输出 `*_draft.pdf` 并加 DRAFT 水印；强制切换会先把未保存文档备份到 `cache/editor/<place>/<paper>/pending_backup.yaml`。

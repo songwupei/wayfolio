@@ -57,3 +57,26 @@ def add_bookmarks(pdf_path: Path, ir: dict) -> None:
     doc.save(tmp, garbage=4, deflate=True)
     doc.close()
     tmp.replace(pdf_path)
+
+
+def stamp_draft(pdf_path: Path, text: str = "DRAFT · NOT FOR PRINT") -> None:
+    """给草稿 PDF 加浅红水印；不改变页数/书签。"""
+    pdf_path = Path(pdf_path)
+    doc = pymupdf.open(pdf_path)
+    for page in doc:
+        width, height = page.rect.width, page.rect.height
+        size = max(18.0, min(width, height) * 0.045)
+        text_width = pymupdf.get_text_length(text, fontname="helv", fontsize=size)
+        page.insert_text(
+            ((width - text_width) / 2, height * 0.055),
+            text,
+            fontname="helv",
+            fontsize=size,
+            color=(0.72, 0.08, 0.08),
+            fill_opacity=0.45,
+            overlay=True,
+        )
+    tmp = pdf_path.with_suffix(".draft.tmp.pdf")
+    doc.save(tmp, garbage=4, deflate=True)
+    doc.close()
+    tmp.replace(pdf_path)

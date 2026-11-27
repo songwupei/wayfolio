@@ -249,7 +249,7 @@ python tools/amap_labels.py merge \
 - [x] 切主题后立即原子写 YAML。
 - [x] A2：legend_hidden 自动隐藏/冲突检查（2026-11-27）。
 - [x] A3：四页签 + 图层面板 + POI分类/等级/地铁线路/站点过滤（铁路待做，2026-11-27）。
-- [ ] A4：草稿导出与切换回滚加固。
+- [x] A4：草稿导出与切换回滚加固（2026-11-27）：`--draft` 输出 `*_draft.pdf` 并加 DRAFT 水印；强制切换写 `pending_backup.yaml`。
 
 ## 矢量源缓存（2026-11-27）
 
@@ -258,7 +258,7 @@ python tools/amap_labels.py merge \
 - [x] `wayfolio source pack / status / check`；manifest 记录源 last_change 与 FGB sha256。
 - [x] `VectorProvider` 优先读源包，`auto` 回退 GPKG，缓存 key 带 source_tag。
 - [x] 保留 GPKG 要素顺序，源包与直接读 GPKG 的出图逐像素一致。
-- [x] 合成 GPKG 单测 10 条；全量 119 条单测通过。
+- [x] 合成 GPKG 单测 10 条；全量 120 条单测通过。
 - [x] `cache/vector` 渲染缓存 manifest + `cache status/prune`（2026-11-27）。
 - [x] 三个地点源包覆盖：紫竹院/玲珑塔/莲花池要素数与 GPKG 一致；紫竹院 A3/A0、玲珑塔 A3 整版通过。
 - [x] 莲花池 `place.yaml` 首次接盘 + 源包整版离线验证（2026-11-27）：边界取自 SinoGDB 公园面，8 个手工 POI + 10 个高德 POI + 一日 trip；A3/A0/A4 `verify` 通过，A3 断盘构建通过。

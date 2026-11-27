@@ -147,3 +147,21 @@ class PatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DraftExportTests(unittest.TestCase):
+    def test_stamp_draft_watermark(self):
+        import pymupdf
+        from wayfolio.postprocess import stamp_draft
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "draft.pdf"
+            doc = pymupdf.open()
+            page = doc.new_page()
+            page.insert_text((72, 72), "hello")
+            doc.save(path)
+            doc.close()
+            stamp_draft(path)
+            text = pymupdf.open(path)[0].get_text()
+            self.assertIn("DRAFT", text)
+            self.assertIn("hello", text)

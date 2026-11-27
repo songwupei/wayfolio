@@ -43,6 +43,10 @@ class RestoreBody(BaseModel):
     docs: dict[str, Any]
 
 
+class ExportBody(BaseModel):
+    draft: bool = False
+
+
 class ThemeBody(BaseModel):
     theme: str
 
@@ -353,11 +357,11 @@ def create_app(manager: EditorManager) -> FastAPI:
         }
 
     @app.post("/api/export")
-    def export():
+    def export(body: ExportBody | None = None):
         if manager.ctx.pending:
             raise HTTPException(409, "有未保存改动，请先保存到 YAML")
         try:
-            return manager.export_pdf()
+            return manager.export_pdf(draft=bool(body and body.draft))
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, str(exc)) from exc
 
