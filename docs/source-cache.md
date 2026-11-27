@@ -135,6 +135,6 @@ SinoGDB 派生数据默认只放 `cache/sources`，不提交、不再分发。�
 | --- | ---: | ---: | ---: | ---: | --- |
 | 紫竹院 | 292 | 47 | 5 | 109 | A3/A0 `plan` + A3 PDF `verify` 通过 |
 | 玲珑塔 | 24 | 5 | 1 | 0 | A3 `plan` 通过，`source.json` = pack |
-| 莲花池 | 377 | 58 | 1 | 117 | bbox 覆盖 + 底图渲染通过 |
+| 莲花池 | 377 | 58 | 1 | 117 | A3/A0/A4 整版 + 断盘 A3 通过 |
 
-莲花池目前还没有 `data/places.yaml` 条目和 `place.yaml`/`trip.yaml`，所以只验证到“源包覆盖 + 底图能出”，没有做整版海报。等莲花池数据入库后再补整版离线验证。
+莲花池已用公园 landuse 面建 `boundary.geojson`、高德 POI、一日 trip 接入 `data/places.yaml`；A3/A0/A4 均整版出图并 `verify` 通过，A3 在 GPKG 路径改成 `/nonexistent` 时仍能构建，验证源包离线可用。数据为初版，边界需目视复核。
