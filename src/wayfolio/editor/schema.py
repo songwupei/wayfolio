@@ -181,8 +181,27 @@ class DisplayDoc(_Base):
     display: dict[str, DisplaySection] = Field(default_factory=dict)
 
 
+class ThemeProfileModel(_Base):
+    palette: dict[str, str] = Field(default_factory=dict)
+    display: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    legend_hidden: list[str] = Field(default_factory=list)
+
+    @field_validator("palette")
+    @classmethod
+    def _profile_palette(cls, v: dict[str, str]) -> dict[str, str]:
+        for key, value in v.items():
+            if key not in PALETTE_KEYS:
+                raise ValueError(f"未知主题色：{key}")
+            if not isinstance(value, str) or len(value) != 7 or not value.startswith("#"):
+                raise ValueError(f"颜色 {key}={value} 不是 #RRGGBB")
+        return v
+
+
 class ThemeOverride(_Base):
-    version: int = 1
+    version: int = 3
+    active: str | None = None
+    profiles: dict[str, ThemeProfileModel] = Field(default_factory=dict)
+    # legacy v1 fields
     theme: str | None = None
     palette: dict[str, str] = Field(default_factory=dict)
 

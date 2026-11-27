@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from ..labels import label_catalog, labels_from_doc, page_geometry, road_catalog, transit_catalog
 from ..theme import PALETTE_KEYS
+from ..theme_profiles import theme_profiles_from_doc
 from .manager import EditorManager
 from .patch import apply_patches, diff_docs, load_docs, save_patches
 from .schema import validate_docs
@@ -58,6 +59,11 @@ def create_app(manager: EditorManager) -> FastAPI:
         cfg = manager.session.ir.get("meta", {}).get("config", {})
         palette = cfg.get("style", {}).get("palette", {})
         return {key: palette[key] for key in PALETTE_KEYS if key in palette}
+
+    def _active_palette(raw: dict) -> dict[str, str]:
+        profiles = theme_profiles_from_doc(raw.get("theme") or {})
+        profile = profiles.profile()
+        return dict(profile.palette) if profile is not None else {}
 
     def _label_geometry(ir: dict) -> dict:
         g = page_geometry(ir)
@@ -153,7 +159,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             )
             if theme_changed or map_display_changed:
                 if theme_changed:
-                    ir = manager.rebuild_ir(new_raw["theme"].get("palette", {}))
+                    ir = manager.rebuild_ir(_active_palette(new_raw))
                 else:
                     ir = manager.rebuild_display(new_raw)
                 cfg = ir.setdefault("meta", {}).setdefault("config", {})
@@ -312,7 +318,7 @@ def create_app(manager: EditorManager) -> FastAPI:
             cfg["legend_content"] = ctx.docs.raw["legend"]
             result = ctx.session.rebuild(ir)
         elif had_theme:
-            ir = manager.rebuild_ir(ctx.docs.raw["theme"].get("palette", {}))
+            ir = manager.rebuild_ir(_active_palette(ctx.docs.raw))
             cfg = ir.setdefault("meta", {}).setdefault("config", {})
             cfg["layout_content"] = ctx.docs.raw["layout"]
             cfg["card_content"] = ctx.docs.raw["card"]

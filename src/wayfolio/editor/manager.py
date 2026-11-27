@@ -14,7 +14,8 @@ import yaml
 from ..build import make_ir
 from ..display import load_display
 from ..place import Place, available_places, resolve_place
-from ..theme import available_themes, load_theme, load_theme_name
+from ..theme import available_themes, load_theme
+from ..theme_profiles import ThemeProfile, load_theme_profiles, theme_profiles_from_doc, write_theme_profiles
 from .patch import Docs, load_docs
 from .preview import PreviewSession, content_texts
 
@@ -61,16 +62,25 @@ def build_editor_ir(
     return ir
 
 
-def _write_preview_theme(place: Place, paper: str, palette: dict[str, str], theme_name: str | None = None) -> Path:
+def _write_preview_theme(
+    place: Place,
+    paper: str,
+    palette: dict[str, str],
+    theme_name: str | None = None,
+    display: dict | None = None,
+) -> Path:
     slug = place.id.replace("/", "_")
     path = ROOT / "cache" / "editor" / slug / paper.lower() / "theme_preview.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = {"version": 1}
-    if theme_name:
-        data["theme"] = theme_name
-    data["palette"] = palette
+    profiles = load_theme_profiles(place.theme_override, default_theme=theme_name)
+    profile = profiles.profile(theme_name, create=True)
+    assert profile is not None
+    profile.palette = dict(palette)
+    if display:
+        profile.display[paper.lower()] = dict(display)
+    profiles.active = theme_name
     path.write_text(
-        yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
+        yaml.safe_dump(profiles.as_dict(), allow_unicode=True, sort_keys=False),
         encoding="utf-8",
     )
     return path
@@ -90,8 +100,8 @@ class Context:
 
 class EditorManager:
     def __init__(self, place_id: str, paper: str, theme_name: str | None, dpi: int = 150):
-        saved_theme = load_theme_name(resolve_place(place_id).theme_override)
-        self.theme_name = saved_theme or theme_name
+        saved_profiles = load_theme_profiles(resolve_place(place_id).theme_override)
+        self.theme_name = saved_profiles.active or theme_name
         self.dpi = dpi
         self.place_id = place_id
         self.paper = paper.lower()
@@ -102,8 +112,23 @@ class EditorManager:
         merged.update((docs.raw.get("display", {}).get("display", {}) or {}).get(paper, {}) or {})
         return merged
 
+    def _ensure_theme_doc(self, place: Place, docs) -> None:
+        profiles = theme_profiles_from_doc(
+            docs.raw.get("theme"), default_theme=self.theme_name,
+        )
+        if not profiles.active:
+            profiles.active = self.theme_name
+        if profiles.active and profiles.profile(profiles.active) is None:
+            profile = profiles.profile(profiles.active, create=True)
+            assert profile is not None
+            profile.display = {
+                p: copy.deepcopy(self._display_for(place, p, docs)) for p in PAPERS
+            }
+        docs.raw["theme"] = profiles.as_dict()
+
     def _build(self, place: Place, paper: str) -> Context:
         docs = load_docs(place)
+        self._ensure_theme_doc(place, docs)
         ir = build_editor_ir(
             place, paper, self.theme_name, self.dpi,
             display=self._display_for(place, paper, docs),
@@ -209,9 +234,25 @@ class EditorManager:
     def switch_theme(self, theme_name: str) -> dict:
         from ..theme import load_theme as _load
         _load(theme_name)  # 校验存在
-        self.theme_name = theme_name
         ctx = self.ctx
-        override = _write_preview_theme(ctx.place, ctx.paper, {}, theme_name)
+        profiles = theme_profiles_from_doc(ctx.docs.raw.get("theme"), default_theme=self.theme_name)
+        current_name = self.theme_name
+        displays = {
+            p: copy.deepcopy(self._display_for(ctx.place, p, ctx.docs))
+            for p in PAPERS
+        }
+        current = profiles.profile(current_name, create=True)
+        if current is not None:
+            current.display.update(displays)
+        target = profiles.profile(theme_name, create=True)
+        assert target is not None
+        for p, display in displays.items():
+            if p not in target.display:
+                target.display[p] = display
+        override = _write_preview_theme(
+            ctx.place, ctx.paper, target.palette, theme_name,
+            display=target.display.get(ctx.paper),
+        )
         ir = build_editor_ir(
             ctx.place, ctx.paper, theme_name, self.dpi, theme_override_path=override,
             display=self._display_for(ctx.place, ctx.paper, ctx.docs),
@@ -221,7 +262,12 @@ class EditorManager:
         cfg["card_content"] = ctx.docs.raw["card"]
         cfg["footer_content"] = ctx.docs.raw["footer"]
         cfg["legend_content"] = ctx.docs.raw["legend"]
-        ctx.docs.raw["theme"] = {"version": 1, "theme": theme_name, "palette": {}}
+        profiles.active = theme_name
+        write_theme_profiles(ctx.place.theme_override, profiles)
+        ctx.docs.raw["theme"] = profiles.as_dict()
+        ctx.saved["theme"] = copy.deepcopy(ctx.docs.raw["theme"])
+        self.theme_name = theme_name
+        ctx.theme_name = theme_name
         return ctx.session.rebuild(ir)
 
     def options(self) -> dict:

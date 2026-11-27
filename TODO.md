@@ -263,3 +263,13 @@ python tools/amap_labels.py merge \
 
 - [x] 新增 `.agents/skills/design-ux`：SKILL.md + 审计清单 + patterns + tokens + Wayfolio 案例。
 - [x] 已复制到 `~/.dsh/skills/design-ux`，可跨项目复用（源版本在项目内）。
+
+## 主题 profiles A1（2026-11-27）
+
+- [x] `theme_override.yaml` v3：active + profiles（palette/display/legend_hidden）。
+- [x] v1 兼容迁移；a3/a0 display 快照。
+- [x] 切主题恢复该主题调整版本，不再清空。
+- [x] 切主题后立即原子写 YAML。
+- [ ] A2：legend_hidden 自动隐藏/一致性检查。
+- [ ] A3：图层面板 + POI/地铁/铁路过滤。
+- [ ] A4：草稿导出与切换回滚加固。

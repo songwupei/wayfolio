@@ -56,13 +56,25 @@ def load_docs(place: Place) -> Docs:
     raw = {}
     for name, path in files.items():
         if not path.exists() and name == "theme":
-            raw[name] = {"version": 1, "palette": {}}
+            raw[name] = {"version": 3, "active": None, "profiles": {}}
         elif not path.exists() and name == "labels":
             raw[name] = {"version": 1, "labels": {}, "poi_labels": {}, "roads": [], "transit": []}
         elif not path.exists() and name == "display":
             raw[name] = {"version": 1, "display": {"a3": {}, "a0": {}}}
         else:
             raw[name] = _read(path, ROOT_KEYS[name])
+    theme = raw.get("theme") or {}
+    if int(theme.get("version", 1)) < 3 or "profiles" not in theme:
+        active = theme.get("theme") or theme.get("active")
+        palette = theme.get("palette") or {}
+        profiles = {}
+        if active:
+            profiles[str(active)] = {
+                "palette": palette,
+                "display": {},
+                "legend_hidden": [],
+            }
+        raw["theme"] = {"version": 3, "active": active, "profiles": profiles}
     validate_docs(raw)
     return Docs(place=place, raw=raw, files=files)
 
