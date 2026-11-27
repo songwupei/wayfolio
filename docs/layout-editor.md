@@ -488,3 +488,23 @@ git switch -c feat/layout-editor
 - 没有 `theme:` 的旧 `theme_override.yaml` 继续按 palette 覆盖；
 - 没有 `amap_poi_levels` 的旧 `display.yaml` 默认 `[1,2,3]`；
 - 正式出图默认值不变：`fit=reflow`、`amap_poi_levels=[1,2,3]`。
+
+## 27. 图例通用自动排版（2026-11-27）
+
+### 地铁站图标
+
+- “地铁站”从地铁线路 grid 移到 **POI 分类图例**，使用 `badges/metro.png`；
+- 地铁图例只保留 4/9/16 线路，避免“地铁站 + 3 条线 = 4 个 cell”占两行。
+
+### Typst 测量自动列数
+
+- `legend-auto-grid(cells, avail-w, gap, row-gap, manual)`：
+  - 收集真实 cell（隐藏项已过滤）；
+  - `measure` 每个 cell，取最大宽度；
+  - 用可用宽度算列数，等宽 `(1fr,) * n`；
+  - 图例宽度 auto 时使用自然列宽 `(auto,) * n`，避免 `1fr` 把图例撑满整页。
+- 分类、地铁都走这套；levels/boundary 仍是固定 2–3 列。
+- `columns.categories/transit` 支持 `auto` 或整数；默认 `auto`。
+- 编辑器拖动宽度不再写列数；面板填空 = 自动，填数字 = 手动锁定。
+- 修复：宽度 auto 时 `(1fr,)` 曾把图例撑成页面宽，框检测失败；已改为自然列宽。
+- 验证：A3 图例宽 58.8 / 120mm，A0 默认，均能正常出框；地铁 3 条一行。
