@@ -214,6 +214,13 @@ python tools/amap_labels.py merge \
 - [x] 按 UI Design Brain / UI Skills / Frontend Design 原则重做 web/editor 视觉与响应式。
 - [x] 侧栏卡片化、输入 focus ring、焦点可见、移动端抽屉、状态区 aria-live。
 
+## 图例逐项显隐（2026-11-27）
+
+- [x] `legend.title_show` + 分类/地铁 `title_show`，总标题/分组标题可单独隐藏。
+- [x] 编辑器暴露 `levels.items` 逐项、分类/地铁标题文字、网格/边界文字。
+- [x] 全部显示/全部隐藏；空组自动收起，全空时图例底板隐藏。
+- [x] 图例与地图图层解耦：图例只看自身开关。
+
 ## 图例通用排版（2026-11-27）
 
 - [x] 图例标题后 / 分组前独立间距：`legend.title_gap_mm`、`legend.group_gap_mm`，编辑器图例面板可调；`line_spacing` 仍为总倍率。

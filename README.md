@@ -98,7 +98,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 128 条单测
+python -m unittest discover -s tests -t .   # 129 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -180,6 +180,7 @@ docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回�
 docs/cache-prune.md  渲染缓存 manifest 与安全清理
 docs/visual-regression.md 视觉回归基线与对比命令
 docs/icon-themes.md  POI 图标主题化（badge / ring / 金色 glyph）
+docs/legend-controls.md 图例逐项显隐与空组收起
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）

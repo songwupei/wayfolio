@@ -249,3 +249,15 @@ class LegendGapSchemaTests(unittest.TestCase):
         paper["legend"]["title_gap_mm"] = -1
         with self.assertRaises(ValidationError):
             validate_docs(docs)
+
+
+class LegendVisibilityPatchTests(unittest.TestCase):
+    def test_title_show_patches(self):
+        out = apply_patches(raw_docs(), [
+            {"path": "/legend/title_show", "value": False},
+            {"path": "/legend/categories/title_show", "value": True},
+            {"path": "/legend/transit/title_show", "value": False},
+        ])
+        self.assertFalse(out["legend"]["title_show"])
+        self.assertTrue(out["legend"]["categories"]["title_show"])
+        self.assertFalse(out["legend"]["transit"]["title_show"])

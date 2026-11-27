@@ -646,18 +646,64 @@ function renderLegend() {
   }
 
   root.append(legendCheck("显示图例", "/legend/show", lg.show !== false));
+  root.append(legendCheck("显示总标题", "/legend/title_show", lg.title_show !== false));
   root.append(legendText("总标题", "/legend/title", lg.title));
+
+  const bulk = document.createElement("div");
+  bulk.className = "row";
+  const showAll = document.createElement("button");
+  showAll.type = "button";
+  showAll.textContent = "全部显示";
+  const hideAll = document.createElement("button");
+  hideAll.type = "button";
+  hideAll.textContent = "全部隐藏";
+  bulk.append(showAll, hideAll);
+  root.append(bulk);
+  const setAll = (visible) => {
+    const paths = [
+      "/legend/title_show",
+      "/legend/grid/show",
+      "/legend/levels/show",
+      "/legend/categories/show",
+      "/legend/categories/title_show",
+      "/legend/transit/show",
+      "/legend/transit/title_show",
+      "/legend/boundary/show",
+    ];
+    const patches = paths.map((path) => ({ path, value: visible }));
+    for (const [key, items] of [
+      ["categories", lg.categories?.items],
+      ["transit", lg.transit?.items],
+      ["levels", lg.levels?.items],
+    ]) {
+      (items || []).forEach((_item, index) => {
+        patches.push({ path: `/legend/${key}/items/${index}/show`, value: visible });
+      });
+    }
+    preview(patches);
+  };
+  showAll.addEventListener("click", () => setAll(true));
+  hideAll.addEventListener("click", () => setAll(false));
 
   const general = legendGroup("通用", [
     legendCheck("网格格线", "/legend/grid/show", lg.grid?.show),
+    legendText("网格文字", "/legend/grid/label", lg.grid?.label || "网格格线"),
     legendCheck("POI 等级", "/legend/levels/show", lg.levels?.show),
+    ...(lg.levels?.items || []).map((item, i) =>
+      legendCheck(item.label || `等级 ${i + 1}`, `/legend/levels/items/${i}/show`, item.show, true)
+    ),
     legendCheck("公园边界", "/legend/boundary/show", lg.boundary?.show),
+    legendText("边界文字", "/legend/boundary/label", lg.boundary?.label || "公园边界"),
   ]);
   root.append(general);
 
   const cats = lg.categories;
   if (cats?.items?.length) {
-    const checks = [legendCheck("显示分类", "/legend/categories/show", cats.show)];
+    const checks = [
+      legendCheck("显示分类", "/legend/categories/show", cats.show),
+      legendCheck("显示分类标题", "/legend/categories/title_show", cats.title_show !== false),
+      legendText("分类标题", "/legend/categories/title", cats.title),
+    ];
     cats.items.forEach((item, i) => {
       checks.push(legendCheck(item.label || `分类 ${i + 1}`, `/legend/categories/items/${i}/show`, item.show, true));
     });
@@ -666,7 +712,11 @@ function renderLegend() {
 
   const transit = lg.transit;
   if (transit?.items?.length) {
-    const checks = [legendCheck("显示地铁", "/legend/transit/show", transit.show)];
+    const checks = [
+      legendCheck("显示地铁", "/legend/transit/show", transit.show),
+      legendCheck("显示地铁标题", "/legend/transit/title_show", transit.title_show !== false),
+      legendText("地铁标题", "/legend/transit/title", transit.title),
+    ];
     transit.items.forEach((item, i) => {
       checks.push(legendCheck(item.label || `线路 ${i + 1}`, `/legend/transit/items/${i}/show`, item.show, true));
     });

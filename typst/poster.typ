@@ -136,9 +136,11 @@
 #let lg = cfg.at("legend_content", default: pc.at("legend", default: (:)))
 #let legend-show = display.at("legend", default: true) and lg.at("show", default: true)
 #let legend-title = lg.at("title", default: i18n.poster.legend_title)
+#let legend-title-show = lg.at("title_show", default: true)
 #let poi-cfg = lg.at("categories", default: pc.at("legend", default: (:)))
 #let poi-show = poi-cfg.at("show", default: true)
 #let poi-title = poi-cfg.at("title", default: "POI 分类 / Categories")
+#let poi-title-show = poi-cfg.at("title_show", default: true)
 #let poi-items = poi-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
 #let card-legend-show = poi-cfg.at("card_show", default: false)
 #let grid-cfg = lg.at("grid", default: (:))
@@ -155,6 +157,8 @@
 #let footer-lines = footer-cfg.at("lines", default: ())
 #let transit-cfg = lg.at("transit", default: pc.at("transit_legend", default: (:)))
 #let transit-show = transit-cfg.at("show", default: false)
+#let transit-title = transit-cfg.at("title", default: "地铁 / Metro")
+#let transit-title-show = transit-cfg.at("title_show", default: true)
 #let transit-items = transit-cfg.at("items", default: ()).filter(it => it.at("show", default: true))
 #let transit-station-label = transit-cfg.at("station_label", default: "地铁站")
 #let boundary-cfg = lg.at("boundary", default: (:))
@@ -385,8 +389,18 @@
 #let show-transit = display.at("transit", default: true)
 #let show-trip = display.at("trip", default: false)
 #let show-boundary = display.at("boundary", default: false)
+#let boundary-legend-show = lg.at("boundary", default: (:)).at("show", default: true)
+#let legend-has-content = (
+  legend-title-show
+  or grid-show
+  or (levels-show and level-items.len() > 0)
+  or (poi-show and poi-items.len() > 0)
+  or (transit-show and transit-items.len() > 0)
+  or show-trip
+  or boundary-legend-show
+)
 
-#if legend-show [
+#if legend-show and legend-has-content [
 #let legend-width-raw = legend-lay.at("width_mm", default: "auto")
 #let legend-width = if type(legend-width-raw) == str { auto } else { legend-width-raw * 1mm }
 #let legend-height-raw = legend-lay.at("height_mm", default: "auto")
@@ -403,8 +417,10 @@
 #let legend-group-gap = legend-lay.at("group_gap_mm", default: 3.0) * 1mm
 #let legend-v(x) = v(x * legend-line-spacing)
 #let legend-content = [
-  #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
-  #legend-v(legend-title-gap)
+  #if legend-title-show [
+    #text(font: label-font, size: legend-title-size, weight: "bold", fill: green)[#legend-title]
+    #legend-v(legend-title-gap)
+  ]
   #if grid-show or (levels-show and level-items.len() > 0) [
     #let grid-cell = if grid-show {
       (rect(width: 28pt, height: 15pt, stroke: 2pt + green), [#grid-label])
@@ -419,10 +435,12 @@
       ..level-items.map(level-cell).flatten()
     )
   ]
-  #if show-amap and poi-show and poi-items.len() > 0 [
+  #if poi-show and poi-items.len() > 0 [
     #legend-v(legend-group-gap)
-    #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
-    #legend-v(1.2mm)
+    #if poi-title-show [
+      #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#poi-title]
+      #legend-v(1.2mm)
+    ]
     #let cat-cells = poi-items.map(it => box[
       #image("/" + it.icon, width: legend-icon-width) #h(1mm) #text(font: label-font, size: legend-item-size)[#it.label]
     ])
@@ -433,10 +451,12 @@
       manual: legend-cat-cols,
     )
   ]
-  #if show-transit and transit-items.len() > 0 [
+  #if transit-show and transit-items.len() > 0 [
     #legend-v(legend-group-gap)
-    #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-cfg.at("title", default: "地铁 / Metro")]
-    #legend-v(1.2mm)
+    #if transit-title-show [
+      #text(font: label-font, size: legend-group-size, weight: "bold", fill: green)[#transit-title]
+      #legend-v(1.2mm)
+    ]
     #let transit-cells = transit-items.map(it => box[
       #image("/" + it.icon, width: legend-line-width) #h(1mm) #text(font: label-font, size: legend-item-size)[#it.label]
     ])
@@ -458,7 +478,7 @@
       line(length: 28pt, stroke: (paint: green, thickness: 2.2pt, dash: (5pt, 3pt))), [Day 2],
     )
   ]
-  #if show-boundary [
+  #if boundary-legend-show [
     #legend-v(legend-group-gap)
     #grid(columns: (auto, auto), column-gutter: 8mm,
       rect(width: 28pt, height: 15pt, stroke: (paint: green, thickness: 1.2pt, dash: (4pt, 2pt))), [#boundary-label],
