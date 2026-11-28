@@ -6,7 +6,14 @@ from .amap_tiles import AmapTileProvider
 from .osm_tiles import HOT_URL, OsmProvider
 from .osm_full import OsmFullProvider
 from .stub import StubProvider
-from .vector import VectorProvider
+
+def __getattr__(name: str):
+    if name == "VectorProvider":
+        from .vector import VectorProvider
+
+        return VectorProvider
+    raise AttributeError(name)
+
 
 __all__ = [
     "Basemap",

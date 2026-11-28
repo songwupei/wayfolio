@@ -31,6 +31,13 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 
 `ROOT` 优先级：`WAYFOLIO_ROOT` → 当前目录含 `data/places.yaml` → 仓库 → 当前目录。
 
+## 已发布
+
+- PyPI：`wayfolio 0.1.0a2`（预发布，`pip install --pre wayfolio`）。
+- Git tag：`v0.1.0a2`；`v0.1.0a1` 为首次发布。
+- GitHub 镜像：<https://github.com/songwupei/wayfolio>（main + tag 已推）。
+- PyPI 安装冒烟：从 PyPI 下载 wheel → `init` → `build --basemap stub`，verify 通过。
+
 ## 已验证
 
 ```text
@@ -45,10 +52,13 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 
 ## 发布前剩余
 
-- [ ] 版本 `0.1.0a1` 发 TestPyPI，按反馈修
-- [ ] GitHub 镜像 + Trusted Publisher（TestPyPI/PyPI environment）
+- [x] `0.1.0a1` / `0.1.0a2` 发布 PyPI（预发布）
+- [x] GitHub 镜像 main + tag
+- [ ] PyPI Trusted Publisher（GitHub 仓库 + `pypi` environment；本次用 token 发布）
+- [ ] Codeberg release（API 当前 404：token 无 repo scope 或仓库仍私有）
 - [ ] Linux CI 跑 wheel 安装冒烟（workflow 已写）
 - [ ] README 安装段补 TestPyPI 真实链接
 - [ ] 字体说明：包不打包字体，依赖系统 CJK 字体
 - [ ] `wayfolio-data` 独立仓库/工作区约定
 - [ ] 真实 OSM 示例位置选一个更像公园的 bbox
+- [x] 0.1.0a2：PyPI README 安装段改为 `--pre`

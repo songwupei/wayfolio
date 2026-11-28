@@ -32,7 +32,7 @@ def make_ir(
     labels_override_path=None,
     icon_style: str | None = None,
 ):
-    from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider, VectorProvider
+    from .basemap import HOT_URL, AmapTileProvider, OsmFullProvider, OsmProvider, StubProvider
     from .config import load_bundle
     from .grid import get_paper
     from .ir import build_ir
@@ -122,6 +122,8 @@ def make_ir(
     elif basemap == "amap-en":
         provider = AmapTileProvider(lang="en")
     elif basemap == "vector":
+        from .basemap.vector import VectorProvider
+
         provider = VectorProvider(
             theme=theme,
             poi_data=poi_data,

@@ -9,12 +9,21 @@
 
 ## 安装（公开 alpha）
 
-公开包正在准备 TestPyPI；目前可以先用源码安装：
+已发布到 PyPI（预发布，需要 `--pre`）：
 
 ```bash
-pip install "wayfolio[editor] @ git+https://codeberg.org/songwupei/wayfolio.git"
-# vector 底图再加 [vector]
+pip install --pre wayfolio
+# 编辑器
+pip install --pre "wayfolio[editor]"
+# 编辑器 + vector 底图
+pip install --pre "wayfolio[editor,vector]"
 wayfolio --version
+```
+
+源码安装：
+
+```bash
+pip install "wayfolio[editor] @ git+https://github.com/songwupei/wayfolio.git"
 ```
 
 创建示例工作区并直接出一张 A3：
