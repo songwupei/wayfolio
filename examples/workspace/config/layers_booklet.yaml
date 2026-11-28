@@ -1,0 +1,19 @@
+version: 1
+id: booklet-default
+order: [land, water, building, road_casing, road_fill, road_label, parking, entrance, food, toilet, grid, route, poi, minimap]
+layers:
+  land: {type: fill, source: {kind: gpkg, dataset: landuse}}
+  water: {type: fill, source: {kind: gpkg, dataset: water}}
+  building: {type: fill, source: {kind: gpkg, dataset: building}, style: {opacity: 0.62}}
+  road_casing: {type: line, source: {kind: gpkg, dataset: roads}}
+  road_fill: {type: line, source: {kind: gpkg, dataset: roads}}
+  road_label: {type: label, source: {kind: gpkg, dataset: roads, field: name}}
+  parking: {type: point, source: {kind: pois, layer: parking}}
+  entrance: {type: point, source: {kind: pois, layer: entrance}}
+  food: {type: point, source: {kind: pois, layer: food}}
+  toilet: {type: point, source: {kind: pois, layer: toilet}}
+  grid: {type: cell_rect, source: {kind: ir, field: cells}}
+  fade: {type: fade}
+  route: {type: polyline, source: {kind: ir, field: route}}
+  poi: {type: point, source: {kind: ir, field: pois}}
+  minimap: {type: minimap, style: {cell_frame: {enabled: true}}}

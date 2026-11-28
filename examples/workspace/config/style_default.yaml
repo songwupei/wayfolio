@@ -1,0 +1,29 @@
+# 途册 · 默认视觉风格
+# 配色参考 cityposter 的主题系统：纸、墨、水、绿地、一点强调色。
+name: 纸墨
+paper: "#F7F3EA"      # 页面与渐变底色
+ink: "#1E2A22"        # 正文与标题
+green: "#3C6E52"      # 网格、一级 POI
+accent: "#B65C3A"     # 路线、当前格
+muted: "#6E7A6B"      # 次级信息
+water: "#CFE0DC"      # 图例里的水面
+
+fonts:
+  serif: Noto Serif CJK SC
+  sans: Noto Sans CJK SC
+  # 标题优先使用嵌入最稳的 Noto Serif；霞鹜新致宋可作可选（部分阅读器对 CID TrueType 子集不友好）
+  display: Noto Serif CJK SC
+
+map:
+  # 对底图做轻度降饱和 + 纸色叠印，让第三方瓦片和版面统一
+  saturation: 0.55
+  contrast: 1.05
+  brightness: 1.02
+  tint: "#F7F3EA"
+  tint_alpha: 0.10
+
+gradient:
+  top_mm: 26          # 页眉下方的纸色渐变
+  bottom_mm: 34       # 页脚上方的纸色渐变
+  cover_top_mm: 46
+  cover_bottom_mm: 96

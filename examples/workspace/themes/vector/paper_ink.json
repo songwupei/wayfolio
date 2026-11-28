@@ -1,0 +1,33 @@
+{
+  "id": "paper_ink",
+  "name": "Paper & Ink",
+  "description": "现有纸墨主题：米色纸、墨绿网格、赭色路线。",
+  "print_safe": true,
+  "palette": {
+    "paper": "#F7F3EA",
+    "ink": "#1E2A22",
+    "green": "#3C6E52",
+    "accent": "#B65C3A",
+    "muted": "#6E7A6B",
+    "water": "#CFE0DC",
+    "land": "#F2EFE8",
+    "forest": "#DCEBCB",
+    "grass": "#E2EFD6",
+    "building": "#D9D4CA",
+    "road_major": "#BE917C",
+    "road_minor": "#D0AE99",
+    "road_path": "#C9BAAB",
+    "halo": "#FBF9F4"
+  },
+  "icons": {
+    "style": "badge",
+    "fill": "paper",
+    "stroke": "ink",
+    "stroke_alpha": 0.55,
+    "stroke_width": 1.5,
+    "opacity": 0.96,
+    "glyph": "category",
+    "glyph_color": null,
+    "category_overrides": {}
+  }
+}

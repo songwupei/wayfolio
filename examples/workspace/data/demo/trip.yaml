@@ -1,0 +1,8 @@
+trip:
+  name: 示例半日
+  name_en: Demo Half Day
+  days:
+  - day: 1
+    bbox: [116.3000, 39.9400, 116.3060, 39.9440]
+    pois: [P01, P03, P04, P05, P02, P06]
+    route: [P01, P03, P04, P05, P02, P06]

@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 DEFAULT_RENDER_CACHE = ROOT / "cache" / "vector"
 MANIFEST = "manifest.json"
 KIND = "vector-basemap"

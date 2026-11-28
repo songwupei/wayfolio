@@ -7,6 +7,35 @@
 - **中文名**：途册　**英文/代号**：Wayfolio　**CLI / 包名**：`wayfolio`
 - 定位：不是地图平台，不是导航 App。纸质手册的优势是空间关系始终可见，所有设计围绕这一点。
 
+## 安装（公开 alpha）
+
+公开包正在准备 TestPyPI；目前可以先用源码安装：
+
+```bash
+pip install "wayfolio[editor] @ git+https://codeberg.org/songwupei/wayfolio.git"
+# vector 底图再加 [vector]
+wayfolio --version
+```
+
+创建示例工作区并直接出一张 A3：
+
+```bash
+wayfolio init my-map
+wayfolio --root my-map demo --basemap osm
+# 或离线 stub
+wayfolio --root my-map demo --basemap stub
+```
+
+编辑器是可选依赖：
+
+```bash
+wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
+```
+
+公开包只带**合成示例数据**；紫竹院/莲花池等真实数据、SinoGDB GPKG、高德 POI
+放在独立的 `wayfolio-data` 工作区，不随包分发。细节见
+[docs/public-release.md](docs/public-release.md)。
+
 ## 当前状态
 
 **M0–M4 已完成**（2026-11-22），其后补齐配置层、矢量底图与 300dpi；2026-11-23 加入中英双语（`--lang`）与高德英文瓦片（`amap-en`）。`wayfolio build` 出 20 页 A4 册子与 1 页 A0 挂图，自动写书签并跑 verify。
@@ -98,7 +127,7 @@ bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 131 条单测
+python -m unittest discover -s tests -t .   # 134 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -179,6 +208,7 @@ docs/config-spec.md 配置规范（图层、纸张、字体、矢量底图）
 docs/source-cache.md 矢量源数据区域包（FlatGeobuf、刷新、断盘回退）
 docs/cache-prune.md  渲染缓存 manifest 与安全清理
 docs/visual-regression.md 视觉回归基线与对比命令
+docs/public-release.md 公开包边界、安装与发布状态
 docs/icon-themes.md  POI 图标主题化（badge / ring / 金色 glyph）
 docs/legend-controls.md 图例逐项显隐与空组收起
 docs/archive/       立项前的两份原始输入（原样归档）

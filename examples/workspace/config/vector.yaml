@@ -1,0 +1,9 @@
+version: 1
+# 公开模板只带空 datasets；vector 底图需要自己在 wayfolio-data 或本地配置。
+datasets: {}
+renderer: {engine: maplibre, mode: geojson, dpi: 300, simplify_m: 0, chromium: /usr/bin/chromium, glyphs: local, local_ideograph_font: "LXGW WenKai"}
+cache: {dir: cache/vector}
+source:
+  regions: config/source_regions.yaml
+  cache_dir: cache/sources
+  mode: auto

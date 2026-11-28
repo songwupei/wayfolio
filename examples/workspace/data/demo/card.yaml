@@ -1,0 +1,17 @@
+version: 1
+card:
+  title:
+    show: true
+    text: 示例公园
+  subtitle:
+    show: false
+    text: Demo Park
+  coordinates:
+    show: true
+    text: 39.9420°N / 116.3030°E
+  brand:
+    show: false
+    text: 途册 WAYFOLIO
+  notes:
+    show: false
+    text: 公开示例数据，只用于验证安装与构建流程。

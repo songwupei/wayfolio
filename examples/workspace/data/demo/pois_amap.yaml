@@ -1,0 +1,35 @@
+version: 1
+source: demo
+generated_at: '2026-01-01T00:00:00+00:00'
+layers:
+  sight: {name: 景点, color: '#2E7D5B', label: true, size: 6}
+pois:
+- id: D-SIGHT-1
+  feature_type: poi
+  raw_name: 中心湖
+  name: 中心湖
+  category: sight
+  kind: sight
+  show_icon: true
+  show_label: true
+  level: 1
+  lonlat: [116.3030, 39.9420]
+- id: D-SIGHT-2
+  feature_type: poi
+  raw_name: 观景亭
+  name: 观景亭
+  category: sight
+  kind: sight
+  show_icon: true
+  show_label: true
+  level: 1
+  lonlat: [116.3035, 39.9430]
+- id: L-WATER-1
+  feature_type: label
+  raw_name: 中心湖
+  name: 中心湖
+  category: label
+  kind: water
+  label_size: 12
+  angle: 0
+  lonlat: [116.3030, 39.9420]

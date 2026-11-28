@@ -15,7 +15,7 @@ from pathlib import Path
 from ..crs import BBox
 from .provider import Basemap
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 CACHE = ROOT / "cache" / "osm_full"
 TILES = CACHE / "tiles"
 TOOL = ROOT / "tools" / "vector" / "osm_full" / "render.cjs"

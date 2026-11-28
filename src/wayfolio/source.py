@@ -35,7 +35,7 @@ from urllib.parse import quote
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 DEFAULT_REGIONS = ROOT / "config" / "source_regions.yaml"
 DEFAULT_CACHE = ROOT / "cache" / "sources"
 SCHEMA = 1

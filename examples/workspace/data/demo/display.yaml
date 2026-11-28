@@ -1,0 +1,38 @@
+version: 1
+display:
+  a4:
+    pois: true
+    amap_pois: true
+    trip: true
+    boundary: true
+    amap_labels: true
+    transit: true
+    transit_stations: true
+    grid: true
+    grid_style: solid
+    legend: true
+    card: false
+  a0:
+    pois: false
+    amap_pois: true
+    trip: false
+    boundary: true
+    amap_labels: true
+    transit: true
+    transit_stations: true
+    grid: true
+    grid_style: solid
+    legend: true
+    card: true
+  a3:
+    pois: true
+    amap_pois: true
+    amap_labels: true
+    trip: false
+    boundary: true
+    transit: true
+    transit_stations: true
+    grid: false
+    grid_style: dashed
+    legend: true
+    card: true

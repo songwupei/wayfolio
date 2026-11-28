@@ -1,0 +1,16 @@
+version: 1
+places:
+  demo/park:
+    name: 示例公园
+    dir: data/demo
+    park: place.yaml
+    trip: trip.yaml
+    boundary: boundary.geojson
+    pois: pois_amap.yaml
+    display: display.yaml
+    transit: transit.yaml
+    legend: legend.yaml
+    layout: layout.yaml
+    transit_label: transit_label.yaml
+    card: card.yaml
+    footer: footer.yaml

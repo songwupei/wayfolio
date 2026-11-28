@@ -1,0 +1,224 @@
+# 版式设计 token（只影响排版，不改地图数据）
+#
+# 相关文件：
+#   card.yaml          标题/副标题/坐标/品牌/说明的文案
+#   footer.yaml        页脚说明
+#   legend.yaml        图例内容和显示项
+#   transit_label.yaml 地铁线路名标签
+#   display.yaml       各纸型的图层开关
+#   transit.yaml       地铁线路/站点数据
+#
+# 改完后的重出命令：
+#   bash run.sh a3      # A3
+#   bash run.sh         # A0（默认纸型）
+#
+# 字号单位：pt；间距/图标单位：mm；透明度：0–1。
+
+version: 1
+
+# 字体角色。数组是 fallback 顺序：
+#   title = 标题
+#   body  = 正文
+#   label = 图例、坐标、页脚等小字
+fonts:
+  title:
+  - LXGW WenKai
+  - Noto Serif CJK SC
+  body:
+  - LXGW Neo XiHei Plus
+  - Noto Sans CJK SC
+  label:
+  - LXGW Neo XiHei Plus
+  - Noto Sans CJK SC
+
+# 每种纸型一套独立 token；A0/A3 不互相缩放。
+papers:
+  a0:
+    # 标题卡标题
+    title:
+      size_pt: 80
+      weight: 400          # 400 regular；700 bold
+      tracking_em: 0.0     # 字距，单位 em
+    subtitle:
+      size_pt: 27
+    coordinates:
+      size_pt: 17
+    brand:
+      size_pt: 13
+      tracking_em: 0.24
+    notes:
+      size_pt: 16
+
+    # 左下角图例
+    legend:
+      title_pt: 18         # “图例”总标题
+      group_pt: 11         # “POI 分类 / 地铁”分组标题
+      item_pt: 9.5         # 条目文字
+      icon_mm: 4.4         # POI 图标宽度
+      line_mm: 9           # 地铁色条宽度
+
+      # 图例底板透明度：1.0 不透明，0.9 轻微透底
+      background_opacity: 0.95
+      # 边框透明度：0 完全透明，1 完全不透明
+      border_opacity: 0.35
+      line_spacing: 1.0     # 图例行距倍率（0.5–2.0）
+      title_gap_mm: 2.5     # 图例标题→第一个分组
+      group_gap_mm: 3.0     # 每个分组标题前距
+
+      # 锚点定位：图例左下角距版心左 25mm、底 18mm
+      anchor: bottom-left
+      x_mm: 25
+      y_mm: 18
+
+    footer:
+      anchor: bottom-center
+      x_mm: 0
+      y_mm: 5
+      size_pt: 11.5
+    attribution:
+      anchor: bottom-right
+      x_mm: 10
+      y_mm: 18
+      size_pt: 9.5
+
+    # 右上标题卡
+    card:
+      # 卡片右上角距版心右 14mm、上 14mm
+      anchor: top-right
+      x_mm: 14
+      y_mm: 14
+      opacity: 0.7         # 卡片底色透明度
+      line_spacing: 1.0     # 卡片整体行距倍率（0.5–2.0）
+
+      # 卡片总宽度；A0 横版挂图约 340mm
+      width_mm: 340
+
+      # 卡片内边距：文字到卡片四边的距离
+      padding_mm:
+        top: 10
+        right: 10
+        bottom: 10
+        left: 10
+
+      # 卡片内部元素间距（卡片内 par spacing 已置 0，这里就是实际 v() 值）
+      gap:
+        # 标题 → 黄色分隔线（34pt ≈ 12mm）
+        title_rule_pt: 34
+        # 黄色分隔线 → 坐标（25pt ≈ 8.8mm）
+        rule_coords_pt: 25
+        # 坐标 → 卡片底部（33pt ≈ 11.6mm；另加 10mm 内边距）
+        coords_bottom_pt: 33
+
+    # 地铁线样式
+    transit:
+      style: color         # color = 线路官方色；road = 道路色
+      station_badge: color # 站徽保留彩色 4/9/16
+
+    # POI 缩放：icon_scale 只放大图标，label_scale 只放大名称
+    # 基准值在 config/poi_layers.yaml
+    pois:
+      icon_scale: 1.0
+      label_scale: 1.0
+
+  a3:
+    title:
+      size_pt: 54
+      weight: 400
+      tracking_em: 0.0
+    subtitle:
+      size_pt: 20
+    coordinates:
+      size_pt: 13
+    brand:
+      size_pt: 10
+      tracking_em: 0.24
+    notes:
+      size_pt: 12
+
+    legend:
+      title_pt: 13.5
+      group_pt: 8.3
+      item_pt: 7.1
+      icon_mm: 4.4
+      line_mm: 9
+
+      background_opacity: 0.7
+      border_opacity: 0.35
+      line_spacing: 1.0     # 图例行距倍率（0.5–2.0）
+      title_gap_mm: 2.5     # 图例标题→第一个分组
+      group_gap_mm: 3.0     # 每个分组标题前距
+
+      # 图例底边贴版心底边；之前 -15 会把底板压到页边
+      anchor: bottom-left
+      x_mm: 15
+      y_mm: 0
+
+    footer:
+      anchor: bottom-center
+      x_mm: 0
+      y_mm: 1.7
+      size_pt: 8.6
+    attribution:
+      anchor: bottom-right
+      x_mm: 39.5
+      y_mm: -0.3
+      size_pt: 7.1
+
+    card:
+      # 卡片左上角距版心左 25mm、上 1mm
+      anchor: top-left
+      x_mm: 30.3
+      y_mm: 4
+      opacity: 0.7
+      line_spacing: 1.0     # 卡片整体行距倍率（0.5–2.0）
+
+      # A3 卡片宽度（A0 340mm × gs）
+      width_mm: 102.1
+
+      # A3 内边距（A0 10mm × gs）
+      padding_mm:
+        top: 3.4
+        right: 3.4
+        bottom: 3.4
+        left: 3.4
+
+      # 卡片内部元素间距（卡片内 par spacing 已置 0，这里就是实际 v() 值）
+      gap:
+        # 标题 → 黄色分隔线（11pt ≈ 3.9mm，可见约 3mm）
+        title_rule_pt: 11
+        # 黄色分隔线 → 坐标（10pt ≈ 3.5mm）
+        rule_coords_pt: 10
+        # 坐标 → 卡片底部（10pt ≈ 3.5mm；另加 3.4mm 内边距）
+        coords_bottom_pt: 10
+
+    transit:
+      style: color
+      station_badge: color
+
+    # A3 的 POI 图标当前放大 1.35；名称不放大
+    pois:
+      icon_scale: 1.35
+      label_scale: 1.0
+
+# 道路名（MapLibre 自动沿线排字，不是手动坐标）
+# 数据来自 roads.geojson 的 name 字段
+road_labels:
+  show: true
+  font: IBM Plex Sans
+  # 按 highway 等级取字号
+  size_major: 13         # trunk / primary
+  size_secondary: 12     # tertiary / secondary
+  size_minor: 10         # residential / 其他
+  color: muted           # 主题色角色名
+  halo: paper            # 主题色角色名
+  halo_width: 1.4
+  padding: 2
+  spacing: 250           # 同一条路重复标签的间距
+
+  # 是否参与碰撞检测；false = 不压其他字
+  allow_overlap: false
+
+  # 按名字合并后再分配标签，避免一条路 30 段各标一次
+  merge_by_name: true
+  # 每个道路名最多保留几个标签；紫竹院路 = 2
+  max_per_name: 2

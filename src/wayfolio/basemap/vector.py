@@ -25,7 +25,7 @@ from ..source import SourcePack, load_regions, resolve_region, source_tag_for_co
 from ..style import Style
 from .provider import Basemap
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 CACHE = ROOT / "cache" / "vector"
 TOOL = ROOT / "tools" / "vector" / "render-one.cjs"
 POI_DATA = ROOT / "data" / "pois_amap.yaml"

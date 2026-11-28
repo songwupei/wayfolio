@@ -10,7 +10,7 @@ from .grid import PaperProfile
 from .planner import Plan
 from .style import Style
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 
 
 def _rel(path: Path) -> str:

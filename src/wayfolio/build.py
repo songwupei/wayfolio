@@ -60,10 +60,14 @@ def make_ir(
         icon_style = None
     if icon_style is None and profile is not None:
         icon_style = getattr(profile, "icon_style", "auto")
-    selected_theme = profiles.active
+    selected_theme = profiles.active if basemap == "vector" else None
     if selected_theme:
         theme = load_theme(selected_theme)
-    palette_override = profile.palette if profile is not None else load_palette_override(theme_override_path)
+    palette_override = (
+        (profile.palette if profile is not None else load_palette_override(theme_override_path))
+        if basemap == "vector"
+        else {}
+    )
     if palette_override and theme is not None:
         theme = theme.with_palette(palette_override)
     if profile is not None and profile.display:

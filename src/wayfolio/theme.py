@@ -10,7 +10,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 THEMES_DIR = ROOT / "themes" / "vector"
 PALETTE_KEYS = (
     "paper", "ink", "green", "accent", "muted",

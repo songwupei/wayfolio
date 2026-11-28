@@ -21,7 +21,7 @@ from .manager import EditorManager
 from .patch import apply_patches, diff_docs, load_docs, save_patches
 from .schema import validate_docs
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 WEB = ROOT / "web" / "editor"
 
 

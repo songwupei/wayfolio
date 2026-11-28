@@ -15,12 +15,13 @@ def run(
     theme_name: str | None = "mediterranean_summer_plus",
     port: int = 8765,
     dpi: int = 150,
+    basemap: str = "vector",
     open_browser: bool = True,
 ) -> None:
     import uvicorn
 
     print(f"正在生成 {place_id} / {paper.upper()} 的基础 IR（首次约 10–20s）…")
-    manager = EditorManager(place_id, paper, theme_name, dpi=dpi)
+    manager = EditorManager(place_id, paper, theme_name, dpi=dpi, basemap=basemap)
     print("启动 typst watch 预览进程…")
     app = create_app(manager)
 

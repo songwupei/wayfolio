@@ -18,7 +18,7 @@ from ..legend_mask import apply_hidden
 from ..theme_profiles import theme_profiles_from_doc
 from .boxes import extract_boxes
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 
 
 def content_texts(docs: dict) -> dict[str, list[str]]:

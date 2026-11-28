@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 REGISTRY = ROOT / "data" / "places.yaml"
 
 

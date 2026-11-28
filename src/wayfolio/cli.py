@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import typer
@@ -356,6 +357,60 @@ def cache_prune(
 
 
 @app.command()
+def init(
+    dest: Path = typer.Argument(Path("."), help="工作区目录"),
+    force: bool = typer.Option(False, "--force", help="覆盖非空目录里的模板文件"),
+) -> None:
+    """从内置模板创建一个 wayfolio 工作区。"""
+    from .workspace import init_workspace
+
+    try:
+        path = init_workspace(dest, force=force)
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"init 失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    typer.echo(f"工作区已创建：{path}")
+    typer.echo("下一步：")
+    typer.echo(f"  wayfolio --root {path} demo --basemap osm")
+    typer.echo(f"  wayfolio --root {path} build --place demo/park --paper a3 --basemap osm")
+
+
+@app.command()
+def demo(
+    paper: str = typer.Option("a3", "--paper", help="a4 / a3 / a0"),
+    basemap: str = typer.Option("osm", "--basemap", help="osm / stub"),
+    reset: bool = typer.Option(False, "--reset", help="重建示例工作区"),
+) -> None:
+    """创建/复用示例工作区，并直接出一张 PDF。"""
+    from .workspace import demo_workspace
+
+    try:
+        workspace = demo_workspace(reset=reset)
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"demo 工作区失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    command = [
+        sys.executable,
+        "-m",
+        "wayfolio",
+        "--root",
+        str(workspace),
+        "build",
+        "--place",
+        "demo/park",
+        "--paper",
+        paper,
+        "--basemap",
+        basemap,
+        "--route",
+        "straight",
+    ]
+    typer.echo("运行：" + " ".join(command))
+    result = subprocess.run(command, cwd=workspace)
+    raise typer.Exit(result.returncode)
+
+
+@app.command()
 def doctor(
     network: bool = typer.Option(False, "--network", help="额外探测高德静态图与 OSM 瓦片。"),
 ) -> None:
@@ -582,6 +637,7 @@ def editor(
     place_id: str = typer.Option("beijing/haidian/zizhuyuan", "--place"),
     paper: str = typer.Option("a3", "--paper", help="a3 / a0"),
     theme_name: str = typer.Option("mediterranean_summer_plus", "--theme"),
+    basemap: str = typer.Option("vector", "--basemap", help="vector / osm / stub"),
     port: int = typer.Option(8765, "--port"),
     dpi: int = typer.Option(150, "--dpi"),
     no_browser: bool = typer.Option(False, "--no-browser"),
@@ -595,7 +651,7 @@ def editor(
     try:
         run(
             place_id=place_id, paper=paper, theme_name=theme_name,
-            port=port, dpi=dpi, open_browser=not no_browser,
+            basemap=basemap, port=port, dpi=dpi, open_browser=not no_browser,
         )
     except (ValueError, OSError, RuntimeError) as exc:
         typer.echo(f"editor 启动失败：{exc}", err=True)

@@ -1,0 +1,69 @@
+# 公开示例：合成边界/POI，不包含任何高德或 SinoGDB 派生数据。
+park:
+  name: 示例公园
+  name_en: Demo Park
+  bbox: [116.3000, 39.9400, 116.3060, 39.9440]
+grid:
+  cols: [A, B]
+  rows: [1, 2]
+pois:
+- id: P01
+  raw_name: 东门
+  name: 东门
+  name_en: East Gate
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3055, 39.9420]
+- id: P02
+  raw_name: 西门
+  name: 西门
+  name_en: West Gate
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3005, 39.9420]
+- id: P03
+  raw_name: 中心湖
+  name: 中心湖
+  name_en: Central Lake
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3030, 39.9420]
+- id: P04
+  raw_name: 观景亭
+  name: 观景亭
+  name_en: Pavilion
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3035, 39.9430]
+- id: P05
+  raw_name: 北门
+  name: 北门
+  name_en: North Gate
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3030, 39.9438]
+- id: P06
+  raw_name: 南门
+  name: 南门
+  name_en: South Gate
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat: [116.3030, 39.9402]

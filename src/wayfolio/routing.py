@@ -12,7 +12,7 @@ import httpx
 
 from .crs import gcj02_to_wgs84, wgs84_to_gcj02
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 CACHE = ROOT / "cache" / "routes"
 
 

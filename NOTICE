@@ -1,0 +1,27 @@
+Wayfolio
+Copyright (c) 2026 songwp
+
+Code: MIT (see LICENSE).
+
+Bundled POI icons
+-----------------
+assets/amap-icons/ derives from Font Awesome Free 6.7.2.
+Icons: CC BY 4.0; Fonts: SIL OFL 1.1; Code: MIT.
+Copyright Fonticons, Inc. — https://fontawesome.com/license/free
+
+External tools
+--------------
+Typst is a separate Apache-2.0 program; optional Node/Chromium are used only
+for the vector MapLibre renderer and are not distributed in this package.
+
+Fonts
+-----
+The package does not bundle fonts. Typst falls back to system fonts; users may
+install LXGW WenKai / LXGW Neo XiHei or Noto CJK under their own licenses.
+
+Map data
+--------
+OSM tiles remain © OpenStreetMap contributors, ODbL.
+SinoGDB, Amap POI, and derived place data are NOT included in the public
+package or the demo workspace; keep them in a separate data pack and verify
+their licenses before redistribution.

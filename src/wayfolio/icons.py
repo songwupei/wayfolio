@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import ROOT
 ICON_ROOT = ROOT / "assets" / "amap-icons"
 THEME_ROOT = ICON_ROOT / "themes"
 GLOBAL_BADGES = ICON_ROOT / "badges"

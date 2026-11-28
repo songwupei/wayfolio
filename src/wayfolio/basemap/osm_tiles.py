@@ -22,7 +22,7 @@ from ..crs import BBox, bbox_to_mercator
 from ..style import Style, apply_map_treatment
 from .provider import Basemap
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 TILE_CACHE = ROOT / "cache" / "basemap" / "osm"
 IMAGE_CACHE = ROOT / "cache" / "basemap" / "styled"
 DEFAULT_URL = "https://tile.openstreetmap.de/{z}/{x}/{y}.png"

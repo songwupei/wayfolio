@@ -14,7 +14,7 @@ from ..crs import BBox, bbox_to_mercator
 from ..style import Style, apply_map_treatment
 from .provider import Basemap
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 CACHE = ROOT / "cache" / "basemap" / "amap"
 WORLD = 2 * math.pi * 6378137.0
 TILE = 256

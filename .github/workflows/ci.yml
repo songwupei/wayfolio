@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[editor,vector]"
+          pip install build
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+      - name: Build wheel
+        run: python -m build --wheel
+      - name: Install wheel smoke test
+        run: |
+          python -m venv /tmp/wf-wheel
+          /tmp/wf-wheel/bin/pip install dist/*.whl
+          /tmp/wf-wheel/bin/wayfolio --help
+          /tmp/wf-wheel/bin/wayfolio init /tmp/wf-ws
+          /tmp/wf-wheel/bin/wayfolio --root /tmp/wf-ws build --place demo/park --paper a3 --basemap stub --route straight

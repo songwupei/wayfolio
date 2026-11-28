@@ -1,0 +1,36 @@
+version: 1
+legend:
+  show: true
+  title: 图例
+  title_show: true
+  grid:
+    show: false
+    label: 网格格线
+    layer: grid
+  levels:
+    show: false
+    items: []
+  categories:
+    show: true
+    title: POI 分类 / Categories
+    title_show: true
+    items:
+    - label: 景点
+      icon: assets/amap-icons/badges/sight.png
+      show: true
+      category: sight
+      layer: poi.category.sight
+    - label: 地铁站
+      icon: assets/amap-icons/badges/metro.png
+      show: false
+      layer: transit.stations
+    card_show: false
+  transit:
+    show: false
+    title: 地铁 / Metro
+    title_show: true
+    items: []
+  boundary:
+    show: false
+    label: 公园边界
+    layer: boundary

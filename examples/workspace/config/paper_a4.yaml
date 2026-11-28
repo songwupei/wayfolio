@@ -1,0 +1,12 @@
+version: 1
+id: a4-booklet
+mode: booklet
+width: 210mm
+height: 297mm
+margins: {inside: 22mm, outside: 14mm, top: 16mm, bottom: 20mm}
+content: auto
+duplex: true
+binding: left
+type_scale: 1.0
+bleed: 0mm
+crop_marks: false

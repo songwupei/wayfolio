@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import os
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,9 +19,10 @@ from ..theme import available_themes, load_theme
 from ..theme_profiles import ThemeProfile, load_theme_profiles, theme_profiles_from_doc, write_theme_profiles
 from ..legend_mask import conflicts as legend_conflicts
 from .patch import Docs, load_docs
+from ..icons import rewrite_legend_for_config
 from .preview import PreviewSession, content_texts
 
-ROOT = Path(__file__).resolve().parents[3]
+from ..paths import ROOT
 PAPERS = ("a3", "a0")
 
 
@@ -32,14 +34,15 @@ def build_editor_ir(
     theme_override_path: Path | None = None,
     labels_override_path: Path | None = None,
     display: dict | None = None,
+    basemap: str = "vector",
 ) -> dict:
     display = display if display is not None else load_display(place.display, paper)
-    theme = load_theme(theme_name) if theme_name else None
+    theme = load_theme(theme_name) if theme_name and basemap == "vector" else None
     ir, _ = make_ir(
         place.park,
         place.trip,
         paper,
-        "vector",
+        basemap,
         Path("config/style_paper_b.yaml"),
         "auto",
         dpi=dpi,
@@ -105,9 +108,17 @@ class Context:
 
 
 class EditorManager:
-    def __init__(self, place_id: str, paper: str, theme_name: str | None, dpi: int = 150):
+    def __init__(
+        self,
+        place_id: str,
+        paper: str,
+        theme_name: str | None,
+        dpi: int = 150,
+        basemap: str = "vector",
+    ):
         saved_profiles = load_theme_profiles(resolve_place(place_id).theme_override)
         self.theme_name = saved_profiles.active or theme_name
+        self.basemap = basemap
         self.dpi = dpi
         self.place_id = place_id
         self.paper = paper.lower()
@@ -164,6 +175,7 @@ class EditorManager:
             place, paper, self.theme_name, self.dpi,
             theme_override_path=self._write_theme_doc(docs.raw, theme_doc, place, paper),
             display=self._display_for(place, paper, docs),
+            basemap=self.basemap,
         )
         session = PreviewSession(
             place, paper, ir, dpi=self.dpi,
@@ -231,6 +243,7 @@ class EditorManager:
             self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
             theme_override_path=self._write_theme_doc(raw, profiles),
             display=self.display_for_raw(raw),
+            basemap=self.basemap,
         )
 
     def rebuild_labels(self, labels_doc: dict) -> dict:
@@ -246,6 +259,7 @@ class EditorManager:
             labels_override_path=path,
             theme_override_path=self._write_theme_doc(self.ctx.docs.raw),
             display=self._display_for(self.ctx.place, self.ctx.paper, self.ctx.docs),
+            basemap=self.basemap,
         )
 
     def rebuild_ir(self, palette: dict[str, str], raw: dict | None = None) -> dict:
@@ -264,24 +278,43 @@ class EditorManager:
             self.ctx.place, self.ctx.paper, self.theme_name, self.dpi,
             theme_override_path=self._write_theme_doc(raw, doc_profiles),
             display=self._display_for(self.ctx.place, self.ctx.paper, docs),
+            basemap=self.basemap,
         )
 
     def export_pdf(self, draft: bool = False) -> dict:
         theme = self.theme_name or "mediterranean_summer_plus"
         t0 = time.perf_counter()
         env = os.environ.copy()
-        env["PLACE"] = self.ctx.place.id
+        command = [
+            sys.executable,
+            "-m",
+            "wayfolio",
+            "--root",
+            str(ROOT),
+            "build",
+            "--place",
+            self.ctx.place.id,
+            "--paper",
+            self.ctx.paper,
+            "--basemap",
+            self.basemap,
+            "--dpi",
+            str(self.dpi),
+        ]
+        if self.basemap == "vector":
+            command += ["--theme", theme]
         if draft:
-            env["DRAFT"] = "1"
+            command.append("--draft")
         proc = subprocess.run(
-            ["bash", "scripts/build_one.sh", self.ctx.paper, theme, str(self.dpi)],
-            cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
+            command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=900,
         )
         output = (proc.stdout or "") + (proc.stderr or "")
         if proc.returncode != 0:
             raise RuntimeError("构建失败：\n" + output[-3000:])
         slug = Path(*[part.capitalize() for part in self.ctx.place.id.split("/")])
-        name = f"vector_{theme}"
+        name = self.basemap
+        if self.basemap == "vector":
+            name += f"_{theme}"
         if self.dpi != 150:
             name += f"_{self.dpi}dpi"
         if draft:
@@ -327,12 +360,13 @@ class EditorManager:
         ir = build_editor_ir(
             ctx.place, ctx.paper, theme_name, self.dpi, theme_override_path=override,
             display=self._display_for(ctx.place, ctx.paper, ctx.docs),
+            basemap=self.basemap,
         )
         cfg = ir.setdefault("meta", {}).setdefault("config", {})
         cfg["layout_content"] = ctx.docs.raw["layout"]
         cfg["card_content"] = ctx.docs.raw["card"]
         cfg["footer_content"] = ctx.docs.raw["footer"]
-        cfg["legend_content"] = ctx.docs.raw["legend"]
+        cfg["legend_content"] = rewrite_legend_for_config(ctx.docs.raw["legend"], cfg)
         profiles.active = theme_name
         write_theme_profiles(ctx.place.theme_override, profiles)
         ctx.docs.raw["theme"] = profiles.as_dict()

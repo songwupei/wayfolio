@@ -1,0 +1,60 @@
+# 地铁线路标签配置
+#
+# 只控制「线路名」怎么排，不控制线路走向、站徽、图例。
+# 线路颜色和 label 文字来自 transit.yaml；本文件负责排版。
+#
+# 相关文件：
+#   transit.yaml       线路、站、颜色、label
+#   layout.yaml        transit.style（color/road）和 station_badge
+#   render.html        MapLibre 符号图层
+#
+# 注意：标签位置是 MapLibre 沿线路自动寻找的，本文件没有经纬度坐标。
+#       改完 spacing / text_size 等参数后，重新建图即可，不需要改 transit.yaml。
+
+version: 1
+
+transit_label:
+  # auto   = 把同一条线的多段合并后，交给 MapLibre 沿线自动排字
+  # segment = 使用短线段标签（保底用，避免某条线被完全跳过）
+  mode: auto
+
+  # 文字沿线路方向排列。
+  # 目前只支持 line；不要改成 point，否则会变成固定点标签。
+  placement: line
+
+  # 同一标签在线上的最小间隔，单位是 MapLibre 的 CSS px。
+  # 调小：出现更多标签，可能拥挤、和道路名冲突。
+  # 调大：标签更稀疏，16 号线可能被跳过。
+  # 400 是 A3 上比较稳的值。
+  spacing: 400
+
+  # false = 参与碰撞检测，不和道路名 / POI / 站名重叠。
+  # true  = 允许重叠，保证每条线都出现，但可能压住道路名。
+  allow_overlap: false
+
+  # 标签字号，单位是 MapLibre 的 CSS px（不是 pt）。
+  # 10 是 A3 的基准值；想更醒目可到 11–12，但更容易被碰撞跳过。
+  text_size: 10
+
+  # 标签字体。必须是 MapLibre / glyphs 里可用的字体名。
+  # 中文回退由浏览器字体栈处理；IBM Plex Sans 负责拉丁数字。
+  font: IBM Plex Sans
+
+  # 标签颜色：
+  #   line  = 使用该线路自己的 color（4 青蓝 / 9 黄绿 / 16 橄榄绿）
+  #   也可以写十六进制，例如 "#008e9c"
+  color: line
+
+  # 文字描边颜色：
+  #   paper = 跟主题纸色一致
+  #   也可以写十六进制
+  halo_color: paper
+
+  # 描边宽度，CSS px；越大字越“浮”在底图上，但太大会糊。
+  halo_width: 1.6
+
+  # 文字周围留白，CSS px；和道路名/站点冲突时参与避让。
+  padding: 2
+
+  # true = 文字尽量保持正向，不上下颠倒；弯道处可能翻转。
+  keep_upright: true
