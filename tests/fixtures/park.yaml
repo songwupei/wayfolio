@@ -1,0 +1,678 @@
+park:
+  name: Fixture Park
+  name_en: Fixture Park
+  bbox:
+  - 116.3
+  - 39.93
+  - 116.32
+  - 39.95
+grid:
+  cols:
+  - A
+  - B
+  - C
+  rows:
+  - 1
+  - 2
+  - 3
+pois:
+- id: P01
+  raw_name: 东门
+  name: 东门
+  name_en: East Gate
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.301
+  - 39.931
+  gcj:
+  - 116.3070786575359
+  - 39.932263039598965
+- id: P02
+  raw_name: 点位2
+  name: 点位2
+  name_en: Point 2
+  level: 1
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3026
+  - 39.931
+  gcj:
+  - 116.30868172197785
+  - 39.93226569028769
+- id: P03
+  raw_name: 点位3
+  name: 点位3
+  name_en: Point 3
+  level: 1
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3042
+  - 39.931
+  gcj:
+  - 116.31028485287216
+  - 39.932268389287245
+- id: P04
+  raw_name: 点位4
+  name: 点位4
+  name_en: Point 4
+  level: 1
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3058
+  - 39.931
+  gcj:
+  - 116.31188804666621
+  - 39.93227113385458
+- id: P05
+  raw_name: 点位5
+  name: 点位5
+  name_en: Point 5
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3074
+  - 39.931
+  gcj:
+  - 116.31349129974144
+  - 39.93227392119593
+- id: P06
+  raw_name: 点位6
+  name: 点位6
+  name_en: Point 6
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.309
+  - 39.931
+  gcj:
+  - 116.31509460841673
+  - 39.93227674846943
+- id: P07
+  raw_name: 点位7
+  name: 点位7
+  name_en: Point 7
+  level: 1
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3106
+  - 39.931
+  gcj:
+  - 116.31669796895174
+  - 39.932279612787724
+- id: P08
+  raw_name: 点位8
+  name: 点位8
+  name_en: Point 8
+  level: 1
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3122
+  - 39.931
+  gcj:
+  - 116.31830137755047
+  - 39.93228251122059
+- id: P09
+  raw_name: 点位9
+  name: 点位9
+  name_en: Point 9
+  level: 1
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3138
+  - 39.931
+  gcj:
+  - 116.3199048303646
+  - 39.93228544079771
+- id: P10
+  raw_name: 点位10
+  name: 点位10
+  name_en: Point 10
+  level: 1
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3154
+  - 39.931
+  gcj:
+  - 116.32150832349724
+  - 39.932288398511325
+- id: P11
+  raw_name: 点位11
+  name: 点位11
+  name_en: Point 11
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.317
+  - 39.931
+  gcj:
+  - 116.3231118530064
+  - 39.93229138131908
+- id: P12
+  raw_name: 点位12
+  name: 点位12
+  name_en: Point 12
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.301
+  - 39.9355
+  gcj:
+  - 116.30707922041417
+  - 39.936763220809205
+- id: P13
+  raw_name: 点位13
+  name: 点位13
+  name_en: Point 13
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3026
+  - 39.9355
+  gcj:
+  - 116.30868228506523
+  - 39.93676587150235
+- id: P14
+  raw_name: 点位14
+  name: 点位14
+  name_en: Point 14
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3042
+  - 39.9355
+  gcj:
+  - 116.31028541617299
+  - 39.936768570506295
+- id: P15
+  raw_name: 点位15
+  name: 点位15
+  name_en: Point 15
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3058
+  - 39.9355
+  gcj:
+  - 116.31188861018464
+  - 39.93677131507797
+- id: P16
+  raw_name: 点位16
+  name: 点位16
+  name_en: Point 16
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3074
+  - 39.9355
+  gcj:
+  - 116.31349186348133
+  - 39.936774102423634
+- id: P17
+  raw_name: 点位17
+  name: 点位17
+  name_en: Point 17
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.309
+  - 39.9355
+  gcj:
+  - 116.31509517238172
+  - 39.93677692970142
+- id: P18
+  raw_name: 点位18
+  name: 点位18
+  name_en: Point 18
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3106
+  - 39.9355
+  gcj:
+  - 116.31669853314524
+  - 39.93677979402397
+- id: P19
+  raw_name: 点位19
+  name: 点位19
+  name_en: Point 19
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3122
+  - 39.9355
+  gcj:
+  - 116.31830194197562
+  - 39.93678269246107
+- id: P20
+  raw_name: 点位20
+  name: 点位20
+  name_en: Point 20
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3138
+  - 39.9355
+  gcj:
+  - 116.3199053950243
+  - 39.936785622042386
+- id: P21
+  raw_name: 点位21
+  name: 点位21
+  name_en: Point 21
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3154
+  - 39.9355
+  gcj:
+  - 116.32150888839413
+  - 39.93678857976019
+- id: P22
+  raw_name: 点位22
+  name: 点位22
+  name_en: Point 22
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.317
+  - 39.9355
+  gcj:
+  - 116.32311241814286
+  - 39.93679156257211
+- id: P23
+  raw_name: 点位23
+  name: 点位23
+  name_en: Point 23
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.301
+  - 39.94
+  gcj:
+  - 116.30707978340382
+  - 39.941263400557744
+- id: P24
+  raw_name: 点位24
+  name: 点位24
+  name_en: Point 24
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3026
+  - 39.94
+  gcj:
+  - 116.30868284826404
+  - 39.94126605125531
+- id: P25
+  raw_name: 点位25
+  name: 点位25
+  name_en: Point 25
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3042
+  - 39.94
+  gcj:
+  - 116.31028597958533
+  - 39.94126875026364
+- id: P26
+  raw_name: 点位26
+  name: 点位26
+  name_en: Point 26
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3058
+  - 39.94
+  gcj:
+  - 116.31188917381459
+  - 39.94127149483966
+- id: P27
+  raw_name: 点位27
+  name: 点位27
+  name_en: Point 27
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3074
+  - 39.94
+  gcj:
+  - 116.3134924273328
+  - 39.94127428218964
+- id: P28
+  raw_name: 点位28
+  name: 点位28
+  name_en: Point 28
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.309
+  - 39.94
+  gcj:
+  - 116.31509573645836
+  - 39.94127710947171
+- id: P29
+  raw_name: 点位29
+  name: 点位29
+  name_en: Point 29
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3106
+  - 39.94
+  gcj:
+  - 116.31669909745044
+  - 39.941279973798515
+- id: P30
+  raw_name: 点位30
+  name: 点位30
+  name_en: Point 30
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3122
+  - 39.94
+  gcj:
+  - 116.31830250651252
+  - 39.941282872239846
+- id: P31
+  raw_name: 点位31
+  name: 点位31
+  name_en: Point 31
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3138
+  - 39.94
+  gcj:
+  - 116.3199059597958
+  - 39.941285801825366
+- id: P32
+  raw_name: 点位32
+  name: 点位32
+  name_en: Point 32
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3154
+  - 39.94
+  gcj:
+  - 116.32150945340287
+  - 39.94128875954735
+- id: P33
+  raw_name: 点位33
+  name: 点位33
+  name_en: Point 33
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.317
+  - 39.94
+  gcj:
+  - 116.32311298339121
+  - 39.94129174236343
+- id: P34
+  raw_name: 点位34
+  name: 点位34
+  name_en: Point 34
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.301
+  - 39.9445
+  gcj:
+  - 116.30708034650492
+  - 39.94576357916567
+- id: P35
+  raw_name: 点位35
+  name: 点位35
+  name_en: Point 35
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3026
+  - 39.9445
+  gcj:
+  - 116.30868341157434
+  - 39.94576622986766
+- id: P36
+  raw_name: 点位36
+  name: 点位36
+  name_en: Point 36
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3042
+  - 39.9445
+  gcj:
+  - 116.31028654310917
+  - 39.94576892888036
+- id: P37
+  raw_name: 点位37
+  name: 点位37
+  name_en: Point 37
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3058
+  - 39.9445
+  gcj:
+  - 116.31188973755613
+  - 39.94577167346073
+- id: P38
+  raw_name: 点位38
+  name: 点位38
+  name_en: Point 38
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3074
+  - 39.9445
+  gcj:
+  - 116.3134929912959
+  - 39.94577446081503
+- id: P39
+  raw_name: 点位39
+  name: 点位39
+  name_en: Point 39
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.309
+  - 39.9445
+  gcj:
+  - 116.31509630064666
+  - 39.94577728810138
+- id: P40
+  raw_name: 点位40
+  name: 点位40
+  name_en: Point 40
+  level: 2
+  kind: entrance
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3106
+  - 39.9445
+  gcj:
+  - 116.31669966186735
+  - 39.94578015243244
+- id: P41
+  raw_name: 点位41
+  name: 点位41
+  name_en: Point 41
+  level: 2
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3122
+  - 39.9445
+  gcj:
+  - 116.31830307116118
+  - 39.945783050878
+- id: P42
+  raw_name: 点位42
+  name: 点位42
+  name_en: Point 42
+  level: 2
+  kind: food
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3138
+  - 39.9445
+  gcj:
+  - 116.31990652467911
+  - 39.945785980467726
+- id: P43
+  raw_name: 点位43
+  name: 点位43
+  name_en: Point 43
+  level: 2
+  kind: facility
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.3154
+  - 39.9445
+  gcj:
+  - 116.32151001852347
+  - 39.945788938193886
+- id: P44
+  raw_name: 点位44
+  name: 点位44
+  name_en: Point 44
+  level: 2
+  kind: service
+  show_icon: true
+  show_label: true
+  source: fixture
+  lonlat:
+  - 116.317
+  - 39.9445
+  gcj:
+  - 116.3231135487515
+  - 39.945791921014134

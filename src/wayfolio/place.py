@@ -9,6 +9,7 @@ import yaml
 
 from .paths import ROOT
 REGISTRY = ROOT / "data" / "places.yaml"
+PRIVATE_REGISTRY = ROOT / "data" / "places.private.yaml"
 
 
 @dataclass(frozen=True)
@@ -31,10 +32,19 @@ class Place:
     labels_override: Path
 
 
+def _registry_places() -> dict:
+    merged: dict = {}
+    for path in (REGISTRY, PRIVATE_REGISTRY):
+        if not path.exists():
+            continue
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        merged.update(data.get("places") or {})
+    return merged
+
+
 def available_places() -> list[Place]:
-    data = yaml.safe_load(REGISTRY.read_text(encoding="utf-8")) or {}
     out = []
-    for pid, item in (data.get("places") or {}).items():
+    for pid, item in _registry_places().items():
         base = ROOT / item["dir"]
         out.append(Place(
             id=pid,

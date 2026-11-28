@@ -30,16 +30,16 @@ def _all_strings(value):
 class TestI18n(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.park = load_park(ROOT / "config" / "park_zizhuyuan.yaml")
-        cls.trip = load_trip(ROOT / "config" / "trip_day1_2.yaml")
+        cls.park = load_park(ROOT / "tests" / "fixtures" / "park.yaml")
+        cls.trip = load_trip(ROOT / "tests" / "fixtures" / "trip.yaml")
         validate_pair(cls.park, cls.trip)
         cls.en = build_plan(cls.park, cls.trip, A4, lang="en")
         cls.zh = build_plan(cls.park, cls.trip, A4, lang="zh")
 
     def test_english_meta_and_titles(self):
         self.assertEqual(self.en.meta["lang"], "en")
-        self.assertEqual(self.en.meta["park"], "Zizhuyuan Park")
-        self.assertEqual(self.en.pages[0].title, "Zizhuyuan Park")
+        self.assertEqual(self.en.meta["park"], "Fixture Park")
+        self.assertEqual(self.en.pages[0].title, "Fixture Park")
         detail_titles = [p.title for p in self.en.pages if p.type == "detail"]
         self.assertTrue(all(HAN.search(t) is None for t in detail_titles))
         day = next(p for p in self.en.pages if p.type == "day_overview")
@@ -55,7 +55,7 @@ class TestI18n(unittest.TestCase):
 
     def test_chinese_copy_stays_chinese(self):
         self.assertEqual(self.zh.meta["lang"], "zh")
-        self.assertEqual(self.zh.pages[0].title, "紫竹院公园")
+        self.assertEqual(self.zh.pages[0].title, "Fixture Park")
         self.assertIn("页正文", self.zh.meta["i18n"]["cover"]["body_pages"])
         self.assertIn("使用说明", [p.title for p in self.zh.pages if p.type == "manual"])
 
@@ -84,19 +84,19 @@ class TestI18n(unittest.TestCase):
     def test_poster_english(self):
         poster = build_poster_plan(self.park, self.trip, A0, lang="en")
         self.assertEqual(poster.meta["lang"], "en")
-        self.assertEqual(poster.pages[0].title, "Zizhuyuan Park")
+        self.assertEqual(poster.pages[0].title, "Fixture Park")
         self.assertIn("3×3 grid", poster.meta["i18n"]["poster"]["notes"])
         self.assertEqual(poster.meta["i18n"]["toc"]["poster"], "Wall map")
 
     def test_toc_uses_ir_titles(self):
         toc = build_toc(
             {
-                "meta": {"park": "Zizhuyuan Park", "i18n": {"toc": {"poster": "Wall map"}}},
+                "meta": {"park": "Fixture Park", "i18n": {"toc": {"poster": "Wall map"}}},
                 "pages": [
                     {"type": "global_overview", "title": "Global Overview", "page_no": 3},
                     {"type": "index", "title": "Index", "page_no": 18},
                     {"type": "manual", "title": "Manual", "page_no": 19},
-                    {"type": "poster", "title": "Zizhuyuan Park", "page_no": 1},
+                    {"type": "poster", "title": "Fixture Park", "page_no": 1},
                 ],
             }
         )

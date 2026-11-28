@@ -29,8 +29,8 @@ class FakeProvider:
 class TestPlan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.park = load_park(ROOT / "config" / "park_zizhuyuan.yaml")
-        cls.trip = load_trip(ROOT / "config" / "trip_day1_2.yaml")
+        cls.park = load_park(ROOT / "tests" / "fixtures" / "park.yaml")
+        cls.trip = load_trip(ROOT / "tests" / "fixtures" / "trip.yaml")
         validate_pair(cls.park, cls.trip)
         cls.plan = build_plan(cls.park, cls.trip, A4)
         cls.pages = cls.plan.pages
@@ -163,8 +163,8 @@ class FakeRouter:
 
 class TestRouting(unittest.TestCase):
     def test_polyline_route_is_clipped_and_tagged(self):
-        park = load_park(ROOT / "config" / "park_zizhuyuan.yaml")
-        trip = load_trip(ROOT / "config" / "trip_day1_2.yaml")
+        park = load_park(ROOT / "tests" / "fixtures" / "park.yaml")
+        trip = load_trip(ROOT / "tests" / "fixtures" / "trip.yaml")
         plan = build_plan(park, trip, A4, router=FakeRouter())
         self.assertEqual(plan.meta["route_source"], "fake")
         for page in plan.pages:
@@ -179,8 +179,8 @@ class TestRouting(unittest.TestCase):
 
 class TestValidation(unittest.TestCase):
     def test_rejects_unknown_poi(self):
-        park = load_park(ROOT / "config" / "park_zizhuyuan.yaml")
-        trip = load_trip(ROOT / "config" / "trip_day1_2.yaml")
+        park = load_park(ROOT / "tests" / "fixtures" / "park.yaml")
+        trip = load_trip(ROOT / "tests" / "fixtures" / "trip.yaml")
         trip.trip.days[0].pois.append("P99")
         with self.assertRaises(ValueError):
             validate_pair(park, trip)

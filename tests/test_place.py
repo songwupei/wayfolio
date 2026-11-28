@@ -8,10 +8,10 @@ from wayfolio.place import available_places, resolve_place
 class TestPlace(unittest.TestCase):
     def test_available(self):
         ids = {p.id for p in available_places()}
-        self.assertIn("beijing/haidian/zizhuyuan", ids)
+        self.assertIn("demo/park", ids)
 
     def test_resolve(self):
-        place = resolve_place("beijing/haidian/zizhuyuan")
+        place = resolve_place("demo/park")
         self.assertTrue(place.park.exists())
         self.assertTrue(place.trip.exists())
         self.assertTrue(place.boundary.exists())

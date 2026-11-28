@@ -31,3 +31,10 @@ tools/vector/.npmcache/
 
 # 调试/临时文件
 .probe/
+
+# Private place data / configs (public repo keeps the synthetic demo only)
+data/places.private.yaml
+data/Beijing/
+config/park_zizhuyuan.yaml
+config/trip_day1_2.yaml
+config/outputs.yaml

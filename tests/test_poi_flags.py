@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 class TestPoiFlags(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.park = load_park(ROOT / "config" / "park_zizhuyuan.yaml")
-        cls.trip = load_trip(ROOT / "config" / "trip_day1_2.yaml")
+        cls.park = load_park(ROOT / "tests" / "fixtures" / "park.yaml")
+        cls.trip = load_trip(ROOT / "tests" / "fixtures" / "trip.yaml")
 
     def test_every_poi_has_raw_name_and_flags(self):
         self.assertEqual(len(self.park.pois), 44)
