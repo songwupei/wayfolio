@@ -1,11 +1,20 @@
-# 公开示例：合成边界/POI，不包含任何高德或 SinoGDB 派生数据。
+# 公开示例：紫竹院公园位置 + 示意边界/手工 POI；不含高德或 SinoGDB 派生数据。
 park:
-  name: 示例公园
-  name_en: Demo Park
-  bbox: [116.3000, 39.9400, 116.3060, 39.9440]
+  name: 紫竹院公园
+  name_en: Zizhuyuan Park
+  bbox:
+  - 116.3035
+  - 39.9373
+  - 116.3205
+  - 39.9453
 grid:
-  cols: [A, B]
-  rows: [1, 2]
+  cols:
+  - A
+  - B
+  - C
+  rows:
+  - 1
+  - 2
 pois:
 - id: P01
   raw_name: 东门
@@ -16,8 +25,58 @@ pois:
   show_icon: true
   show_label: true
   source: demo
-  lonlat: [116.3055, 39.9420]
+  lonlat:
+  - 116.3192
+  - 39.9391
 - id: P02
+  raw_name: 荷花池
+  name: 荷花池
+  name_en: Lotus Pond
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat:
+  - 116.315
+  - 39.9402
+- id: P03
+  raw_name: 紫竹禅院
+  name: 紫竹禅院
+  name_en: Zizhu Temple
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat:
+  - 116.3098
+  - 39.9426
+- id: P04
+  raw_name: 筠石苑
+  name: 筠石苑
+  name_en: Yunshi Garden
+  level: 1
+  kind: sight
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat:
+  - 116.3156
+  - 39.9414
+- id: P05
+  raw_name: 游船码头
+  name: 游船码头
+  name_en: Boat Dock
+  level: 1
+  kind: service
+  show_icon: true
+  show_label: true
+  source: demo
+  lonlat:
+  - 116.3137
+  - 39.9401
+- id: P06
   raw_name: 西门
   name: 西门
   name_en: West Gate
@@ -26,44 +85,6 @@ pois:
   show_icon: true
   show_label: true
   source: demo
-  lonlat: [116.3005, 39.9420]
-- id: P03
-  raw_name: 中心湖
-  name: 中心湖
-  name_en: Central Lake
-  level: 1
-  kind: sight
-  show_icon: true
-  show_label: true
-  source: demo
-  lonlat: [116.3030, 39.9420]
-- id: P04
-  raw_name: 观景亭
-  name: 观景亭
-  name_en: Pavilion
-  level: 1
-  kind: sight
-  show_icon: true
-  show_label: true
-  source: demo
-  lonlat: [116.3035, 39.9430]
-- id: P05
-  raw_name: 北门
-  name: 北门
-  name_en: North Gate
-  level: 1
-  kind: entrance
-  show_icon: true
-  show_label: true
-  source: demo
-  lonlat: [116.3030, 39.9438]
-- id: P06
-  raw_name: 南门
-  name: 南门
-  name_en: South Gate
-  level: 1
-  kind: entrance
-  show_icon: true
-  show_label: true
-  source: demo
-  lonlat: [116.3030, 39.9402]
+  lonlat:
+  - 116.3083
+  - 39.9419

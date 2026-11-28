@@ -1,7 +1,7 @@
 version: 1
 places:
   demo/park:
-    name: 示例公园
+    name: 紫竹院公园
     dir: data/demo
     park: place.yaml
     trip: trip.yaml

@@ -2,16 +2,16 @@ version: 1
 card:
   title:
     show: true
-    text: 示例公园
+    text: 紫竹院公园
   subtitle:
     show: false
     text: Demo Park
   coordinates:
     show: true
-    text: 39.9420°N / 116.3030°E
+    text: 39.9413°N / 116.3120°E
   brand:
     show: false
     text: 途册 WAYFOLIO
   notes:
     show: false
-    text: 公开示例数据，只用于验证安装与构建流程。
+    text: 公开示例：紫竹院公园位置 + 示意边界/手工 POI；真实数据不在公开包内。

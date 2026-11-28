@@ -31,6 +31,6 @@ legend:
     title_show: true
     items: []
   boundary:
-    show: false
+    show: true
     label: 公园边界
     layer: boundary

@@ -31,6 +31,10 @@ wayfolio --root my-map demo --basemap osm
 wayfolio --root my-map demo --basemap stub
 ```
 
+![紫竹院公园 A3 示例](docs/images/zizhuyuan-demo.jpg)
+
+> 公开示例使用紫竹院公园位置 + 示意边界/手工 POI；真实 Amap/SinoGDB 数据不随包发布。
+
 编辑器是可选依赖：
 
 ```bash
