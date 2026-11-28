@@ -7,8 +7,7 @@
 - 编辑器作为 `[editor]` extra 首版一起发；编辑器支持 `--basemap vector|osm|stub`。
 - 先 Linux；Windows/macOS 后续。
 - Codeberg 主仓，GitHub 镜像负责 CI / PyPI Trusted Publishing。
-- 当前 `https://codeberg.org/songwupei/wayfolio` 和 GitHub 镜像地址都返回 404，
-  发布前必须先把 Codeberg 仓库设为公开并创建 GitHub 镜像；之后再把 `project.urls` 补回。
+- Codeberg 仓库已设为公开（2026-11-28），GitHub 镜像已创建。
 
 ## 安装形态
 
@@ -55,7 +54,7 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 - [x] `0.1.0a1` / `0.1.0a2` 发布 PyPI（预发布）
 - [x] GitHub 镜像 main + tag
 - [ ] PyPI Trusted Publisher（GitHub 仓库 + `pypi` environment；本次用 token 发布）
-- [ ] Codeberg release（API 当前 404：token 无 repo scope 或仓库仍私有）
+- [x] Codeberg 仓库公开 + `v0.1.0a2` prerelease
 - [ ] Linux CI 跑 wheel 安装冒烟（workflow 已写）
 - [ ] README 安装段补 TestPyPI 真实链接
 - [ ] 字体说明：包不打包字体，依赖系统 CJK 字体

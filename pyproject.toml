@@ -43,9 +43,10 @@ all = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/songwupei/wayfolio"
-Repository = "https://github.com/songwupei/wayfolio"
-Issues = "https://github.com/songwupei/wayfolio/issues"
+Homepage = "https://codeberg.org/songwupei/wayfolio"
+Repository = "https://codeberg.org/songwupei/wayfolio"
+Mirror = "https://github.com/songwupei/wayfolio"
+Issues = "https://codeberg.org/songwupei/wayfolio/issues"
 
 [project.scripts]
 wayfolio = "wayfolio.launcher:main"
