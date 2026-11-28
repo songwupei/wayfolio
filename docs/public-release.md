@@ -7,7 +7,8 @@
 - 编辑器作为 `[editor]` extra 首版一起发；编辑器支持 `--basemap vector|osm|stub`。
 - 先 Linux；Windows/macOS 后续。
 - Codeberg 主仓，GitHub 镜像负责 CI / PyPI Trusted Publishing。
-- Codeberg/GitHub 仓库曾公开；发现真实 `data/Beijing` 仍在公开历史中，已暂时转私有。
+- Codeberg/GitHub 仓库已重新公开；公开历史已移除真实 `data/Beijing`，真实数据在私有 `wayfolio-data`。
+- 公开 HEAD 只注册 `demo/park`；本地/私有数据通过 `data/places.private.yaml` 合并。
 
 ## 安装形态
 
@@ -32,7 +33,7 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 
 ## 已发布
 
-- PyPI：`wayfolio 0.1.0a3`（预发布，`pip install --pre wayfolio`）。
+- PyPI：`wayfolio 0.1.0a4`（预发布，`pip install --pre wayfolio`）。
 - Git tag：`v0.1.0a2`；`v0.1.0a1` 为首次发布。
 - GitHub 镜像：<https://github.com/songwupei/wayfolio>（main + tag 已推）。
 - PyPI 安装冒烟：从 PyPI 下载 wheel → `init` → `build --basemap stub`，verify 通过。
@@ -54,8 +55,8 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 - [x] `0.1.0a1` / `0.1.0a2` 发布 PyPI（预发布）
 - [x] GitHub 镜像 main + tag
 - [ ] PyPI Trusted Publisher（GitHub 仓库 + `pypi` environment；本次用 token 发布）
-- [ ] `wayfolio-data` 私有仓 + 从公开历史移除真实 `data/Beijing`（需要重写历史或建干净的 public snapshot）
-- [ ] Codeberg 重新公开 + `v0.1.0a3` prerelease（待数据拆分/历史清理）
+- [x] `wayfolio-data` 私有仓 + 从公开历史移除真实 `data/Beijing`
+- [x] Codeberg 重新公开 + 数据历史清理
 - [ ] Linux CI 跑 wheel 安装冒烟（workflow 已写）
 - [ ] README 安装段补 TestPyPI 真实链接
 - [ ] 字体说明：包不打包字体，依赖系统 CJK 字体
