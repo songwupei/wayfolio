@@ -20,11 +20,7 @@ pip install --pre "wayfolio[editor,vector]"
 wayfolio --version
 ```
 
-源码安装：
-
-```bash
-pip install "wayfolio[editor] @ git+https://github.com/songwupei/wayfolio.git"
-```
+源码安装：仓库正在拆分 `wayfolio-data`，暂时转为私有；拆分完成后恢复公开。
 
 创建示例工作区并直接出一张 A3：
 

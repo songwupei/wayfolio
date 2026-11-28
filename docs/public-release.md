@@ -7,7 +7,7 @@
 - 编辑器作为 `[editor]` extra 首版一起发；编辑器支持 `--basemap vector|osm|stub`。
 - 先 Linux；Windows/macOS 后续。
 - Codeberg 主仓，GitHub 镜像负责 CI / PyPI Trusted Publishing。
-- Codeberg 仓库已设为公开（2026-11-28），GitHub 镜像已创建。
+- Codeberg/GitHub 仓库曾公开；发现真实 `data/Beijing` 仍在公开历史中，已暂时转私有。
 
 ## 安装形态
 
@@ -54,7 +54,8 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 - [x] `0.1.0a1` / `0.1.0a2` 发布 PyPI（预发布）
 - [x] GitHub 镜像 main + tag
 - [ ] PyPI Trusted Publisher（GitHub 仓库 + `pypi` environment；本次用 token 发布）
-- [x] Codeberg 仓库公开 + `v0.1.0a2` prerelease
+- [ ] `wayfolio-data` 私有仓 + 从公开历史移除真实 `data/Beijing`（需要重写历史或建干净的 public snapshot）
+- [ ] Codeberg 重新公开 + `v0.1.0a3` prerelease（待数据拆分/历史清理）
 - [ ] Linux CI 跑 wheel 安装冒烟（workflow 已写）
 - [ ] README 安装段补 TestPyPI 真实链接
 - [ ] 字体说明：包不打包字体，依赖系统 CJK 字体

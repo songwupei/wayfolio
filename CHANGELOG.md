@@ -22,3 +22,4 @@
 - Package resources ship under `wayfolio/resources/workspace`.
 - Codeberg primary repository, GitHub mirror for CI/PyPI publishing.
 - Published to PyPI as a pre-release; alpha installs need `pip install --pre wayfolio`.
+- Public Git repositories are temporarily private while real `data/Beijing` is split into a private `wayfolio-data` repository.
