@@ -422,9 +422,9 @@ def doctor(
 
 @app.command()
 def plan(
-    park: Path = typer.Option(Path("config/park_zizhuyuan.yaml"), "-p", "--park"),
-    trip: Path = typer.Option(Path("config/trip_day1_2.yaml"), "-t", "--trip"),
-    place_id: str | None = typer.Option(None, "--place", help="地点 id，如 beijing/haidian/zizhuyuan"),
+    park: Path = typer.Option(Path("examples/workspace/data/demo/place.yaml"), "-p", "--park"),
+    trip: Path = typer.Option(Path("examples/workspace/data/demo/trip.yaml"), "-t", "--trip"),
+    place_id: str | None = typer.Option(None, "--place", help="地点 id，如 demo/park"),
     poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
     poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
     paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),
@@ -634,7 +634,7 @@ def _build_once(
 
 @app.command()
 def editor(
-    place_id: str = typer.Option("beijing/haidian/zizhuyuan", "--place"),
+    place_id: str = typer.Option("demo/park", "--place"),
     paper: str = typer.Option("a3", "--paper", help="a3 / a0"),
     theme_name: str = typer.Option("mediterranean_summer_plus", "--theme"),
     basemap: str = typer.Option("vector", "--basemap", help="vector / osm / stub"),
@@ -660,9 +660,9 @@ def editor(
 
 @app.command()
 def build(
-    park: Path = typer.Option(Path("config/park_zizhuyuan.yaml"), "-p", "--park"),
-    trip: Path = typer.Option(Path("config/trip_day1_2.yaml"), "-t", "--trip"),
-    place_id: str | None = typer.Option(None, "--place", help="地点 id，如 beijing/haidian/zizhuyuan"),
+    park: Path = typer.Option(Path("examples/workspace/data/demo/place.yaml"), "-p", "--park"),
+    trip: Path = typer.Option(Path("examples/workspace/data/demo/trip.yaml"), "-t", "--trip"),
+    place_id: str | None = typer.Option(None, "--place", help="地点 id，如 demo/park"),
     poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
     poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
     paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),

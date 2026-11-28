@@ -60,8 +60,8 @@ if __name__ == "__main__":
 
 class AmapLabelSchemaTests(unittest.TestCase):
     ROOT = Path(__file__).resolve().parents[1]
-    POIS = ROOT / "data/Beijing/Haidian/Zizhuyuan/pois_amap.yaml"
-    BOUNDARY = ROOT / "data/Beijing/Haidian/Zizhuyuan/boundary.geojson"
+    POIS = ROOT / "examples/workspace/data/demo/pois_amap.yaml"
+    BOUNDARY = ROOT / "examples/workspace/data/demo/boundary.geojson"
 
     def test_label_rows_have_required_fields(self):
         import yaml

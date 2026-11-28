@@ -10,7 +10,7 @@ from .manager import EditorManager
 
 
 def run(
-    place_id: str = "beijing/haidian/zizhuyuan",
+    place_id: str = "demo/park",
     paper: str = "a3",
     theme_name: str | None = "mediterranean_summer_plus",
     port: int = 8765,
