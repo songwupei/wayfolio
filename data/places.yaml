@@ -1,0 +1,17 @@
+version: 1
+# 公开仓库只注册合成 demo；真实地点放 data/places.private.yaml（gitignored）。
+places:
+  demo/park:
+    name: 紫竹院公园
+    dir: examples/workspace/data/demo
+    park: place.yaml
+    trip: trip.yaml
+    boundary: boundary.geojson
+    pois: pois_amap.yaml
+    display: display.yaml
+    transit: transit.yaml
+    legend: legend.yaml
+    layout: layout.yaml
+    transit_label: transit_label.yaml
+    card: card.yaml
+    footer: footer.yaml
