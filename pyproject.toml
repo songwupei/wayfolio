@@ -1,6 +1,6 @@
 [project]
 name = "wayfolio"
-version = "0.1.0a2"
+version = "0.1.0a3"
 description = "途册 Wayfolio — 把公园与行程编译成 A4 册子与 A0 挂图"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,7 +19,7 @@ classifiers = [
 dependencies = [
   "pydantic>=2.9",
   "pyyaml>=6.0",
-  "httpx>=0.27",
+  "httpx>=0.27,<0.29",
   "pillow>=10.0",
   "numpy>=1.26",
   "pmtiles>=3.8",

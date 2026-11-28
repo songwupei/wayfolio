@@ -32,7 +32,7 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 
 ## 已发布
 
-- PyPI：`wayfolio 0.1.0a2`（预发布，`pip install --pre wayfolio`）。
+- PyPI：`wayfolio 0.1.0a3`（预发布，`pip install --pre wayfolio`）。
 - Git tag：`v0.1.0a2`；`v0.1.0a1` 为首次发布。
 - GitHub 镜像：<https://github.com/songwupei/wayfolio>（main + tag 已推）。
 - PyPI 安装冒烟：从 PyPI 下载 wheel → `init` → `build --basemap stub`，verify 通过。

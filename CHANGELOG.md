@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0a3 — public alpha (2026-11-28)
+
+- Pin `httpx<0.29`: `pip install --pre` was selecting `httpx 1.0.dev6`,
+  whose `Client` no longer accepts the `timeout=` keyword and broke OSM tiles.
+- Verified OSM demo from a clean core-only venv.
+
 ## 0.1.0a2 — public alpha (2026-11-28)
 
 - Core install no longer pulls geopandas/pyogrio; `VectorProvider` is lazy.
