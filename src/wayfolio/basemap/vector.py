@@ -398,7 +398,11 @@ class VectorProvider:
                             if is_poi else self.labels_override.labels
                         )
                         override = source.get(item_id)
-                    hide_label = bool(override is not None and not override.show)
+                    # 条目可以只画图标、不画名字（例如与门同名的公交站），
+                    # labels_override 的 show=false 仍然优先。
+                    hide_label = bool(item.get("label_hide", False))
+                    if override is not None and not override.show:
+                        hide_label = True
                     if not is_poi and hide_label:
                         continue
                     lonlat = item.get("lonlat", [])

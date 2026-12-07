@@ -41,8 +41,8 @@
 ### P0-1 公交站图层
 
 > 2026-12-08 补记：新盘已有 `SinoGDB-Transport-latest.gpkg`（`transport_point`）；
-> 但 2026-12-07 已决定 A3/A0 **关闭公交站**（A4 保留高德公交点），
-> 是否再做独立公交图层需重新拍板。
+> A3/A0 已决定**关闭公交站**，A4 已接 7 个关键站（`tools/import_bus_stops.py`），
+> 独立公交图层暂不做，若 30 秒测试出现「怎么坐车来」再重开。
 
 - 数据：`SinoGDB-Transport` 的 `transport_point`，`transport='bus_stop'`，有中文 `name`；
 - 半径参数：`config/layers_booklet.yaml` 的 `bus_stop.radius_m`（默认 500）；
