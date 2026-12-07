@@ -173,8 +173,20 @@ def validate_pair(park: ParkFile, trip: TripFile) -> None:
             raise ValueError(f"Day {day.day} 的 bbox 与公园不相交")
 
 
-def load_park(path: Path) -> ParkFile:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+def load_park(path: Path, *, surveys: bool = True) -> ParkFile:
+    """读取 place.yaml，并默认合并同目录 `surveys/*.yaml` 的调查候选。
+
+    `place.yaml` 是金标准：同 id 的条目不会被 survey 覆盖；survey 只补缺，
+    规则见 :mod:`wayfolio.survey`。找不到 `surveys/` 时行为与以前一致。
+    """
+    path = Path(path)
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if surveys:
+        from .survey import merge_pois, warn_notes
+
+        merged, notes = merge_pois(path.parent, data.get("pois") or [])
+        data["pois"] = merged
+        warn_notes(notes, stacklevel=3)
     return ParkFile.model_validate(data)
 
 

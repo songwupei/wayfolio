@@ -34,7 +34,13 @@ tools/vector/.npmcache/
 
 # Private place data / configs (public repo keeps the synthetic demo only)
 data/places.private.yaml
-data/Beijing/
+# 私有数据整棵忽略，但放行 reference/（只含派生证据：CSV/缩略图/元数据，不含原图）
+data/Beijing/*
+!data/Beijing/Haidian/
+data/Beijing/Haidian/*
+!data/Beijing/Haidian/Zizhuyuan/
+data/Beijing/Haidian/Zizhuyuan/*
+!data/Beijing/Haidian/Zizhuyuan/reference/
 config/park_zizhuyuan.yaml
 config/trip_day1_2.yaml
 config/outputs.yaml
