@@ -1,73 +1,46 @@
-"""按 config/outputs.yaml 扫描 out/，生成 out/manifest.yaml。"""
+#!/usr/bin/env python3
+"""扫描 `out/`，生成多地点、多 edition 的产物清单。
+
+- `out/<Place>/manifest.yaml`：单地点清单（含 build-report 里的 verify/耗时）；
+- `out/manifest.yaml`：所有地点的索引（version 2）。
+
+用法：
+    .venv/bin/python tools/write_out_manifest.py
+    .venv/bin/python tools/write_out_manifest.py --out-root /tmp/out
+"""
 
 from __future__ import annotations
 
-from datetime import datetime
+import argparse
+import sys
 from pathlib import Path
 
-import pymupdf
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "config" / "outputs.yaml"
 
 
-def main() -> None:
-    cfg = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
-    place = cfg["place"]
-    defaults = cfg.get("defaults", {})
-    place_dir = ROOT / "data" / Path(*[p.capitalize() for p in place.split("/")])
-    outputs = []
-    for set_name, spec in cfg["sets"].items():
-        for item in spec["items"]:
-            rel = Path(spec["out_dir"].removeprefix("out/")) / f"{item['name']}.pdf"
-            path = ROOT / "out" / rel
-            if not path.exists():
-                continue
-            with pymupdf.open(path) as doc:
-                pages = doc.page_count
-            basemap = item["basemap"]
-            is_vector = basemap == "vector"
-            entry = {
-                "path": str(rel),
-                "paper": set_name,
-                "basemap": basemap,
-                "lang": item.get("lang", defaults.get("lang", "zh")),
-                "labels": item.get("labels", defaults.get("labels", "default")),
-                "dpi": item.get("dpi", defaults.get("dpi", 150)),
-                "theme": item.get("theme"),
-                "basemap_only": bool(item.get("basemap_only")),
-                "overlay": item.get("overlay"),
-                "pages": pages,
-                "size_mb": round(path.stat().st_size / 1024 / 1024, 1),
-                "modified": datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds"),
-                "config": {
-                    "place": f"data/{'/'.join(p.capitalize() for p in place.split('/'))}/place.yaml",
-                    "trip": f"data/{'/'.join(p.capitalize() for p in place.split('/'))}/trip.yaml",
-                    "paper": spec["paper_config"],
-                    "layers": spec["layers"],
-                    "template": item.get("template", spec["template"]),
-                },
-            }
-            if is_vector:
-                entry["config"]["vector"] = "config/vector.yaml"
-                entry["config"]["poi_layers"] = "config/poi_layers.yaml"
-                if item.get("theme"):
-                    entry["config"]["theme"] = f"themes/vector/{item['theme']}.json"
-            outputs.append(entry)
+def main() -> int:
+    ap = argparse.ArgumentParser(description="生成 out/ 产物清单")
+    ap.add_argument("--out-root", type=Path, default=ROOT / "out")
+    args = ap.parse_args()
 
-    manifest = {
-        "version": 1,
-        "place": place,
-        "place_dir": str(place_dir.relative_to(ROOT)),
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "defaults": defaults,
-        "outputs": outputs,
-    }
-    out = ROOT / "out" / "manifest.yaml"
-    out.write_text(yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    print(f"wrote {out} ({len(outputs)} artifacts)")
+    sys.path.insert(0, str(ROOT / "src"))
+    from wayfolio.manifest import build_manifests
+    from wayfolio.place import available_places
+
+    meta = {}
+    for place in available_places():
+        try:
+            place_dir = str(Path(place.dir).resolve().relative_to(ROOT.resolve()))
+        except ValueError:
+            place_dir = str(place.dir)
+        meta[place.id] = {"name": place.name, "place_dir": place_dir}
+
+    manifest = build_manifests(args.out_root, meta)
+    total = sum(item["outputs"] for item in manifest["places"].values())
+    print(f"wrote {args.out_root / 'manifest.yaml'} "
+          f"({len(manifest['places'])} places, {total} artifacts)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
