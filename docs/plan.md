@@ -681,3 +681,8 @@ wayfolio doctor                                       # 字体 / typst / key / �
 | v5.0 | 2026-11-24 | `pois_amap.yaml` 增加 `feature_type: poi|label`；接入水系注记层（北小湖/南小湖）；新增 `tools/amap_labels.py` 瓦片清单/CSV/merge 工具 |
 | v5.1 | 2026-11-25 | 图例拆 `legend.yaml`；新增 `layout.yaml` 版式 token；标题/图例改 `anchor + x_mm/y_mm`；地铁标签独立 `transit_label.yaml` |
 | v5.2 | 2026-11-26 | 标题卡配置拆为 `card.yaml` + `footer.yaml`；`display.<paper>.card` 统一替代 `poster`；card 新增 `width_mm / padding_mm / gap`，外定位继续 `anchor + x_mm/y_mm` |
+| v5.3 | 2026-11-28 | 挂图默认纸型 A0 → A3（`run.sh` / `scripts/build_one.sh`，A4 册子不变，A0 仍可显式出）；挂图品牌文案中性化为“途册 WAYFOLIO · 挂图”；`config/outputs.yaml` 补 `a3` 产物集 |
+| v5.4 | 2026-11-29 | 新增 `config/editions.yaml` + `wayfolio build-set`：`./run.sh` 默认 A3 四件套（vector/osm/amap 150 + vector 300），A0/A4/print 按 edition；每 edition 写 `build-report-<edition>.yaml` |
+| v5.5 | 2026-12-08 | 新增调查档案层 `surveys/`：一次调查一个文件，`place.yaml` 为金标准；`load_park()` 运行时合并候选（同 id place 覆盖、25m 同名去重、候选默认 lv2/3、编号导入时冻结）；`board_import.py` / `legend_map.py` 改读 survey；紫竹院 26 条牌面补录（P50–P75）移出 place.yaml，单测 156 条 |
+| v5.6 | 2026-12-08 | `out/manifest.yaml` 改为多地点索引 v2，每地点写 `out/<Place>/manifest.yaml`；edition 报告优先、历史产物按文件名推断；新增 `wayfolio.manifest` 与 8 条单测；实跑 A0/A4 三版并核对报告（6 个 PDF，verify 全过） |
+| v5.7 | 2026-12-08 | SinoGDB 升到 2026.11.02（新盘 `Data/SinoGDB/current`）；config/run.sh/transit/export 路径与图层名同步；两区源包重建；紫竹院 A3/A0/A4 与其余四园 A3/A0/A4 全部重出；修 A4 P28 标签贴脸与 A3/A0 公交站残留 |

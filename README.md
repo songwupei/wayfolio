@@ -47,7 +47,7 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 
 ## 当前状态
 
-**M0–M4 已完成**（2026-11-22），其后补齐配置层、矢量底图与 300dpi；2026-11-23 加入中英双语（`--lang`）与高德英文瓦片（`amap-en`）。`wayfolio build` 出 20 页 A4 册子与 1 页 A0 挂图，自动写书签并跑 verify。
+**M0–M4 已完成**（2026-11-22），其后补齐配置层、矢量底图与 300dpi；2026-11-23 加入中英双语（`--lang`）与高德英文瓦片（`amap-en`）。`wayfolio build` 默认出 20 页 A4 册子；挂图用 `--paper a3`（默认脚本纸型）或 `--paper a0`，自动写书签并跑 verify。
 
 - 文案全部随 IR 的 `meta.i18n` 快照走，Typst 只管版式，换语言不改模板；
 - 中文底图三种都不再有方块：高德中文瓦片、OSM `tile.openstreetmap.de`（内嵌 CJK）、自绘矢量；
@@ -57,7 +57,8 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 - `--basemap-only` 出满版干净底图：无网格 / POI / 路线 / 图例，文件名加 `_basemap`；
 - POI 叠加改为“圆点 + 编号”，无纸色标签框；名字查交叉索引（A0 暂未放索引）；
 - A0 挂图加入 Day 1 / Day 2 园路（实线 / 虚线），`--labels all` 时 12 个 POI 全上；
-- 单测 **76 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
+- 实地调查按 `surveys/` 分层：一次调查一个文件，`place.yaml` 为金标准，构建时自动合并候选；
+- 单测 **164 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
 
 依赖目录（`.venv` 约 500MB）不进仓库也不建议同步，首次用 `bash scripts/bootstrap.sh` 重建。
 
@@ -97,7 +98,7 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 | `out/Beijing/Haidian/Zizhuyuan/a0/basemap/amap-en_basemap.pdf` | 高德英文 |
 | `out/Beijing/Haidian/Zizhuyuan/a0/basemap/vector_basemap.pdf` | 数据版：SinoGDB 自绘 + 全部 POI + 两日路线（无标题/网格/图例） |
 
-> 完整索引见 `out/README.md` 与 `out/manifest.yaml`；产物矩阵的源头是 `config/outputs.yaml`。
+> 完整索引见 `out/README.md`；`out/manifest.yaml` 是多地点索引，单地点明细在 `out/<Place>/manifest.yaml`（edition 报告优先，历史产物按文件名推断）。
 
 ## 流程
 
@@ -108,7 +109,7 @@ park.yaml + trip.yaml
   → 文案与语言（zh / en，随 IR 落成 i18n 快照）
   → 底图获取与缓存（OSM `.de` 瓦片 / 高德瓦片 / 自绘矢量）
   → IR (JSON)
-  → Typst 编译（A4 册子 / A0 挂图）
+  → Typst 编译（A4 册子 / A3、A0 挂图）
   → PyMuPDF 注入书签
   → 打印 → 30 秒任务测试
 ```
@@ -122,6 +123,7 @@ park.yaml + trip.yaml
 | 输出 | 纸 | 打印 | 装订 / 后处理 |
 | --- | --- | --- | --- |
 | A4 册子 | 普通 A4 | 双面、长边翻转、实际大小（100%） | 左侧平订（订书/打孔），内侧 22mm |
+| A3 挂图（默认） | 普通 A3 | 单面、实际大小 | 四边留 15mm，可直接装框/上墙 |
 | A0 挂图 | 普通打印纸，外印 | 单面、实际大小 | 四边留 25mm，贴透明胶带防水；高德参考版只屏幕看 |
 
 ## 快速开始
@@ -131,12 +133,19 @@ bash scripts/bootstrap.sh          # 建 .venv、装依赖、跑 doctor
 source .venv/bin/activate
 wayfolio --help
 
-# 生成一版（默认 A0 + Mediterranean + 150dpi）
+# 默认：A3 四件套（vector/osm/amap 150 + vector 300）
+./run.sh
+# A0 / A4 三版、A3 印刷版
+./run.sh a0
+./run.sh a4
+./run.sh print
+
+# 单版构建（底层入口）
 bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 134 条单测
+python -m unittest discover -s tests -t .   # 164 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）
@@ -147,7 +156,7 @@ wayfolio build --paper a0 --basemap osm-full --route amap --place $PLACE       #
 wayfolio build --paper a0 --basemap osm-full --labels all --place $PLACE        # 全部 POI 标签
 wayfolio build --paper a0 --basemap osm --route amap --basemap-only --place $PLACE  # 满版干净底图
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --theme midnight_blue  # vector 主题
-wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # A0 紧凑标题卡（默认）
+wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title compact  # 挂图紧凑标题卡（默认）
 wayfolio build --paper a0 --basemap vector --route amap --place $PLACE --poster-title full     # 完整标题卡
 wayfolio build --paper a4 --basemap vector --route amap --place $PLACE --draft                  # 草稿：DRAFT 水印
 wayfolio build --paper a3 --basemap vector --route amap --place $PLACE --theme midnight_blue --icon-style ring  # 深色 ring 图标
@@ -220,11 +229,13 @@ docs/visual-regression.md 视觉回归基线与对比命令
 docs/public-release.md 公开包边界、安装与发布状态
 docs/icon-themes.md  POI 图标主题化（badge / ring / 金色 glyph）
 docs/legend-controls.md 图例逐项显隐与空组收起
+docs/surveys.md     实地调查档案（surveys/、候选合并、编号冻结）
 docs/archive/       立项前的两份原始输入（原样归档）
 scripts/bootstrap.sh 重建本地环境
 data/places.yaml    地点注册表（国家/省/市/公园 → 数据目录）
 data/Beijing/Haidian/Zizhuyuan/
                     place.yaml / trip.yaml / boundary.geojson
+                    surveys/*.yaml（实地调查候选）/ reference/（牌面证据）
                     pois_amap.yaml / display.yaml / card.yaml / footer.yaml
 config/             样式 / 纸张 / 图层 / 主题等全局配置
 themes/vector/      vector 主题 JSON
@@ -241,6 +252,8 @@ tests/              单测（M1 起）
 - [原始命名评估](docs/archive/2026-11-22-naming.txt)
 - [配置规范（图层/纸张/字体/矢量底图）](docs/config-spec.md)
 - [交接与补写（未完成项、已知坑、复现命令）](docs/handover.md)
+- [Edition 批量构建](docs/build-editions.md)
+- [实地调查档案（surveys/）](docs/surveys.md)
 - [OSM 底图样式图例](out/style_sheet.pdf) —— 三种 OSM 样式的注记、配色与开关边界（A3）
 
 ## 命名

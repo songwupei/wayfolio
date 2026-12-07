@@ -95,7 +95,7 @@
 
 - [x] **重出正式 PDF**
   ```bash
-  ./run.sh
+  ./run.sh a0
   # 等价于：
   bash scripts/build_one.sh a0 mediterranean_summer_plus 150
   ```
@@ -183,10 +183,11 @@
 ## 快速命令
 
 ```bash
-# 默认 A0
+# 默认 A3
 ./run.sh
 
-# A4
+# A0 / A4
+./run.sh a0
 ./run.sh a4 mediterranean_summer_plus 150
 
 # 调边界
@@ -265,3 +266,51 @@ python tools/amap_labels.py merge \
 - [x] `cache/vector` 渲染缓存 manifest + `cache status/prune`（2026-11-27）。
 - [x] 三个地点源包覆盖：紫竹院/玲珑塔/莲花池要素数与 GPKG 一致；紫竹院 A3/A0、玲珑塔 A3 整版通过。
 - [x] 莲花池 `place.yaml` 首次接盘 + 源包整版离线验证（2026-11-27）：边界取自 SinoGDB 公园面，8 个手工 POI + 10 个高德 POI + 一日 trip；A3/A0/A4 `verify` 通过，A3 断盘构建通过。
+
+## 新地点：玉渊潭 / 青年湖（2026-11-28）
+
+- [x] 边界：SinoGDB `landuse_polygon` 中 `landuse=park` 面；玉渊潭 55 点、青年湖 26 点。
+- [x] `place.yaml`：玉渊潭 3×2 网格 + 11 个 P POI；青年湖 2×2 网格 + 7 个 P POI。
+- [x] 高德 POI：玉渊潭 76 个原始点，保留 32 个注记 + 5 个门名 label；青年湖 7 个点 + 4 个门名 label。
+- [x] `trip.yaml`：玉渊潭一日环湖、青年湖半日环湖。
+- [x] `transit.yaml`：玉渊潭 9/10/16 号线 + 玉渊潭东门站；青年湖 2/8 号线 + 安定门/安德里北街图外站。
+- [x] 源包：新增 `beijing-central`（0.31 MB），青年湖不再回退外部 GPKG。
+- [x] A3/A0/A4 出图并 `verify` 通过：玉渊潭 12 页 A4、青年湖 10 页 A4。
+- [ ] 印刷前目视复核边界与门位（初版，非测绘数据）。
+
+## 三底图 edition（2026-11-29）
+
+- [x] `config/editions.yaml`：a3 四件套（vector/osm/amap 150 + vector 300）、a0/a4 三版、print-a3。
+- [x] `wayfolio build-set`：按 edition 跑多底图，支持 `--only` / `--dry-run` / `--strict` / `--report`。
+- [x] `run.sh` 改为 edition 入口；`single` 与旧 `a3 <theme> <dpi>` 写法保留。
+- [x] `out/<Place>/<paper>/build-report-<edition>.yaml`：逐项耗时/页数/大小/verify/错误。
+- [x] required（vector）失败返回非零；osm/amap 失败继续并汇总。
+- [x] 单测 `tests/test_build_set.py`。
+- [x] 五园 A3 四件套跑通：紫竹院 / 玲珑塔 / 玉渊潭 / 青年湖 / 莲花池，`build-report-a3.yaml` 均 4/4。
+- [x] 实跑 A0/A4 三版并核对报告（2026-12-08）：A0 3/3、156.4s；A4 3/3、132.0s；6 个 PDF 页数/大小正常，`verify` 全过。
+- [x] `out/manifest.yaml` 扩展为多地点/多 edition：全局索引 v2 + 每地点 `manifest.yaml`；报告优先、文件名兜底（2026-12-08，5 地点 37 个产物）。
+
+## 调查档案分层 surveys/（2026-12-08）
+
+- [x] `src/wayfolio/survey.py`：survey 读取、候选合并、25m 同名去重、level 降级、公开裁剪。
+- [x] `load_park()` 自动合并同目录 `surveys/*.yaml`，构建期不再分配编号。
+- [x] 数据迁移：`reference/2026-12-06_xiaodongmen.survey.yaml` → `surveys/`；
+      `place.yaml` 的 26 条牌面补录（P50–P75）移出，构建期合并回 75 个 POI。
+- [x] `tools/board_import.py` 改读 survey：`--apply` 冻结编号并回填 `labels[].poi`，`--check` 复核坐标/等级。
+- [x] `tools/legend_map.py` 改读 survey 的 `legend` / `labels`，映射表写 `reference/<survey-id>/`。
+- [x] 删除 `reference/2026-12-06_xiaodongmen_board/` 下被 survey 取代的 4 个旧文件与 `meta.yaml`。
+- [x] `docs/surveys.md`：目录、字段、合并规则、编号生命周期、新增调查流程。
+- [x] 单测 `tests/test_survey.py`（12 条）；全量 164 条单测通过。
+- [x] stub 构建验证：A4 16 页，level 2 的 P50 上图，level 3 的 P75 默认不出现。
+- [ ] 第二次实地调查时按 `docs/surveys.md` §6 走一遍，确认 `--apply` 回填注释不丢。
+
+## 数据盘换代 SinoGDB 2026.11.02（2026-12-08）
+
+- [x] 新盘布局 `/mnt/xinjiajuan/Data/SinoGDB/current`；旧 `SinoGDB-PackSet_gpkg_20260208` 路径全部替换。
+- [x] `config/vector.yaml` 图层名同步新包：`roads` / `landuse_polygon` / `water_polygon` / `building`。
+- [x] `source pack --refresh`：beijing-west 3.82 MB、beijing-central 0.30 MB；`source check` ok。
+- [x] 紫竹院 A3/A0/A4 三套 edition 重出，10 个产物 verify 全过。
+- [x] A4 B1 页 P28「祖师殿」标签改 `label_side: right`，与 P27 分离；A3/A0/A4 重出后目视确认。
+- [x] A3/A0 关闭公交站（theme_override 的 `amap_poi_categories` 去掉 `bus`，与 display.yaml 对齐；A4 保留）。
+- [x] 五园全部重出：紫竹院 A3/A0/A4；玲珑塔、玉渊潭、莲花池、青年湖 A3/A0/A4；16 份 edition 报告 ok/verify 全过。
+- [ ] 公交站图层（P0-1）：`SinoGDB-Transport.transport_point` 已可用，待定渲染方式与是否扩 bbox。

@@ -5,7 +5,7 @@ from shapely.geometry import box
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).parent / "data"
-BASE = Path("/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208")
+BASE = Path("/mnt/xinjiajuan/Data/SinoGDB/current")
 
 ir = json.loads((ROOT / "cache/ir_a4_osm.json").read_text())
 global_page = next(p for p in ir["pages"] if p["type"] == "global_overview")
@@ -27,14 +27,14 @@ def save(gdf, name, fields):
     (OUT / f"{name}.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}, ensure_ascii=False))
     print(name, len(feats))
 
-land = gpd.read_file(BASE / "SinoGDB-LandSeries-latest_2026.2.8/SinoGDB-LandSeries-latest.gpkg", layer="landuse_polygon", bbox=(w, s, e, n))
+land = gpd.read_file(BASE / "SinoGDB-LandSeries-latest.gpkg", layer="landuse_polygon", bbox=(w, s, e, n))
 save(land, "land", ["name", "landuse", "LandClass"])
 
-water = gpd.read_file(BASE / "SinoGDB-WaterDam-latest_2026.2.8/SinoGDB-WaterDam-latest.gpkg", layer="water_polygon", bbox=(w, s, e, n))
+water = gpd.read_file(BASE / "SinoGDB-WaterSeries-latest.gpkg", layer="water_polygon", bbox=(w, s, e, n))
 save(water, "water", ["name", "WaterClass", "water"])
 
-building = gpd.read_file(BASE / "SinoGDB-Building-latest_2026.2.8/SinoGDB-Building-latest.gpkg", layer="SinoGDB-Building-latest", bbox=(w, s, e, n))
+building = gpd.read_file(BASE / "SinoGDB-Building-latest.gpkg", layer="building", bbox=(w, s, e, n))
 save(building, "building", ["BldgClass", "levels", "height"])
 
-roads = gpd.read_file(BASE / "SinoGDB-Roads-latest_2026.2.8/SinoGDB-Roads-latest.gpkg", layer="SinoGDB-Roads-latest-260118", bbox=(w, s, e, n))
+roads = gpd.read_file(BASE / "SinoGDB-Roads-latest.gpkg", layer="roads", bbox=(w, s, e, n))
 save(roads, "road", ["name", "highway", "RoadClass"])

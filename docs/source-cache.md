@@ -50,6 +50,9 @@ regions:
   beijing-west:
     bbox: [116.27, 39.88, 116.35, 39.96]
     note: 紫竹院 / 玲珑塔 / 莲花池一带
+  beijing-central:
+    bbox: [116.385, 39.947, 116.407, 39.961]
+    note: 青年湖 / 安定门一带
 ```
 
 区域 bbox 必须完整包含地点的**页面 bbox**（planner 会按纸型比例微调，通常比公园 bbox 稍大）。
@@ -127,7 +130,7 @@ SinoGDB 派生数据默认只放 `cache/sources`，不提交、不再分发。�
 - `source check` 只能比较源文件指纹，不能判断上游数据内容是否“更好”；是否刷新由人决定。
 - `cache/vector` 的渲染缓存已补 per-render manifest 与 `cache prune`，见 [docs/cache-prune.md](cache-prune.md)。
 
-## 已核对的三个地点
+## 已核对的北京西三地点
 
 `beijing-west` 区域按三个公园 bbox 对比源包与直接读 GPKG，要素数全部一致：
 
@@ -138,3 +141,21 @@ SinoGDB 派生数据默认只放 `cache/sources`，不提交、不再分发。�
 | 莲花池 | 377 | 58 | 1 | 117 | A3/A0/A4 整版 + 断盘 A3 通过 |
 
 莲花池已用公园 landuse 面建 `boundary.geojson`、高德 POI、一日 trip 接入 `data/places.yaml`；A3/A0/A4 均整版出图并 `verify` 通过，A3 在 GPKG 路径改成 `/nonexistent` 时仍能构建，验证源包离线可用。数据为初版，边界需目视复核。
+
+## 2026-11-28：玉渊潭 / 青年湖
+
+- `beijing-west` 原有 bbox 覆盖玉渊潭；A3/A0/A4 均直接读源包。
+- 青年湖在东城，新增 `beijing-central`（0.31 MB，4 个数据集），A3 重出时 `source.json` = pack，不再回退 GPKG。
+- 两园 A3/A0/A4 均已整版出图并 `verify` 通过；青年湖 A4 有 10 页、玉渊潭 A4 有 12 页。
+
+## 2026-12-08：SinoGDB 2026.11.02 + 新盘布局
+
+- 数据盘重做为 ext4，布局改为 `/mnt/xinjiajuan/Data/SinoGDB/{releases,work,current}`；
+  `current -> work/2026.11.02`。旧的 `SinoGDB-PackSet_gpkg_20260208/` 路径已失效。
+- `config/vector.yaml`、`tools/build_transit.py`、`run.sh`、`tools/vector/export.py`
+  全部改读 `current/`；图层名同步：`roads` / `landuse_polygon` / `water_polygon` / `building`。
+- `wayfolio source pack --refresh` 重建 `beijing-west`（3.82 MB）与 `beijing-central`（0.30 MB）；
+  `source check` 两区 ok。
+- 紫竹院 A3/A0/A4 三套 edition 在新源包上重出，10 个产物 `verify` 全过；
+  其余四园（玲珑塔/玉渊潭/莲花池/青年湖）A3/A0/A4 也全部重出，五园共 16 份 edition 报告全部 ok/verify。
+- 新盘多出 `SinoGDB-Transport-latest.gpkg`（`transport_point`），为公交站图层留了数据基础。

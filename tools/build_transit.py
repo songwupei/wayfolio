@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,12 +20,21 @@ from shapely.geometry import LineString, shape
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
-GPKG = Path("/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-RailwaySeries-latest_2026.2.8/SinoGDB-RailwaySeries-latest.gpkg")
+GPKG = Path(
+    os.environ.get(
+        "TRANSIT_GPKG",
+        "/mnt/xinjiajuan/Data/SinoGDB/current/SinoGDB-RailwaySeries-latest.gpkg",
+    )
+)
 COLORS = ROOT / "assets" / "beijing-subway-colors.json"
 LINE_IDS = {
+    "北京地铁1号线": "M1",
+    "北京地铁2号线": "M2",
     "北京地铁4号线": "M4",
     "北京地铁6号线": "M6",
+    "北京地铁8号线": "M8",
     "北京地铁9号线": "M9",
+    "北京地铁10号线": "M10",
     "北京地铁16号线": "M16",
 }
 

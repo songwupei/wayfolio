@@ -31,7 +31,7 @@ data/
     pois_amap.yaml       # 高德分类点
 
 config/
-  outputs.yaml           # 产物矩阵（out/manifest.yaml 的源头）
+  outputs.yaml           # 历史产物命名与默认值（多地点清单已改为扫描 out/）
   paper_a4.yaml          # 纸张档案：册子
   paper_a0.yaml          # 纸张档案：挂图
   style_paper.yaml       # 颜色、字体角色、描边、透明度
@@ -550,10 +550,10 @@ pois:
 ```yaml
 version: 1
 datasets:
-  roads:      {path: "/mnt/xinjiajuan/SinoGDB-PackSet_gpkg_20260208/SinoGDB-Roads-latest_2026.2.8/SinoGDB-Roads-latest.gpkg", layer: "SinoGDB-Roads-latest-260118"}
-  landuse:    {path: ".../SinoGDB-LandSeries-latest_2026.2.8/SinoGDB-LandSeries-latest.gpkg", layer: "landuse_polygon"}
-  water:      {path: ".../SinoGDB-WaterDam-latest_2026.2.8/SinoGDB-WaterDam-latest.gpkg", layer: "water_polygon"}
-  building:   {path: ".../SinoGDB-Building-latest_2026.2.8/SinoGDB-Building-latest.gpkg", layer: "SinoGDB-Building-latest"}
+  roads:      {path: "/mnt/xinjiajuan/Data/SinoGDB/current/SinoGDB-Roads-latest.gpkg", layer: "roads"}
+  landuse:    {path: ".../SinoGDB-LandSeries-latest.gpkg", layer: "landuse_polygon"}
+  water:      {path: ".../SinoGDB-WaterSeries-latest.gpkg", layer: "water_polygon"}
+  building:   {path: ".../SinoGDB-Building-latest.gpkg", layer: "building"}
 
 renderer:
   engine: maplibre
