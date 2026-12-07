@@ -58,11 +58,12 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 - POI 叠加改为“圆点 + 编号”，无纸色标签框；名字查交叉索引（A0 暂未放索引）；
 - A0 挂图加入 Day 1 / Day 2 园路（实线 / 虚线），`--labels all` 时 12 个 POI 全上；
 - 实地调查按 `surveys/` 分层：一次调查一个文件，`place.yaml` 为金标准，构建时自动合并候选；
+- 英文作品集：`portfolio-en-a3` / `portfolio-en-a4` 两个 edition，英文标题/图例/地铁/POI/索引，底图保留中文路名作视觉层；
 - 单测 **173 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
 
 依赖目录（`.venv` 约 500MB）不进仓库也不建议同步，首次用 `bash scripts/bootstrap.sh` 重建。
 
-下一步：打印与 30 秒测试（M5）、公交站图层、英文矢量底图。
+下一步：打印与 30 秒测试（M5）、英文打印分发、SVG 导出、第二次实地调查。
 
 ## 产物
 
@@ -89,6 +90,38 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 | `out/Beijing/Haidian/Zizhuyuan/a0/vector_mediterranean_summer_plus.pdf` | A0 vector，Mediterranean 主题 | 主题样张 |
 | `out/Beijing/Haidian/Zizhuyuan/a0/vector_midnight_blue.pdf` | A0 vector，Midnight 主题 | 深色样张 |
 | `out/Beijing/Haidian/Zizhuyuan/a0/vector_300dpi.pdf` | A0 vector，分块 300dpi | 印刷清晰度样张 |
+
+### 英文作品集
+
+屏幕/PDF 用的英文版，走 `paper_ink` 主题；底图路名保留中文作为视觉层，英文只覆盖
+导航要素（标题、图例、地铁、POI、索引）。**不是**印刷分发版——那需要逐条译路名并解决
+`amap-en` 的授权/DPI 问题。
+
+```bash
+./run.sh portfolio-en-a3     # A3 单页，300dpi，完整标题卡
+./run.sh portfolio-en-a4     # A4 册子，150dpi，16 页
+```
+
+| 产物 | 内容 |
+| --- | --- |
+| `out/.../a3/vector_en_paper_ink_300dpi.pdf` | `WAYFOLIO · PARK ATLAS` / `Zizhuyuan` / `Park · Beijing`，英文图例、门名、地铁 `Line N` |
+| `out/.../a4/vector_en_paper_ink.pdf` | 英文封面、Global Overview、POI Index（Entrances / Sights / Boat Docks…） |
+
+对应 `config/editions.yaml`：
+
+```yaml
+portfolio-en-a3:
+  paper: a3
+  items:
+    - {basemap: vector, dpi: 300, theme: paper_ink, lang: en, poster_title: full, required: true}
+portfolio-en-a4:
+  paper: a4
+  items:
+    - {basemap: vector, dpi: 150, theme: paper_ink, lang: en, required: true}
+```
+
+英文文案由 `wayfolio.localize` 生成；数据侧可用 `name_en` / `label_en` / `text_en` 逐条覆盖。
+`verify` 与普通产物相同。
 
 ### 满版底图 / 数据底图
 
