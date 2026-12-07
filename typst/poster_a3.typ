@@ -248,16 +248,44 @@
 #if display.at("pois", default: true) [
 #for q in p.pois {
   let lvl = q.at("level", default: 1)
-  let dot = circle(radius: if lvl == 1 { 7pt * ts } else { 5pt * ts },
-    fill: if lvl == 1 { green } else { paper },
-    stroke: if lvl == 1 { 1.8pt * ts + paper } else { 1.8pt * ts + green })
-  let label = halo-id(q.id, if lvl == 1 { 15pt * ts } else { 12pt * ts }, if lvl == 1 { green } else { ink })
-  if q.at("anchor", default: "left") == "right" {
-    place(top + right, dx: -(1 - q.x) * cw - 5pt * ts, dy: q.y * ch,
-      box(baseline: 0.3em)[#label #h(4pt * ts) #dot])
-  } else {
-    place(top + left, dx: q.x * cw, dy: q.y * ch,
-      box(baseline: 0.3em)[#dot #h(4pt * ts) #label])
+  let show-icon = q.at("show_icon", default: true)
+  let show-label = q.at("show_label", default: true)
+  let kcfg = cfg.at("poi_layers", default: (:)).at(q.at("kind", default: ""), default: (:))
+  let badge = kcfg.at("map_icon", default: false) and kcfg.at("icon", default: "") != ""
+  let dot = if show-icon {
+    if badge {
+      let bs = if lvl == 1 { 28pt * ts } else { 22pt * ts }
+      box(height: bs, baseline: bs / 2)[#image("/assets/amap-icons/" + kcfg.icon, width: bs, height: bs)]
+    } else {
+      circle(radius: if lvl == 1 { 7pt * ts } else { 5pt * ts },
+        fill: if lvl == 1 { green } else { paper },
+        stroke: if lvl == 1 { 1.8pt * ts + paper } else { 1.8pt * ts + green })
+    }
+  } else { none }
+  let ldx = q.at("label_dx", default: 0) * 1pt * ts
+  let ldy = q.at("label_dy", default: 0) * 1pt * ts
+  let label = if show-label {
+    halo-id(q.at("label", default: q.id), if lvl == 1 { 15pt * ts } else { 12pt * ts }, if lvl == 1 { green } else { ink })
+  } else { none }
+  if show-icon and show-label {
+    if q.at("anchor", default: "left") == "right" {
+      place(top + right, dx: -(1 - q.x) * cw - 5pt * ts + ldx, dy: q.y * ch + ldy,
+        box(baseline: 0.3em)[#label #h(4pt * ts) #dot])
+    } else {
+      place(top + left, dx: q.x * cw + ldx, dy: q.y * ch + ldy,
+        box(baseline: 0.3em)[#dot #h(4pt * ts) #label])
+    }
+  } else if show-icon {
+    place(top + left, dx: q.x * cw + ldx, dy: q.y * ch + ldy,
+      box(baseline: 0.3em)[#dot])
+  } else if show-label {
+    if q.at("anchor", default: "left") == "right" {
+      place(top + right, dx: -(1 - q.x) * cw - 5pt * ts + ldx, dy: q.y * ch + ldy,
+        box(baseline: 0.3em)[#label])
+    } else {
+      place(top + left, dx: q.x * cw + ldx, dy: q.y * ch + ldy,
+        box(baseline: 0.3em)[#label])
+    }
   }
 }
 ]

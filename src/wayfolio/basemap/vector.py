@@ -76,6 +76,7 @@ class VectorProvider:
         transit: bool = True,
         transit_stations: bool = True,
         visual_scale: float = 1.0,
+        design_width: float | None = None,
         transit_style: str = "color",
         transit_label_mode: str = "auto",
         transit_label_spacing: int = 400,
@@ -122,6 +123,9 @@ class VectorProvider:
         self.transit = transit
         self.transit_stations = transit_stations
         self.visual_scale = visual_scale
+        # MapLibre 的设计宽度：A0 用 2000px，A3/A4 用 1028px。
+        # 不能按输出像素宽度自动切 2000，否则 A3/A4 300dpi 会把标签缩小一半。
+        self.design_width = design_width
         self.transit_style = transit_style
         self.transit_label_mode = transit_label_mode
         self.transit_label_spacing = transit_label_spacing
@@ -221,7 +225,7 @@ class VectorProvider:
         if self.transit and self.transit_path and self.transit_path.exists():
             transit_tag = hashlib.sha1(self.transit_path.read_bytes()).hexdigest()[:10]
             transit_tag += "1" if self.transit_stations else "0"
-        base = 1028.0 if px[0] <= 2400 else 2000.0
+        base = self.design_width if self.design_width else (1028.0 if px[0] <= 2400 else 2000.0)
         theme_tag = "default"
         if self.theme is not None:
             theme_tag = hashlib.sha1(

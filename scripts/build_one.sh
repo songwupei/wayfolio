@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# 生成一版 vector 图。
+# 生成一版 vector 图（单版底层入口；批量/多底图用 ./run.sh 或 wayfolio build-set）。
 # 用法：
-#   bash scripts/build_one.sh [a4|a0] [theme] [dpi]
+#   bash scripts/build_one.sh [a4|a3|a0] [theme] [dpi]
 # 例：
+#   bash scripts/build_one.sh a3 mediterranean_summer_plus 150
 #   bash scripts/build_one.sh a0 mediterranean_summer_plus 150
-#   DPI=300 bash scripts/build_one.sh a0
+#   DPI=300 bash scripts/build_one.sh a3
 # 可选环境变量：
 #   PLACE=beijing/haidian/zizhuyuan
 #   ROUTE=amap
@@ -15,7 +16,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-PAPER="${1:-a0}"
+PAPER="${1:-a3}"
 THEME="${2:-mediterranean_summer_plus}"
 DPI="${3:-${DPI:-150}}"
 PLACE="${PLACE:-beijing/haidian/zizhuyuan}"

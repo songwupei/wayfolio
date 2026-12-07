@@ -10,6 +10,7 @@ layers:
     enabled: true
     icon: badges/sight.png
     icon_size: 0.14
+    map_icon: true
     name: 景点
     amap_types:
     - '110000'
@@ -76,3 +77,58 @@ layers:
     name: 地铁站
     color: '#2F5D8A'
     label: false
+  entrance:
+    enabled: true
+    icon: badges/entrance.png
+    icon_size: 0.15
+    map_icon: true          # 挂图上用白底圆徽，而不是圆点
+    name: 出入口
+    amap_types: []
+    color: '#2E7D5B'
+    label: true
+    size: 5
+    label_size: 10
+  service:
+    enabled: true
+    icon: badges/service.png
+    icon_size: 0.14
+    map_icon: true
+    name: 游客中心
+    amap_types: []
+    color: '#4F6D8C'
+    label: true
+    size: 4.5
+    label_size: 9
+  dock:
+    enabled: true
+    icon: badges/dock.png
+    icon_size: 0.15
+    map_icon: true
+    name: 游船码头
+    amap_types: []
+    color: '#2F6E8F'
+    label: true
+    size: 5
+    label_size: 9
+  playground:
+    enabled: true
+    icon: badges/playground.png
+    icon_size: 0.14
+    map_icon: true
+    name: 游乐场
+    amap_types: []
+    color: '#C0553A'
+    label: true
+    size: 5
+    label_size: 9
+  bridge:
+    enabled: true
+    icon: badges/bridge.png
+    icon_size: 0.14
+    map_icon: true
+    name: 桥
+    amap_types: []
+    color: '#7A5C3E'
+    label: true
+    size: 4.5
+    label_size: 9

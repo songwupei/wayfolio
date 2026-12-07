@@ -13,8 +13,8 @@ themes/<theme>/
 source/fa6-*.svg       # Font Awesome 原始 SVG
 ```
 
-当前七类：`sight / food / parking / bus / toilet / shop / metro`；
-另有 `lines/m4.png`、`m9.png`、`m16.png` 地铁线路图例色条。
+当前十类：`sight / food / parking / bus / toilet / shop / entrance / service / bridge`；
+另有 `lines/m2.png`、`m4.png`、`m8.png`、`m9.png`、`m10.png`、`m16.png` 地铁线路图例色条。
 
 ## 授权
 

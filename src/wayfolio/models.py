@@ -20,6 +20,12 @@ class POI(BaseModel):
     name_en: str | None = None
     level: int = Field(default=1, ge=1, le=3)
     kind: str = "sight"
+    # 标签内容：None 走默认规则（entrance 用名字，其余用编号）；
+    # "id" / "name" 可单点覆盖默认。
+    label_mode: str | None = None
+    # 标签位置：left/right 覆盖按 x 自动判断；offset 是 (dx, dy) 微调，单位 pt。
+    label_side: str | None = None
+    label_offset: tuple[float, float] | None = None
     show_icon: bool = True
     show_label: bool = True
     aliases: list[str] = []
@@ -34,6 +40,20 @@ class POI(BaseModel):
     def _check_id(cls, value: str) -> str:
         if not POI_ID.match(value):
             raise ValueError(f"POI id 必须是 P01… 形式：{value}")
+        return value
+
+    @field_validator("label_mode")
+    @classmethod
+    def _check_label_mode(cls, value: str | None) -> str | None:
+        if value not in (None, "id", "name"):
+            raise ValueError(f"label_mode 只能是 id / name：{value}")
+        return value
+
+    @field_validator("label_side")
+    @classmethod
+    def _check_label_side(cls, value: str | None) -> str | None:
+        if value not in (None, "left", "right"):
+            raise ValueError(f"label_side 只能是 left / right：{value}")
         return value
 
     @property

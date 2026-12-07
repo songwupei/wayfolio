@@ -149,6 +149,7 @@ def _poi_overlays(
     page_box: BBox,
     max_level: int,
     lang: str = "zh",
+    name_level1: bool = False,
 ) -> list[dict]:
     out = []
     for poi in park.pois:
@@ -158,17 +159,30 @@ def _poi_overlays(
         if not page_box.contains(lon, lat):
             continue
         x, y = _norm_point(lon, lat, page_box)
+        name = (poi.name_en or poi.name) if lang == "en" else poi.name
+        if poi.label_mode == "name":
+            label = name
+        elif poi.label_mode == "id":
+            label = poi.id
+        else:
+            # 默认：出入口是“位置即语义”的点，挂图上编号没有索引可查；
+            # 挂图（name_level1）上一级点也直接上名字，避免 P45 这类空编号。
+            label = name if (poi.kind == "entrance" or (name_level1 and poi.level == 1)) else poi.id
+        off = poi.label_offset or (0.0, 0.0)
         out.append(
             {
                 "id": poi.id,
-                "name": (poi.name_en or poi.name) if lang == "en" else poi.name,
+                "name": name,
+                "label": label,
                 "level": poi.level,
                 "kind": poi.kind,
                 "show_icon": poi.show_icon,
                 "show_label": poi.show_label,
                 "x": x,
                 "y": y,
-                "anchor": "right" if x > 0.72 else "left",
+                "anchor": poi.label_side or ("right" if x > 0.72 else "left"),
+                "label_dx": float(off[0]),
+                "label_dy": float(off[1]),
             }
         )
     return out
@@ -562,7 +576,7 @@ def build_poster_plan(
 
     page = Page(type="poster", title=(park.park.name_en or park.park.name) if lang == "en" else park.park.name, page_no=1, display_no=1, bbox=box)
     page.cells = _cell_overlays(cells, box, None)
-    page.pois = _poi_overlays(park, coords, box, max_level=poster_level, lang=lang)
+    page.pois = _poi_overlays(park, coords, box, max_level=poster_level, lang=lang, name_level1=True)
     page.route = []
     for day in days:
         for seg in _route_overlays(day["route_geo"], box):

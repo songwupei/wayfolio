@@ -26,7 +26,20 @@ def _cn_number(n: int) -> str:
     return _CN_NUM.get(n, str(n))
 
 
-def _tasks_zh() -> list[list[str]]:
+def _tasks_zh(days: int = 2) -> list[list[str]]:
+    if days <= 1:
+        return [
+            ["从东门到荷花池，怎么走？", "Day 1 概览 → 详图 B2/C2"],
+            ["最近的洗手间在哪一页？", "交叉索引 · POI 索引"],
+            ["在 B2，怎么翻到 C2？", "页脚「下一格」"],
+            ["怎么回到全局概览？", "页脚「全局」"],
+            ["怎么从概览跳到详图？", "日概览页脚"],
+            ["怎么翻到相邻的格子？", "页脚「下一格」"],
+            ["交叉索引里 C2 在哪一页？", "交叉索引矩阵"],
+            ["网格虚线框是什么意思？", "本页图例"],
+            ["游客中心在第几页？", "交叉索引 · POI 索引"],
+            ["微缩图细框和粗框分别是什么？", "详图微缩图 + 图例"],
+        ]
     return [
         ["从东门到荷花池，Day 1 怎么走？", "Day 1 概览 → 详图 B2/C2"],
         ["Day 2 最近的洗手间在哪一页？", "交叉索引 · POI 索引"],
@@ -41,7 +54,20 @@ def _tasks_zh() -> list[list[str]]:
     ]
 
 
-def _tasks_en() -> list[list[str]]:
+def _tasks_en(days: int = 2) -> list[list[str]]:
+    if days <= 1:
+        return [
+            ["How do I get from East Gate to Lotus Pond?", "Day 1 overview → map B2/C2"],
+            ["Which page has the nearest restroom?", "Index · POI index"],
+            ["In B2, how do I reach C2?", "“Next cell” in the footer"],
+            ["How do I return to the global overview?", "“Global” in the footer"],
+            ["How do I go from the overview to a detail map?", "Day overview footer"],
+            ["How do I move to the neighbouring cell?", "“Next cell” in the footer"],
+            ["Which page is C2 on in the index?", "The index matrix"],
+            ["What does a dashed cell mean?", "The legend on this page"],
+            ["Which page is the visitor centre on?", "Index · POI index"],
+            ["What are the thin and thick boxes in the minimap?", "Detail minimap + legend"],
+        ]
     return [
         ["How do I get from East Gate to Lotus Pond on Day 1?", "Day 1 overview → map B2/C2"],
         ["Which page has the nearest restroom on Day 2?", "Index · POI index"],
@@ -120,7 +146,7 @@ def _zh(
             ],
             "tasks_title": "30 秒任务索引",
             "tasks_hint": "拿纸实测时逐条计时；答案都在页码、页脚或交叉索引里。",
-            "tasks": _tasks_zh(),
+            "tasks": _tasks_zh(days),
             "credits_title": "免责与版权",
             "credits": (
                 "路线为 POI 之间的示意连线，不是步行导航。"
@@ -129,7 +155,7 @@ def _zh(
             ),
         },
         "poster": {
-            "brand": "途册 WAYFOLIO · A0 挂图",
+            "brand": "途册 WAYFOLIO · 挂图",
             "trip_suffix": f" · {_cn_number(days)}日行程",
             "notes": (
                 f"空间按 {len(cols)}×{len(rows)} 网格分页：列 {col_range}，行 {row_range}。"
@@ -216,7 +242,7 @@ def _en(
             ],
             "tasks_title": "30-second task index",
             "tasks_hint": "Time each task with the printed booklet; every answer is in a page number, the footer or the index.",
-            "tasks": _tasks_en(),
+            "tasks": _tasks_en(days),
             "credits_title": "Credits & disclaimer",
             "credits": (
                 "Routes are schematic links between POIs, not walking directions. "
@@ -225,7 +251,7 @@ def _en(
             ),
         },
         "poster": {
-            "brand": "WAYFOLIO · A0 WALL MAP",
+            "brand": "WAYFOLIO · WALL MAP",
             "trip_suffix": "",
             "notes": (
                 f"Space is divided into a {len(cols)}×{len(rows)} grid: "

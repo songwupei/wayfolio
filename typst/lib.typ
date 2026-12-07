@@ -230,30 +230,39 @@
       let show-icon = q.at("show_icon", default: true)
       let show-label = q.at("show_label", default: true)
       let dot = if show-icon {
-        circle(radius: if lvl == 1 { 2.2pt } else { 1.5pt },
-          fill: if lvl == 1 { green } else { paper },
-          stroke: if lvl == 1 { 0.9pt + paper } else { 0.8pt + green })
+        let kcfg = cfg.at("poi_layers", default: (:)).at(q.at("kind", default: ""), default: (:))
+        let badge = kcfg.at("map_icon", default: false) and kcfg.at("icon", default: "") != ""
+        if badge {
+          let bs = if lvl == 1 { 8pt } else { 6.4pt }
+          box(height: bs, baseline: bs / 2)[#image("/assets/amap-icons/" + kcfg.icon, width: bs, height: bs)]
+        } else {
+          circle(radius: if lvl == 1 { 2.2pt } else { 1.5pt },
+            fill: if lvl == 1 { green } else { paper },
+            stroke: if lvl == 1 { 0.9pt + paper } else { 0.8pt + green })
+        }
       } else { none }
+      let ldx = q.at("label_dx", default: 0) * 1pt
+      let ldy = q.at("label_dy", default: 0) * 1pt
       let label = if show-label {
-        halo-id(q.id, if lvl == 1 { 6.2pt } else { 5.4pt }, if lvl == 1 { green } else { ink })
+        halo-id(q.at("label", default: q.id), if lvl == 1 { 6.2pt } else { 5.4pt }, if lvl == 1 { green } else { ink })
       } else { none }
       if show-icon and show-label {
         if q.at("anchor", default: "left") == "right" {
-          place(top + right, dx: -(1 - q.x) * content-w - 3pt, dy: q.y * content-h,
+          place(top + right, dx: -(1 - q.x) * content-w - 3pt + ldx, dy: q.y * content-h + ldy,
             box(baseline: 0.32em)[#label #h(1.4mm) #dot])
         } else {
-          place(top + left, dx: q.x * content-w, dy: q.y * content-h,
+          place(top + left, dx: q.x * content-w + ldx, dy: q.y * content-h + ldy,
             box(baseline: 0.32em)[#dot #h(1.4mm) #label])
         }
       } else if show-icon {
-        place(top + left, dx: q.x * content-w, dy: q.y * content-h,
+        place(top + left, dx: q.x * content-w + ldx, dy: q.y * content-h + ldy,
           box(baseline: 0.32em)[#dot])
       } else if show-label {
         if q.at("anchor", default: "left") == "right" {
-          place(top + right, dx: -(1 - q.x) * content-w - 3pt, dy: q.y * content-h,
+          place(top + right, dx: -(1 - q.x) * content-w - 3pt + ldx, dy: q.y * content-h + ldy,
             box(baseline: 0.32em)[#label])
         } else {
-          place(top + left, dx: q.x * content-w, dy: q.y * content-h,
+          place(top + left, dx: q.x * content-w + ldx, dy: q.y * content-h + ldy,
             box(baseline: 0.32em)[#label])
         }
       }
@@ -384,19 +393,26 @@
       })
     )).flatten(),
   )
-  v(7mm)
+  v(4mm)
   text(font: sans, size: 10pt, weight: "bold", fill: ink)[#i18n.index.poi_title]
-  v(2.5mm)
+  v(2mm)
+  let kind-zh = (
+    entrance: "出入口", sight: "景点", service: "游客中心", dock: "游船码头",
+    playground: "游乐场", bridge: "桥", food: "餐饮", toilet: "公共厕所",
+    shop: "商店", metro: "地铁站",
+  )
+  let kind-label(kind) = if i18n.at("lang", default: "zh") == "zh" { kind-zh.at(kind, default: kind) } else { kind }
   for (kind, items) in p.poi_groups {
-    text(size: 6.8pt, fill: green, weight: "bold", tracking: 0.04em)[#kind]
-    v(1mm)
+    text(size: 6.8pt, fill: green, weight: "bold", tracking: 0.04em)[#kind-label(kind)]
+    v(0.9mm)
     for item in items {
       let refs = item.entries.map(e => i18n.nav.day_prefix + str(e.day) + " · " + e.cell + " · " + i18n.index.ref_page_prefix + str(e.page)).join(i18n.index.ref_join)
       grid(columns: (auto, auto, 1fr), column-gutter: 6pt,
         text(size: 7.6pt, weight: "bold")[#item.id], text(size: 7.6pt)[#item.name],
         text(size: 6.8pt, fill: muted)[#refs])
+      v(0.15mm)
     }
-    v(2.6mm)
+    v(1.8mm)
   }
 }
 

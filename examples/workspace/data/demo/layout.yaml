@@ -9,8 +9,8 @@
 #   transit.yaml       地铁线路/站点数据
 #
 # 改完后的重出命令：
-#   bash run.sh a3      # A3
-#   bash run.sh         # A0（默认纸型）
+#   bash run.sh         # 默认 A3
+#   bash run.sh a0      # A0 挂图
 #
 # 字号单位：pt；间距/图标单位：mm；透明度：0–1。
 

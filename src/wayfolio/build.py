@@ -5,6 +5,39 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def resolve_theme_selection(theme, profiles, basemap):
+    """选中主题与 profile：显式 --theme 优先，未指定时回落到 active。"""
+    from .theme import load_theme
+
+    requested = theme.id if theme is not None and basemap == "vector" else None
+    profile = profiles.profile(requested) if requested else profiles.profile()
+    selected = requested or (profiles.active if basemap == "vector" else None)
+    if selected and (theme is None or theme.id != selected):
+        theme = load_theme(selected)
+    return theme, profile
+
+
+def _filter_legend_by_drawn(legend_doc: dict, display: dict, plan_obj) -> dict:
+    """图例只列图上真画了的类别：高德类别看 display，策展 POI 看页内实际点。"""
+    if legend_doc.get("categories") is None:
+        return legend_doc
+    drawn: set[str] = set()
+    if display.get("amap_pois", True):
+        listed = display.get("amap_poi_categories")
+        if listed:
+            drawn |= {str(x) for x in listed}
+    for page in getattr(plan_obj, "pages", []) or []:
+        for q in getattr(page, "pois", []) or []:
+            kind = q.get("kind")
+            if kind:
+                drawn.add(str(kind))
+    for item in legend_doc["categories"].get("items") or []:
+        cat = item.get("category")
+        if cat and cat not in drawn:
+            item["show"] = False
+    return legend_doc
+
+
 def make_ir(
     park: Path,
     trip: Path,
@@ -55,14 +88,13 @@ def make_ir(
         if candidate.exists():
             theme_override_path = candidate
     profiles = load_theme_profiles(theme_override_path)
-    profile = profiles.profile()
+    # 显式 --theme 优先；profile 也跟着显式主题走，
+    # 避免把 active 主题的 palette/display 套到别的主题上。
+    theme, profile = resolve_theme_selection(theme, profiles, basemap)
     if icon_style == "auto":
         icon_style = None
     if icon_style is None and profile is not None:
         icon_style = getattr(profile, "icon_style", "auto")
-    selected_theme = profiles.active if basemap == "vector" else None
-    if selected_theme:
-        theme = load_theme(selected_theme)
     palette_override = (
         (profile.palette if profile is not None else load_palette_override(theme_override_path))
         if basemap == "vector"
@@ -133,6 +165,7 @@ def make_ir(
             transit=(display or {}).get("transit", True),
             transit_stations=(display or {}).get("transit_stations", True),
             visual_scale=paper_obj.visual_scale,
+            design_width=2000.0 if paper_obj.name == "A0" else 1028.0,
             transit_style=transit_style,
             transit_label_mode=transit_labels.get("mode", "auto"),
             transit_label_spacing=transit_labels.get("spacing", 400),
@@ -206,6 +239,7 @@ def make_ir(
                 "name": v.get("name", k),
                 "color": v.get("color", "#6E7A6B"),
                 "icon": v.get("icon", ""),
+                "map_icon": v.get("map_icon", False),
             }
             for k, v in layers.items()
             if v.get("enabled", True)
@@ -240,6 +274,7 @@ def make_ir(
         legend_doc = doc.get("legend", doc) or {}
         if profile is not None:
             legend_doc = apply_hidden(legend_doc, profile.legend_hidden)
+        legend_doc = _filter_legend_by_drawn(legend_doc, display or {}, plan_obj)
         if theme is not None:
             from .icons import rewrite_legend_icons
 

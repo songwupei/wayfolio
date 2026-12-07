@@ -15,7 +15,7 @@ from .build import make_ir
 
 app = typer.Typer(
     name="wayfolio",
-    help="途册 Wayfolio —— 把公园与行程编译成 A4 册子与 A0 挂图。",
+    help="途册 Wayfolio —— 把公园与行程编译成 A4 册子与 A3/A0 挂图。",
     no_args_is_help=True,
     add_completion=False,
 )
@@ -425,9 +425,9 @@ def plan(
     park: Path = typer.Option(Path("examples/workspace/data/demo/place.yaml"), "-p", "--park"),
     trip: Path = typer.Option(Path("examples/workspace/data/demo/trip.yaml"), "-t", "--trip"),
     place_id: str | None = typer.Option(None, "--place", help="地点 id，如 demo/park"),
-    poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
-    poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
-    paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),
+    poster_title: str = typer.Option("compact", "--poster-title", help="挂图标题卡：full / compact / none"),
+    poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="挂图标题卡不透明度 0–1"),
+    paper: str = typer.Option("a4", "--paper", help="a4 / a3 / a0"),
     basemap: str = typer.Option("stub", "--basemap", help="stub / osm / osm-hot / osm-full / amap / amap-en / vector"),
     style: Path = typer.Option(Path("config/style_paper_b.yaml"), "--style"),
     route: str = typer.Option("auto", "--route", help="auto / amap / straight"),
@@ -663,9 +663,9 @@ def build(
     park: Path = typer.Option(Path("examples/workspace/data/demo/place.yaml"), "-p", "--park"),
     trip: Path = typer.Option(Path("examples/workspace/data/demo/trip.yaml"), "-t", "--trip"),
     place_id: str | None = typer.Option(None, "--place", help="地点 id，如 demo/park"),
-    poster_title: str = typer.Option("compact", "--poster-title", help="A0 标题卡：full / compact / none"),
-    poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="A0 标题卡不透明度 0–1"),
-    paper: str = typer.Option("a4", "--paper", help="a4 / a0 / a3"),
+    poster_title: str = typer.Option("compact", "--poster-title", help="挂图标题卡：full / compact / none"),
+    poster_title_opacity: float = typer.Option(0.70, "--poster-title-opacity", help="挂图标题卡不透明度 0–1"),
+    paper: str = typer.Option("a4", "--paper", help="a4 / a3 / a0"),
     basemap: str = typer.Option("osm", "--basemap", help="osm / osm-hot / osm-full / amap / amap-en / vector / stub"),
     style: Path = typer.Option(Path("config/style_paper_b.yaml"), "--style"),
     route: str = typer.Option("auto", "--route", help="auto / amap / straight"),
@@ -752,6 +752,49 @@ def build(
     except (ValueError, OSError) as exc:
         typer.echo(f"build 失败：{exc}", err=True)
         raise typer.Exit(2) from exc
+
+
+@app.command("build-set")
+def build_set(
+    edition: str | None = typer.Option(
+        None, "--edition", help="edition 名称；默认读 config/editions.yaml 的 default"
+    ),
+    place_id: str | None = typer.Option(
+        None, "--place", help="地点 id，如 beijing/haidian/yuyuantan"
+    ),
+    route: str = typer.Option("amap", "--route", help="auto / amap / straight"),
+    only: str | None = typer.Option(None, "--only", help="只跑这些底图，逗号分隔"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="只打印命令，不构建"),
+    strict: bool = typer.Option(False, "--strict", help="任一失败即返回非零"),
+    report: Path | None = typer.Option(None, "--report", help="报告路径"),
+    config: Path = typer.Option(
+        Path("config/editions.yaml"), "--config", help="edition 配置文件"
+    ),
+) -> None:
+    """按 edition 一次生成多底图 / 多 DPI。"""
+    from .build_set import EditionError, get_edition, run_edition
+
+    if not place_id:
+        typer.echo(
+            "build-set 需要 --place，例如 --place beijing/haidian/yuyuantan",
+            err=True,
+        )
+        raise typer.Exit(2)
+    try:
+        selected = get_edition(edition, config)
+        code = run_edition(
+            selected,
+            place_id,
+            route=route,
+            only=only,
+            dry_run=dry_run,
+            strict=strict,
+            report_path=report,
+        )
+    except (EditionError, OSError, ValueError) as exc:
+        typer.echo(f"build-set 失败：{exc}", err=True)
+        raise typer.Exit(2) from exc
+    raise typer.Exit(code)
 
 
 @app.command()

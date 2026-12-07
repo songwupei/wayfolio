@@ -5,3 +5,6 @@ regions:
   beijing-west:
     bbox: [116.27, 39.88, 116.35, 39.96]
     note: 紫竹院 / 玲珑塔 / 莲花池一带
+  beijing-central:
+    bbox: [116.385, 39.947, 116.407, 39.961]
+    note: 青年湖 / 安定门一带

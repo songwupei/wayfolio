@@ -1,0 +1,41 @@
+# Edition 构建矩阵：一次生成多底图 / 多 DPI。
+#
+# 用法：
+#   ./run.sh                 # edition a3
+#   wayfolio build-set --edition a3 --place beijing/haidian/yuyuantan
+#
+# 规则：
+# - theme 只能用于 vector；
+# - dpi=150 是默认产物名，其他 dpi 会在文件名后加 _<dpi>dpi；
+# - required: true 的项失败时 build-set 返回非零；其余失败只警告并写进报告。
+
+version: 1
+default: a3
+
+editions:
+  a3:
+    paper: a3
+    items:
+      - {basemap: vector, dpi: 150, theme: mediterranean_summer_plus, required: true}
+      - {basemap: osm, dpi: 150}
+      - {basemap: amap, dpi: 150}
+      - {basemap: vector, dpi: 300, theme: mediterranean_summer_plus, required: true}
+
+  a0:
+    paper: a0
+    items:
+      - {basemap: vector, dpi: 150, theme: mediterranean_summer_plus, required: true}
+      - {basemap: osm, dpi: 150}
+      - {basemap: amap, dpi: 150}
+
+  a4:
+    paper: a4
+    items:
+      - {basemap: vector, dpi: 150, theme: mediterranean_summer_plus, required: true}
+      - {basemap: osm, dpi: 150}
+      - {basemap: amap, dpi: 150}
+
+  print-a3:
+    paper: a3
+    items:
+      - {basemap: vector, dpi: 300, theme: mediterranean_summer_plus, required: true}

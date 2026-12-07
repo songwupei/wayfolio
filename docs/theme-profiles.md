@@ -29,7 +29,7 @@ profiles:
 - `palette` 只存覆盖色，未改的继承主题 JSON；
 - `display` 每个纸型完整快照；
 - `legend_hidden` 只存隐藏 key，不复制图例内容；
-- `active` 是构建/导出使用的主题。
+- `active` 是默认构建/导出主题；命令行显式传 `--theme` 时以显式主题为准。
 
 ## 读取
 
@@ -53,9 +53,9 @@ A1 目前写盘发生在“构建成功后、session.rebuild 前”；构建失�
 
 ## 构建
 
-`make_ir` 读取 active profile：
+`make_ir` 读取选中主题的 profile：
 
-- 主题 = active；
+- 主题 = 显式 `--theme`，否则 active；
 - palette = profile.palette；
 - display = 基础 display + profile.display[paper]；
 - 旧 v1 仍可构建。
@@ -99,7 +99,7 @@ boundary.layer: boundary
 
 ### 构建/预览
 
-- `make_ir` 读取 active profile，`apply_hidden()` 后写 `legend_content`；
+- `make_ir` 读取选中主题的 profile，`apply_hidden()` 后写 `legend_content`；
 - `PreviewSession.update` 同样应用当前 profile mask；
 - 图例内容保持共享，只是渲染时覆盖 show。
 

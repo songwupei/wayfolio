@@ -38,16 +38,53 @@ badges:
     source: source/fa6-shop.svg
     glyph: bag-shopping
     color: '#A06A2A'
+  entrance:
+    file: badges/entrance.png
+    source: source/fa6-door-open.svg
+    glyph: door-open
+    color: '#2E7D5B'
+  service:
+    file: badges/service.png
+    source: source/fa6-circle-info.svg
+    glyph: circle-info
+    color: '#4F6D8C'
+  bridge:
+    file: badges/bridge.png
+    source: source/fa6-archway.svg
+    glyph: archway
+    color: '#7A5C3E'
   metro:
     file: badges/metro.png
     source: source/fa6-train-subway.svg
     glyph: train-subway
     color: '#2F5D8A'
+  dock:
+    file: badges/dock.png
+    source: source/fa6-ferry.svg
+    glyph: ferry
+    color: '#2F6E8F'
+  playground:
+    file: badges/playground.png
+    source: source/fa6-child-reaching.svg
+    glyph: child-reaching
+    color: '#C0553A'
 lines:
+  m2:
+    file: lines/m2.png
+    label: 2号线
+    color: '#006098'
   m4:
     file: lines/m4.png
     label: 4号线
     color: '#008e9c'
+  m8:
+    file: lines/m8.png
+    label: 8号线
+    color: '#009b6b'
+  m10:
+    file: lines/m10.png
+    label: 10号线
+    color: '#009bc0'
   m6:
     file: lines/m6.png
     label: 6号线
