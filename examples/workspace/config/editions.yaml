@@ -39,3 +39,14 @@ editions:
     paper: a3
     items:
       - {basemap: vector, dpi: 300, theme: mediterranean_summer_plus, required: true}
+
+  # 英文作品集：A3 挂图（paper_ink，完整标题卡）+ A4 册子
+  portfolio-en-a3:
+    paper: a3
+    items:
+      - {basemap: vector, dpi: 300, theme: paper_ink, lang: en, poster_title: full, required: true}
+
+  portfolio-en-a4:
+    paper: a4
+    items:
+      - {basemap: vector, dpi: 150, theme: paper_ink, lang: en, required: true}

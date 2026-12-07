@@ -186,6 +186,7 @@ def make_ir(
             amap_poi_categories=(display or {}).get("amap_poi_categories"),
             transit_lines=(display or {}).get("transit_lines"),
             icon_style=icon_style,
+            label_lang=lang,
         )
     else:
         raise ValueError(f"未知 basemap：{basemap}")
@@ -255,7 +256,12 @@ def make_ir(
         import yaml
 
         doc = yaml.safe_load(Path(card_path).read_text(encoding="utf-8")) or {}
-        bundle["card_content"] = doc.get("card", doc) or {}
+        card_doc = doc.get("card", doc) or {}
+        if lang == "en":
+            from .localize import localize_card
+
+            card_doc = localize_card(card_doc, park_obj.park.name_en)
+        bundle["card_content"] = card_doc
     elif poster_path and Path(poster_path).exists():
         # 旧配置兼容：poster.yaml 同时含 card + footer
         import yaml
@@ -279,8 +285,21 @@ def make_ir(
             from .icons import rewrite_legend_icons
 
             legend_doc = rewrite_legend_icons(legend_doc, theme, icon_style)
+        if lang == "en":
+            from .localize import localize_legend
+
+            legend_doc = localize_legend(legend_doc)
         bundle["legend_content"] = legend_doc
     if layout_doc:
+        if lang == "en":
+            # 英文标题更宽：A3 54pt 会顶出 102mm 卡片，按 0.92 收一档。
+            for paper_cfg in (layout_doc.get("papers") or {}).values():
+                title_cfg = paper_cfg.get("title") or {}
+                if title_cfg.get("size_pt"):
+                    title_cfg["size_pt"] = round(float(title_cfg["size_pt"]) * 0.92, 1)
+                subtitle_cfg = paper_cfg.get("subtitle") or {}
+                if subtitle_cfg.get("size_pt"):
+                    subtitle_cfg["size_pt"] = round(float(subtitle_cfg["size_pt"]) * 0.8, 1)
         bundle["layout_content"] = layout_doc
     if display and display.get("boundary"):
         from .boundary import attach_boundary

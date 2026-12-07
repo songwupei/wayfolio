@@ -300,7 +300,7 @@ python tools/amap_labels.py merge \
 - [x] `tools/legend_map.py` 改读 survey 的 `legend` / `labels`，映射表写 `reference/<survey-id>/`。
 - [x] 删除 `reference/2026-12-06_xiaodongmen_board/` 下被 survey 取代的 4 个旧文件与 `meta.yaml`。
 - [x] `docs/surveys.md`：目录、字段、合并规则、编号生命周期、新增调查流程。
-- [x] 单测 `tests/test_survey.py`（12 条）；全量 164 条单测通过。
+- [x] 单测 `tests/test_survey.py`（12 条）；全量 173 条单测通过。
 - [x] stub 构建验证：A4 16 页，level 2 的 P50 上图，level 3 的 P75 默认不出现。
 - [ ] 第二次实地调查时按 `docs/surveys.md` §6 走一遍，确认 `--apply` 回填注释不丢。
 
@@ -333,17 +333,27 @@ python tools/amap_labels.py merge \
 
 ### 待定
 
-- **英文矢量底图**：先区分用途——
-  - **作品集**：屏幕/PDF 展示，英文标题、图例、POI 名即可；底图可以是中文或 `amap-en`
-    栅格，重点是版式与配色，不需要逐条译路名。
-  - **打印分发**：纸上固定尺寸，要求底图可读、可分发；`amap-en` 有授权与 DPI 问题，
-    需要矢量 + 英文路名/门名，属于「混合英文矢量」方案。
-  - 结论：作品集约 0.5–1 天（英文文案层）；打印分发 2–3 天（译名 + 校验 + 授权边界）。
-    用途未定前不动代码。
+- **英文作品集**：已完成（2026-12-08）。A3 paper_ink 完整标题卡 + A4 paper_ink 册子，
+  `portfolio-en-a3` / `portfolio-en-a4` 两个 edition；英文标题、图例、地铁线名、
+  POI 名、索引分组全部走 `wayfolio.localize`，底图保留中文路名作为视觉层。
+  产物：`vector_en_paper_ink_300dpi.pdf`、`vector_en_paper_ink.pdf`。
+- **英文打印分发**：尚未做。需要逐条译路名/门名、解决 `amap-en` 授权与 DPI，
+  属于「混合英文矢量」，2–3 天；等有外国游客印刷需求再开。
 - **SVG 导出**：建议只做最小版（`--format svg`，跳过书签/verify DPI，注明底图仍是位图），
   定位为「Inkscape 改字/网页预览」，不做绘图仪级真矢量。等有明确使用场景再开工。
 - **30 秒任务脚本**：当前 A4 是 16 页单日行程，原 10 条任务里有 4 条写 Day 2，已不适用；
   等打印条件具备时一起改成单日版。
+
+### 英文作品集（2026-12-08 已完成）
+
+- [x] `src/wayfolio/localize.py`：标题/副标题/品牌、图例分类、地铁线名/站名、索引分组的英文文案。
+- [x] `VectorProvider(label_lang=...)`：底图 POI 用 `name_en`，地铁站用 `name_en`，线路名自动转 `Line N`。
+- [x] `config/editions.yaml`：`portfolio-en-a3`（paper_ink 300dpi + full 标题卡）、
+      `portfolio-en-a4`（paper_ink 150dpi）。
+- [x] `run.sh portfolio-en-a3|portfolio-en-a4`；产物 `vector_en_paper_ink*.pdf`。
+- [x] 英文 A3：WAYFOLIO · PARK ATLAS / Zizhuyuan / Park · Beijing / 英文图例与门名。
+- [x] 英文 A4：16 页，封面/概览/索引分组均为英文，`verify` 通过。
+- [x] 门名相同的公交站隐藏标签；餐饮长名在英文版隐藏标签，避免压线路。
 
 ### 优先级（能开工时）
 
@@ -351,7 +361,7 @@ python tools/amap_labels.py merge \
 |---|---|---|---|---|
 | 1 | 打印 + 30 秒测试（含单日脚本） | 最高 | 1 天 + 打印 | 打印机/人员 |
 | 2 | 第二次调查试点（一个门/8–12 点） | 高 | 1 天 | 下次到园 |
-| 3 | 英文矢量（先回应作品集/打印用途） | 中 | 0.5–3 天 | 用途确认 |
+| 3 | 英文打印分发（作品集已做） | 中 | 2–3 天 | 印刷用途确认 |
 | 4 | SVG 最小版 | 中 | 0.5–1 天 | 使用场景 |
 | 5 | A4 公交站扩到全部站名 | 低 | 0.2 天 | 需要时 |
 | 6 | PMTiles/B2 | 低 | 3–4 天 | 预览变慢时 |

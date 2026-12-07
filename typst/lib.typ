@@ -401,7 +401,12 @@
     playground: "游乐场", bridge: "桥", food: "餐饮", toilet: "公共厕所",
     shop: "商店", metro: "地铁站",
   )
-  let kind-label(kind) = if i18n.at("lang", default: "zh") == "zh" { kind-zh.at(kind, default: kind) } else { kind }
+  let kind-en = (
+    entrance: "Entrances", sight: "Sights", service: "Visitor Centers", dock: "Boat Docks",
+    playground: "Playgrounds", bridge: "Bridges", food: "Food", toilet: "Restrooms",
+    shop: "Shops", metro: "Metro Stations",
+  )
+  let kind-label(kind) = if i18n.at("lang", default: "zh") == "zh" { kind-zh.at(kind, default: kind) } else { kind-en.at(kind, default: kind) }
   for (kind, items) in p.poi_groups {
     text(size: 6.8pt, fill: green, weight: "bold", tracking: 0.04em)[#kind-label(kind)]
     v(0.9mm)

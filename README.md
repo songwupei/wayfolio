@@ -58,7 +58,7 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 - POI 叠加改为“圆点 + 编号”，无纸色标签框；名字查交叉索引（A0 暂未放索引）；
 - A0 挂图加入 Day 1 / Day 2 园路（实线 / 虚线），`--labels all` 时 12 个 POI 全上；
 - 实地调查按 `surveys/` 分层：一次调查一个文件，`place.yaml` 为金标准，构建时自动合并候选；
-- 单测 **164 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
+- 单测 **173 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
 
 依赖目录（`.venv` 约 500MB）不进仓库也不建议同步，首次用 `bash scripts/bootstrap.sh` 重建。
 
@@ -68,6 +68,8 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 
 | 文件 | 内容 | 用途 |
 | --- | --- | --- |
+| `out/Beijing/Haidian/Zizhuyuan/a3/vector_en_paper_ink_300dpi.pdf` | A3 英文作品集，paper_ink + 完整标题卡 | 屏幕/作品集 |
+| `out/Beijing/Haidian/Zizhuyuan/a4/vector_en_paper_ink.pdf` | A4 英文作品集，paper_ink | 屏幕/作品集 |
 | `out/Beijing/Haidian/Zizhuyuan/a4/amap.pdf` | A4 册子，高德中文瓦片 | 中文地名打印版 |
 | `out/Beijing/Haidian/Zizhuyuan/a4/amap-en.pdf` | A4 册子，高德英文瓦片 + 英文文案 | 英文版 |
 | `out/Beijing/Haidian/Zizhuyuan/a4/osm.pdf` | A4 册子，OSM `.de` 底图 | 中文文案，OSM 底图 |
@@ -139,13 +141,16 @@ wayfolio --help
 ./run.sh a0
 ./run.sh a4
 ./run.sh print
+# 英文作品集（paper_ink + 英文标题/图例/POI）
+./run.sh portfolio-en-a3
+./run.sh portfolio-en-a4
 
 # 单版构建（底层入口）
 bash scripts/build_one.sh
 bash scripts/build_one.sh a4 mediterranean_summer_plus 300
 bash scripts/build_one.sh a0 midnight_blue 150
 wayfolio doctor --network          # 需要先 source 高德 key
-python -m unittest discover -s tests -t .   # 164 条单测
+python -m unittest discover -s tests -t .   # 173 条单测
 PLACE=beijing/haidian/zizhuyuan
 wayfolio build --paper a4 --basemap amap --route amap --place $PLACE       # 中文版
 wayfolio build --paper a4 --basemap amap-en --route amap --place $PLACE     # 英文版（英文底图 + 英文文案）

@@ -686,3 +686,4 @@ wayfolio doctor                                       # 字体 / typst / key / �
 | v5.5 | 2026-12-08 | 新增调查档案层 `surveys/`：一次调查一个文件，`place.yaml` 为金标准；`load_park()` 运行时合并候选（同 id place 覆盖、25m 同名去重、候选默认 lv2/3、编号导入时冻结）；`board_import.py` / `legend_map.py` 改读 survey；紫竹院 26 条牌面补录（P50–P75）移出 place.yaml，单测 156 条 |
 | v5.6 | 2026-12-08 | `out/manifest.yaml` 改为多地点索引 v2，每地点写 `out/<Place>/manifest.yaml`；edition 报告优先、历史产物按文件名推断；新增 `wayfolio.manifest` 与 8 条单测；实跑 A0/A4 三版并核对报告（6 个 PDF，verify 全过） |
 | v5.7 | 2026-12-08 | SinoGDB 升到 2026.11.02（新盘 `Data/SinoGDB/current`）；config/run.sh/transit/export 路径与图层名同步；两区源包重建；紫竹院 A3/A0/A4 与其余四园 A3/A0/A4 全部重出；修 A4 P28 标签贴脸与 A3/A0 公交站残留 |
+| v5.8 | 2026-12-08 | 英文作品集：`wayfolio.localize`（标题/图例/地铁/索引）、`VectorProvider` 读 `name_en`、`portfolio-en-a3/a4` edition；A3 paper_ink 完整标题卡 + A4 16 页，verify 通过 |

@@ -97,6 +97,7 @@ class VectorProvider:
         amap_poi_categories=None,
         transit_lines=None,
         icon_style: str | None = None,
+        label_lang: str = "zh",
     ) -> None:
         self.cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
         self.source_cfg = dict(self.cfg.get("source") or {})
@@ -119,6 +120,7 @@ class VectorProvider:
         self.poi_data = Path(poi_data) if poi_data else POI_DATA
         self.amap_pois = amap_pois
         self.amap_labels = amap_labels
+        self.label_lang = "en" if label_lang == "en" else "zh"
         self.transit_path = Path(transit_path) if transit_path else None
         self.transit = transit
         self.transit_stations = transit_stations
@@ -148,6 +150,14 @@ class VectorProvider:
         self.icon_style = resolve_style(theme, icon_style)
         self.icon_dir = icon_dir(theme, self.icon_style)
         self.icon_fallback = ROOT / "assets" / "amap-icons" / "badges"
+
+    def _line_label(self, item: dict) -> str:
+        """地铁线名：英文版优先 label_en，其次把「16号线」转成 Line 16。"""
+        if self.label_lang == "en":
+            from ..localize import line_label_en
+
+            return line_label_en(item) or str(item.get("label") or item.get("name") or "")
+        return str(item.get("label") or item.get("name") or "")
 
     def _source_pack(self, bbox: BBox) -> SourcePack | None:
         """按页面 bbox 找区域包；找不到时按配置回退到外部 GPKG。"""
@@ -244,7 +254,7 @@ class VectorProvider:
         source = self._source_pack(bbox)
         source_tag = source.tag if source is not None else source_tag_for_config(self.cfg)
         key = hashlib.sha1(
-            f"{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|src{source_tag}|ds{self.datasets_tag}|{RENDER_VERSION}".encode()
+            f"lang{self.label_lang}|{bbox.as_list()}|{px[0]}x{px[1]}|{self.cfg.get('renderer', {}).get('dpi', 150)}|{theme_tag}|{poi_tag}|{label_tag}|{transit_tag}|{icon_tag}|{render_tag}|vs{self.visual_scale:.2f}|poi{self.poi_icon_scale:.2f}/{self.poi_label_scale:.2f}|rl{self.road_label_max_per_name}|pl{self.amap_poi_levels}|pc{self.amap_poi_categories}|tl{self.transit_lines}|ts{self.transit_style}|tl{self.transit_label_mode}{self.transit_label_spacing}{self.transit_label_size}{self.transit_label_placement}|base{base:.0f}|src{source_tag}|ds{self.datasets_tag}|{RENDER_VERSION}".encode()
         ).hexdigest()[:16]
         work = CACHE / key
         work.mkdir(parents=True, exist_ok=True)
@@ -406,7 +416,8 @@ class VectorProvider:
                     if not is_poi and hide_label:
                         continue
                     lonlat = item.get("lonlat", [])
-                    name = str(item.get("name", "")).removeprefix("紫竹院公园-")
+                    display_name = item.get("name_en") if self.label_lang == "en" and item.get("name_en") else item.get("name", "")
+                    name = str(display_name).removeprefix("紫竹院公园-")
                     angle = item.get("angle", 0)
                     label_size = item.get("label_size", 11)
                     label_offset = [0, 1.15]
@@ -459,7 +470,7 @@ class VectorProvider:
                                 "type": "Feature",
                                 "properties": {
                                     "kind": "line", "id": m.get("id", ""),
-                                    "name": m.get("name", ""), "label": m.get("label", m.get("name", "")),
+                                    "name": m.get("name", ""), "label": self._line_label(m),
                                     "color": m.get("color", "#666666"),
                                     "width": m.get("width", 2.0),
                                 },
@@ -476,7 +487,7 @@ class VectorProvider:
                                 "type": "Feature",
                                 "properties": {
                                     "kind": "line-auto",
-                                    "label": m.get("label", m.get("name", "")),
+                                    "label": self._line_label(m),
                                     "color": m.get("color", "#666666"),
                                 },
                                 "geometry": part.__geo_interface__,
@@ -530,7 +541,7 @@ class VectorProvider:
                             tfeatures.append({
                                 "type": "Feature",
                                 "properties": {
-                                    "kind": "station-edge", "name": st.get("name", ""),
+                                    "kind": "station-edge", "name": (st.get("name_en") or st.get("name", "")) if self.label_lang == "en" else st.get("name", ""),
                                     "arrow": arrow,
                                 },
                                 "geometry": {"type": "Point", "coordinates": [lon, lat]},
@@ -539,7 +550,7 @@ class VectorProvider:
                         tfeatures.append({
                             "type": "Feature",
                             "properties": {
-                                "kind": "station", "name": st.get("name", ""),
+                                "kind": "station", "name": (st.get("name_en") or st.get("name", "")) if self.label_lang == "en" else st.get("name", ""),
                                 "lines": ",".join(lines),
                                 "color": colors.get((lines or [""])[0], "#666666"),
                                 "interchange": bool(st.get("interchange", False)),

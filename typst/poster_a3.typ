@@ -337,7 +337,7 @@
       #card-v(card-rule-coords-gap)
       #if subtitle-show [
         #text(size: subtitle-size, fill: muted)[#subtitle-text]
-        #card-v(2.5mm * gs)
+        #card-v(4.5mm * gs)
       ]
       #if coords-show [
         #text(size: coords-size, fill: muted)[#coords-text]

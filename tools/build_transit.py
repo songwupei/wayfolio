@@ -27,6 +27,10 @@ GPKG = Path(
     )
 )
 COLORS = ROOT / "assets" / "beijing-subway-colors.json"
+STATION_EN = {
+    "国家图书馆": "National Library",
+    "玉渊潭东门": "Yuyuantan East Gate",
+}
 LINE_IDS = {
     "北京地铁1号线": "M1",
     "北京地铁2号线": "M2",
@@ -101,6 +105,7 @@ def load_stations(bbox: list[float], metro: list[dict]) -> list[dict]:
         ]
         out.append({
             "name": name,
+            "name_en": STATION_EN.get(name, name),
             "lonlat": [round(lon, 6), round(lat, 6)],
             "lines": lines,
             "interchange": len(lines) > 1,

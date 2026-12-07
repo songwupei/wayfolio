@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- English portfolio editions: add `wayfolio.localize` for card/legend/metro/
+  index copy, let `VectorProvider` render `name_en` for POIs and stations,
+  and ship `portfolio-en-a3` (paper_ink, full title card) + `portfolio-en-a4`.
 - Refresh SinoGDB to the 2026.11.02 release on the reorganized data disk
   (`/mnt/xinjiajuan/Data/SinoGDB/current`); update dataset paths and layer
   names, rebuild both FlatGeobuf source packs, and rebuild all five parks'

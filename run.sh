@@ -6,6 +6,8 @@
 #   ./run.sh a0              # edition a0：vector/osm/amap 三版
 #   ./run.sh a4              # edition a4：vector/osm/amap 三版
 #   ./run.sh print           # edition print-a3：只出 vector 300dpi
+#   ./run.sh portfolio-en-a3 # 英文作品集 A3（paper_ink，完整标题卡）
+#   ./run.sh portfolio-en-a4 # 英文作品集 A4 册子
 #   ./run.sh single a3 mediterranean_summer_plus 150   # 单版构建（build_one.sh）
 #   ./run.sh a3 midnight_blue 150                      # 兼容旧写法：单版 vector
 #
@@ -22,7 +24,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 usage() {
-  sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
@@ -60,8 +62,10 @@ case "${1:-a3}" in
   a0) EDITION="a0" ;;
   a4) EDITION="a4" ;;
   print) EDITION="print-a3" ;;
+  portfolio-en-a3) EDITION="portfolio-en-a3" ;;
+  portfolio-en-a4) EDITION="portfolio-en-a4" ;;
   *)
-    echo "未知模式：$1" >&2
+    echo "未知模式：$1（可选 a3 / a0 / a4 / print / portfolio-en-a3 / portfolio-en-a4）" >&2
     usage >&2
     exit 2
     ;;

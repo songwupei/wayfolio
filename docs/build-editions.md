@@ -13,6 +13,8 @@ vector 150dpi + osm 150dpi + amap 150dpi + vector 300dpi
 ./run.sh a0                                   # A0：vector/osm/amap 三版
 ./run.sh a4                                   # A4：vector/osm/amap 三版
 ./run.sh print                                # 只出 A3 vector 300dpi
+./run.sh portfolio-en-a3                      # 英文作品集 A3（paper_ink，完整标题卡）
+./run.sh portfolio-en-a4                      # 英文作品集 A4 册子
 
 PLACE=beijing/haidian/yuyuantan ./run.sh      # 换地点
 ONLY=osm,vector ./run.sh                      # 只跑指定底图
@@ -46,6 +48,22 @@ editions:
 - `dpi=150` 不加后缀，其他 DPI 自动加 `_<dpi>dpi`；
 - `required: true` 的项失败 → 退出码 1；可选项失败只警告；
 - `labels: all`、`lang: en`、`poster_title` 可按项覆盖。
+
+英文作品集是单独的 edition，不改默认 A3：
+
+```yaml
+  portfolio-en-a3:
+    paper: a3
+    items:
+      - {basemap: vector, dpi: 300, theme: paper_ink, lang: en, poster_title: full, required: true}
+  portfolio-en-a4:
+    paper: a4
+    items:
+      - {basemap: vector, dpi: 150, theme: paper_ink, lang: en, required: true}
+```
+
+产物名会把语言插在主题前：`vector_en_paper_ink.pdf`、
+`vector_en_paper_ink_300dpi.pdf`。
 
 ## 产物
 
