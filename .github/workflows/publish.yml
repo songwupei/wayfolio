@@ -25,3 +25,7 @@ jobs:
           python -m build
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # Keep workflow retries/dispatches idempotent when the version is
+          # already on PyPI (e.g. after a local twine fallback).
+          skip-existing: true
