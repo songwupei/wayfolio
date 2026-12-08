@@ -9,7 +9,7 @@
 
 ## 安装（公开 alpha）
 
-已发布到 PyPI（预发布，需要 `--pre`）：
+已发布到 PyPI（预发布，需要 `--pre`）。当前版本：**`0.2.0a1`**（2026-12-08）：
 
 ```bash
 pip install --pre wayfolio

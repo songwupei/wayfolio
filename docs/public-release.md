@@ -45,19 +45,21 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 
 | 项 | 状态 |
 | --- | --- |
-| PyPI 最新 | `0.1.0a4`（公开 alpha） |
-| 本次目标 | `0.2.0a1`（文档与构建准备中，尚未上传） |
-| 上一个 tag | `v0.1.0a4` |
-| 发布通道 | `.github/workflows/publish.yml`，Trusted Publishing |
+| PyPI 最新 | `0.2.0a1`（公开 alpha，2026-12-08 上传） |
+| 发布 tag | `v0.2.0a1`（GitHub + Codeberg） |
+| 发布通道 | 本次：本地 `twine upload` + `~/.pypirc` token；计划：GitHub Trusted Publishing |
+| GitHub Release | <https://github.com/songwupei/wayfolio/releases/tag/v0.2.0a1> |
+| Codeberg Release | <https://codeberg.org/songwupei/wayfolio/releases/tag/v0.2.0a1> |
 | GitHub 镜像 | <https://github.com/songwupei/wayfolio> |
 | Codeberg 主仓 | <https://codeberg.org/songwupei/wayfolio> |
-| CI | `.github/workflows/ci.yml`：173 条单测 + wheel 安装冒烟 |
+| CI | `92613ef`：173 条单测 + wheel 安装冒烟，success |
 
-> **发布前必须确认**：PyPI 项目 `wayfolio` 的 Trusted Publisher 已配置为
-> owner `songwupei`、repo `wayfolio`、workflow `publish.yml`、environment `pypi`。
-> 当前 GitHub 仓库还没有 `pypi` environment（`gh api repos/songwupei/wayfolio/environments`
-> 返回空），首次走 Trusted Publishing 前需要先在 PyPI 项目设置里添加。
-> 如果暂时不配，改用 `PYPI_API_TOKEN` secret + `password:`，或本地 `twine upload`。
+> **Trusted Publishing 还没打通**：本次 `publish` run `48021275411` 在 PyPI 侧报
+> `invalid-publisher`。GitHub 的 `pypi` environment 已由该 run 创建，但 PyPI 项目里
+> 没有对应的 publisher。本次发布改用本地 `twine upload`（`~/.pypirc` token）完成。
+> 下次发布前请在 PyPI 添加：owner `songwupei`、repo `wayfolio`、
+> workflow `publish.yml`、environment `pypi`；否则 GitHub Release 触发的
+> `publish.yml` 仍会失败。
 
 ## 0.2.0a1 发布清单
 
@@ -66,7 +68,11 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 - [x] 工作区干净；`pyproject.toml` 与 `src/wayfolio/__init__.py` 都是 `0.2.0a1`
 - [x] `CHANGELOG.md` 有 `0.2.0a1` 段落，README 安装/状态/产物说明已刷新
 - [x] 173 条单测通过
-- [ ] PyPI Trusted Publisher 已配置，或准备好 token 兜底
+- [x] GitHub / Codeberg `main` 与 tag `v0.2.0a1` 已推送
+- [x] GitHub Release / Codeberg Release 已创建（prerelease）
+- [x] PyPI 上传成功（本次本地 twine，2026-12-08）
+- [x] 从 PyPI 重装 `0.2.0a1` + `init` + stub 构建通过
+- [ ] PyPI Trusted Publisher 已配置（本次用 token 兜底；下次发布前补）
 
 ### 1. 构建与检查
 
@@ -139,6 +145,10 @@ curl -s https://pypi.org/pypi/wayfolio/json | \
   python3 -c "import sys,json; d=json.load(sys.stdin); print(d['info']['version'])"
 ```
 
+> 0.2.0a1 本次 publisher 未配，Release 触发的 `publish` 报 `invalid-publisher`；
+> 实际用 `twine upload --non-interactive dist/*` 完成上传。配好 publisher 后，
+> 下个版本恢复上面的自动流程。
+
 ### 5. 发布后
 
 ```bash
@@ -166,14 +176,16 @@ curl -s https://pypi.org/pypi/wayfolio/json | \
 [OK] 直接源码 init + demo OSM                   verify 通过
 ```
 
-0.2.0a1（2026-12-08，本地构建）：
+0.2.0a1（2026-12-08，已发布）：
 
 ```text
 [OK] wheel 570KB / sdist 1.7MB，twine check PASSED
-[OK] 干净 venv 安装 wheel + wayfolio --version        0.2.0a1
-[OK] wheel init + build --basemap stub                verify 通过
-[OK] wheel demo --basemap osm                         verify 通过
-[OK] sdist 排除 data/Beijing 与 tools/vector/spike；cache/out 仅剩 .gitkeep
+[OK] 干净 venv 安装本地 wheel + sdist              0.2.0a1
+[OK] GitHub CI `92613ef`：173 tests + wheel smoke  success
+[OK] PyPI wheel sha256 58a8865b…；从 PyPI 下载安装  0.2.0a1
+[OK] PyPI wheel init + build --basemap stub        verify 通过
+[OK] GitHub / Codeberg Release v0.2.0a1            prerelease
+[FAIL→token] publish.yml `invalid-publisher`；改用 twine token 上传成功
 ```
 
 ## 已知边界
@@ -183,4 +195,6 @@ curl -s https://pypi.org/pypi/wayfolio/json | \
 - 先 Linux；Windows/macOS 未验证。
 - `amap` 底图和 `vector` 底图需要外部数据/密钥；`stub` 与 OSM 可独立跑。
 - 英文作品集保留中文路名作视觉层，不是全英文印刷分发版。
+- PyPI 的 GitHub Trusted Publisher 尚未配置；本次用 `~/.pypirc` token 上传，
+  下次发布前补配，否则 `publish.yml` 仍会报 `invalid-publisher`。
 - `wayfolio-data` 私有工作区约定尚未写成独立文档；当前靠 `data/places.private.yaml` 合并。

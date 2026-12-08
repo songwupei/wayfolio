@@ -9,9 +9,11 @@
 - [x] 173 条单测
 - [x] `python -m build` + `twine check`
 - [x] 干净 venv 装 wheel，跑 `init` / `stub` / `osm` 冒烟
-- [ ] 推 GitHub `main` + tag `v0.2.0a1`，Codeberg 同步
-- [ ] GitHub Release 触发 `publish.yml`（Trusted Publishing）
-- [ ] 从 PyPI 重装 `0.2.0a1` 冒烟，回写发布文档
+- [x] 推 GitHub `main` + tag `v0.2.0a1`，Codeberg 同步
+- [x] GitHub Release / Codeberg Release `v0.2.0a1`（prerelease）
+- [x] PyPI 上传 `0.2.0a1`（本次 twine token；`publish.yml` 因 publisher 未配失败）
+- [x] 从 PyPI 重装 `0.2.0a1` 冒烟，回写发布文档
+- [ ] 补配 PyPI Trusted Publisher，下次发布恢复 `publish.yml` 自动上传
 
 ## 版式编辑器（`feat/layout-editor`，待验收）
 
