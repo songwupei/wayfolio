@@ -1,6 +1,6 @@
 # 途册 Wayfolio
 
-把公园与行程**编译**成一本 A4 全彩双面册子，外加一张 A0 全局挂图。
+把公园与行程**编译**成一本 A4 全彩双面册子，外加一张 A3/A0 全局挂图。
 
 > Maps, compiled into a book.
 
@@ -20,7 +20,12 @@ pip install --pre "wayfolio[editor,vector]"
 wayfolio --version
 ```
 
-源码安装：仓库正在拆分 `wayfolio-data`，暂时转为私有；拆分完成后恢复公开。
+源码安装：`git clone https://codeberg.org/songwupei/wayfolio.git`，再跑
+`bash scripts/bootstrap.sh`。公开仓只带合成 demo；真实地点数据在私有
+`wayfolio-data` 工作区，不随公开仓分发。
+
+> 0.2.0a1 新增：挂图默认 A3、`build-set` 批量构建、英文作品集、survey 分层、
+> 多地点 manifest v2。详见 [CHANGELOG](https://codeberg.org/songwupei/wayfolio/src/branch/main/CHANGELOG.md)。
 
 创建示例工作区并直接出一张 A3：
 
@@ -43,11 +48,13 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 
 公开包只带**合成示例数据**；紫竹院/莲花池等真实数据、SinoGDB GPKG、高德 POI
 放在独立的 `wayfolio-data` 工作区，不随包分发。细节见
-[docs/public-release.md](docs/public-release.md)。
+[docs/public-release.md](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/public-release.md)。
 
 ## 当前状态
 
-**M0–M4 已完成**（2026-11-22），其后补齐配置层、矢量底图与 300dpi；2026-11-23 加入中英双语（`--lang`）与高德英文瓦片（`amap-en`）。`wayfolio build` 默认出 20 页 A4 册子；挂图用 `--paper a3`（默认脚本纸型）或 `--paper a0`，自动写书签并跑 verify。
+**0.2.0a1（2026-12-08）**：挂图默认 A3，新增 `build-set` 批量构建、英文作品集、
+survey 分层与多地点 manifest v2。`wayfolio build` 默认出 **16 页** A4 册子
+（单日行程）；挂图用 `--paper a3`（脚本默认）或 `--paper a0`，自动写书签并跑 verify。
 
 - 文案全部随 IR 的 `meta.i18n` 快照走，Typst 只管版式，换语言不改模板；
 - 中文底图三种都不再有方块：高德中文瓦片、OSM `tile.openstreetmap.de`（内嵌 CJK）、自绘矢量；
@@ -59,6 +66,9 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 - A0 挂图加入 Day 1 / Day 2 园路（实线 / 虚线），`--labels all` 时 12 个 POI 全上；
 - 实地调查按 `surveys/` 分层：一次调查一个文件，`place.yaml` 为金标准，构建时自动合并候选；
 - 英文作品集：`portfolio-en-a3` / `portfolio-en-a4` 两个 edition，英文标题/图例/地铁/POI/索引，底图保留中文路名作视觉层；
+- `wayfolio build-set` 按 `config/editions.yaml` 一次出多底图/多 DPI，并写 `build-report.yaml`；`out/manifest.yaml` 升级为多地点 v2 索引，单地点明细在 `out/<Place>/manifest.yaml`；
+- A4 册子接入 500m 内关键公交站（`tools/import_bus_stops.py`）；A3/A0 按显示决策关闭公交；
+- SinoGDB 数据切到 2026.11.02 版（新盘路径与图层名），五园 A3/A0/A4 已重出；
 - 单测 **173 条**；配置层（paper/style/layers）与图层开关已接入 Typst。
 
 依赖目录（`.venv` 约 500MB）不进仓库也不建议同步，首次用 `bash scripts/bootstrap.sh` 重建。
@@ -66,6 +76,9 @@ wayfolio --root my-map editor --place demo/park --paper a3 --basemap osm
 下一步：打印与 30 秒测试（M5）、英文打印分发、SVG 导出、第二次实地调查。
 
 ## 产物
+
+> 下表是作者本地紫竹院全量工作区的示例；公开 demo 的产物在 `out/Demo/Park/...`，
+> 文件名与目录规则相同。
 
 | 文件 | 内容 | 用途 |
 | --- | --- | --- |
@@ -163,6 +176,9 @@ park.yaml + trip.yaml
 
 ## 快速开始
 
+> 以下命令面向全量开发工作区（含私有 `data/Beijing`）；只装了 PyPI 包的用户
+> 用上面的 `init` / `demo` 即可。
+
 ```bash
 bash scripts/bootstrap.sh          # 建 .venv、装依赖、跑 doctor
 source .venv/bin/activate
@@ -225,7 +241,7 @@ wayfolio source pack --region beijing-west
 wayfolio source check
 ```
 
-它会把北京西 60km² 切成约 4MB 的 FlatGeobuf 区域包，放到 `cache/sources/`；之后同一区域的地点、A3/A0、所有主题都读这份包，不再碰 `/mnt`。没有包时 `auto` 模式回退读 GPKG 并警告；`source.mode: pack` 可强制离线。细节见 [docs/source-cache.md](docs/source-cache.md)。
+它会把北京西 60km² 切成约 4MB 的 FlatGeobuf 区域包，放到 `cache/sources/`；之后同一区域的地点、A3/A0、所有主题都读这份包，不再碰 `/mnt`。没有包时 `auto` 模式回退读 GPKG 并警告；`source.mode: pack` 可强制离线。细节见 [docs/source-cache.md](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/source-cache.md)。
 
 ## 版式编辑器（实验）
 
@@ -239,7 +255,7 @@ uv pip install --python .venv/bin/python -e ".[editor]"
 
 - 预览用常驻 `typst watch`，松手后约 1–3s 出新图；点“保存到 YAML”才动仓库文件。
 - 支持 A3 / A0，地点/纸型可在编辑器里直接切换（单服务多会话）；配色面板会重建矢量底图（约 10–30s），保存到地点级 `theme_override.yaml`；顶部“导出正式 PDF”直接跑 `build_one.sh` 并 verify；图例可切换分类/线路显隐和标题；支持撤销/重做、5mm 吸附、方向键 0.5/5mm 微调；card/图例可四边/四角缩放，宽高支持 auto，溢出可选 reflow/shrink/clip，图例按实际 cell 宽度自动等宽列数；编辑器四页签（版式/标签/图层/主题），每个主题独立 palette/display/图例隐藏 profile；图层面板控制 POI 分类/等级、地铁线路/站点、网格/边界；编辑器 UI 已按高密度工具重做（纸色/墨绿/金色、响应式侧栏抽屉）；标签模式支持水系/区域标签拖动、POI 名称偏移、道路名/地铁线手动沿线、单标签恢复自动、按类型批量显隐（重新应用底图）；`tools/visual_check.py` 做 PDF 视觉回归。
-- 设计稿与里程碑：[docs/layout-editor.md](docs/layout-editor.md)
+- 设计稿与里程碑：[docs/layout-editor.md](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/layout-editor.md)
 
 ## 环境
 
@@ -278,25 +294,26 @@ data/Beijing/Haidian/Zizhuyuan/
 config/             样式 / 纸张 / 图层 / 主题等全局配置
 themes/vector/      vector 主题 JSON
 assets/amap-icons/  AMap 风白圆底徽章 + manifest + README
-src/wayfolio/       cli.py doctor.py grid.py crs.py models.py planner.py i18n.py ir.py style.py + basemap/
-typst/              main.typ + lib.typ（A4 册子）；poster.typ 待建
+src/wayfolio/       cli.py build_set.py manifest.py survey.py localize.py + grid/crs/models/planner/i18n/style + basemap/
+typst/              main.typ + lib.typ（A4 册子）；poster.typ / poster_a3.typ（挂图）
 tests/              单测（M1 起）
 ```
 
 ## 文档
 
-- [项目方案 v0.3](docs/plan.md) —— 先看这个
-- [原始需求：MVP / TODO / 大方案](docs/archive/2026-11-22-mvp-spec.txt)
-- [原始命名评估](docs/archive/2026-11-22-naming.txt)
-- [配置规范（图层/纸张/字体/矢量底图）](docs/config-spec.md)
-- [交接与补写（未完成项、已知坑、复现命令）](docs/handover.md)
-- [Edition 批量构建](docs/build-editions.md)
-- [实地调查档案（surveys/）](docs/surveys.md)
-- [OSM 底图样式图例](out/style_sheet.pdf) —— 三种 OSM 样式的注记、配色与开关边界（A3）
+- [项目方案 v0.3](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/plan.md) —— 先看这个
+- [原始需求：MVP / TODO / 大方案](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/archive/2026-11-22-mvp-spec.txt)
+- [原始命名评估](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/archive/2026-11-22-naming.txt)
+- [配置规范（图层/纸张/字体/矢量底图）](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/config-spec.md)
+- [交接与补写（未完成项、已知坑、复现命令）](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/handover.md)
+- [Edition 批量构建](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/build-editions.md)
+- [实地调查档案（surveys/）](https://codeberg.org/songwupei/wayfolio/src/branch/main/docs/surveys.md)
+- [变更日志](https://codeberg.org/songwupei/wayfolio/src/branch/main/CHANGELOG.md)
 
 ## 命名
 
-「途册」= 途（行程、路线）+ 册（册页、索引）。上线前仍需查重：PyPI 包名、GitHub 组织名、`wayfolio.*` 域名、商标。
+「途册」= 途（行程、路线）+ 册（册页、索引）。PyPI 包名 `wayfolio` 已发布；
+GitHub/Codeberg 组织名为 `songwupei`；`wayfolio.*` 域名与商标尚未处理。
 
 ## 许可证
 

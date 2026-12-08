@@ -1,45 +1,74 @@
 # Changelog
 
-## Unreleased
+## 0.2.0a1 — public alpha (2026-12-08)
 
-- English portfolio editions: add `wayfolio.localize` for card/legend/metro/
-  index copy, let `VectorProvider` render `name_en` for POIs and stations,
-  and ship `portfolio-en-a3` (paper_ink, full title card) + `portfolio-en-a4`.
+Second public alpha. The headline changes are A3-first wall maps, English
+portfolio editions, a survey layer for field data, and a v2 multi-place
+output manifest.
+
+### English editions
+
+- Add `wayfolio.localize` for card, legend, metro, and index copy; let
+  `VectorProvider` render `name_en` for POIs and stations.
+- Ship `portfolio-en-a3` (paper_ink, full title card, 300dpi) and
+  `portfolio-en-a4` (paper_ink, 150dpi) editions. Basemap road names stay
+  Chinese by design; this is a screen/portfolio edition, not a full English
+  print edition.
+
+### Editions and wall maps
+
+- Wall maps now default to A3 in `./run.sh` and `scripts/build_one.sh`; A0
+  remains available via an explicit `a0` argument. The A4 booklet path is
+  unchanged.
+- Add `wayfolio build-set` and `config/editions.yaml`; `./run.sh` builds the
+  A3 set (vector/osm/amap 150dpi + vector 300dpi) and writes
+  `out/<place>/<paper>/build-report.yaml`.
+- Add an `a3` set to `config/outputs.yaml` so `out/manifest.yaml` indexes A3
+  artifacts.
+- Poster brand line is paper-neutral (`途册 WAYFOLIO · 挂图` /
+  `WAYFOLIO · WALL MAP`) so A3 and A0 outputs share the same wording.
+- A4 booklets include key bus stops within 500 m; A3/A0 keep bus stops off
+  (see `tools/import_bus_stops.py`).
+
+### Survey layer
+
+- Field surveys now live one-file-per-survey under
+  `data/<place>/surveys/*.yaml`; `load_park()` merges them with `place.yaml`
+  (place wins on the same id, candidates ship with frozen P ids, same-name
+  points within 25 m are deduped).
+- `board_import.py` and `legend_map.py` read the survey directly, and
+  `board_import.py --apply` writes ids back without dropping YAML comments.
+  See `docs/surveys.md`.
+
+### Output manifests
+
+- `out/manifest.yaml` is now a v2 index of every place; each
+  `out/<Place>/manifest.yaml` lists artifacts with basemap/theme/dpi/pages/
+  size and `verify` taken from edition build reports. Legacy PDFs fall back
+  to filename inference.
+
+### Data and rendering
+
 - Refresh SinoGDB to the 2026.11.02 release on the reorganized data disk
   (`/mnt/xinjiajuan/Data/SinoGDB/current`); update dataset paths and layer
   names, rebuild both FlatGeobuf source packs, and rebuild all five parks'
-  A3/A0/A4 editions. Fix the A4 P28/P27 label collision with `label_side: right`
-  and drop bus stops from Zizhuyuan A3/A0 per the earlier display decision.
-- Multi-place output manifests: `out/manifest.yaml` is now a v2 index of
-  every place, and each `out/<Place>/manifest.yaml` lists artifacts with
-  basemap/theme/dpi/pages/size and `verify` taken from edition build reports;
-  legacy PDFs fall back to filename inference.
-- Survey layer: field surveys now live one-file-per-survey under
-  `data/<place>/surveys/*.yaml`; `load_park()` merges them with `place.yaml`
-  (place wins on the same id, candidates ship with frozen P ids, same-name
-  points within 25 m are deduped). `board_import.py` and `legend_map.py` read
-  the survey directly, and `board_import.py --apply` writes ids back without
-  dropping YAML comments. See `docs/surveys.md`.
-- Wall-map default paper is now A3 for `./run.sh` and `scripts/build_one.sh`;
-  A0 remains available via an explicit `a0` argument. The A4 booklet path is
-  unchanged.
-- Poster brand line is paper-neutral (`途册 WAYFOLIO · 挂图` /
-  `WAYFOLIO · WALL MAP`) so A3 and A0 outputs share the same wording.
-- Add an `a3` set to `config/outputs.yaml` so `out/manifest.yaml` indexes A3
-  artifacts.
+  A3/A0/A4 editions.
+- Fix the A4 P28/P27 label collision with `label_side: right` and drop bus
+  stops from Zizhuyuan A3/A0 per the display decision.
+- Add `beijing-central` source region and private place packs for Yuyuantan
+  and Qingnianhu (data not shipped in the public repo); add M2/M8/M10 metro
+  line legend strips.
+- High-DPI A3/A4 vector builds keep the A3/A4 design width, so 300dpi output
+  no longer shrinks POI labels and icons to half size.
 - Explicit `--theme` now takes precedence over `theme_override.yaml`'s
   `active` theme; palette/display profiles follow the selected theme. Editor
   exports are unchanged because they pass the active theme explicitly.
-- `run.sh` skips the transit refresh with a warning when the external SinoGDB
-  GPKG is unavailable, reusing the existing `transit.yaml`.
-- Add `beijing-central` source region and private place packs for Yuyuantan and
-  Qingnianhu (data not shipped in the public repo); add M2/M8/M10 metro line
-  legend strips.
-- High-DPI A3/A4 vector builds keep the A3/A4 design width, so 300dpi output no
-  longer shrinks POI labels and icons to half size.
-- Add `wayfolio build-set` and `config/editions.yaml`; `./run.sh` now builds the
-  A3 set (vector/osm/amap 150dpi + vector 300dpi) and writes
-  `out/<place>/<paper>/build-report.yaml`.
+- `run.sh` skips the transit refresh with a warning when the external
+  SinoGDB GPKG is unavailable, reusing the existing `transit.yaml`.
+
+### Tests
+
+- 173 unit tests.
 
 ## 0.1.0a4 — public alpha (2026-11-28)
 

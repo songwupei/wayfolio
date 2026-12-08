@@ -1,7 +1,7 @@
 [project]
 name = "wayfolio"
-version = "0.1.0a4"
-description = "途册 Wayfolio — 把公园与行程编译成 A4 册子与 A0 挂图"
+version = "0.2.0a1"
+description = "途册 Wayfolio — 把公园与行程编译成 A4 册子与 A3/A0 挂图"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -60,6 +60,17 @@ packages = ["src/wayfolio"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "examples/workspace" = "wayfolio/resources/workspace"
+
+[tool.hatch.build.targets.sdist]
+# 公开 sdist 只带代码/模板/示例；真实地点数据、缓存、产物和内部 TODO 不入包。
+exclude = [
+  "/data",
+  "/cache",
+  "/out",
+  "/TODO.md",
+  "/tools/vector/spike",
+  "/tools/vector/out-spike.png",
+]
 
 [tool.uv]
 package = true

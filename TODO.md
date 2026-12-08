@@ -1,6 +1,17 @@
 # TODO
 
-紫竹院公园 A0/A4 出图待办。更新：2026-11-26。
+紫竹院公园 A0/A4 出图待办。更新：2026-12-08。
+
+## 0.2.0a1 发布（2026-12-08）
+
+- [x] 版本号升到 `0.2.0a1`（`pyproject.toml` + `src/wayfolio/__init__.py`）
+- [x] `CHANGELOG.md` / README / `docs/public-release.md` / `docs/release-notes/0.2.0a1.md`
+- [x] 173 条单测
+- [x] `python -m build` + `twine check`
+- [x] 干净 venv 装 wheel，跑 `init` / `stub` / `osm` 冒烟
+- [ ] 推 GitHub `main` + tag `v0.2.0a1`，Codeberg 同步
+- [ ] GitHub Release 触发 `publish.yml`（Trusted Publishing）
+- [ ] 从 PyPI 重装 `0.2.0a1` 冒烟，回写发布文档
 
 ## 版式编辑器（`feat/layout-editor`，待验收）
 

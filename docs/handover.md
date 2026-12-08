@@ -1,25 +1,22 @@
-# 交接与补写（2026-11-23）
+# 交接与补写（2026-11-23，2026-12-08 校订）
 
 > 用途：把“已完成 / 未完成 / 已知坑 / 复现命令”集中写清楚，换人或隔一段时间回来能直接接上。
 > 主方案见 `plan.md`，配置规范见 `config-spec.md`。
 
 ## 1. 当前状态
 
-- A4 中/英文册子（20 页）与 A0 中/英文挂图（1 页）可出图，书签与 `verify` 通过；
-- 文案中英双语（`src/wayfolio/i18n.py` → IR `meta.i18n` 快照），`--lang auto|zh|en`；
+- 0.2.0a1 发布准备中；A4 中/英文册子（16 页）与 A3/A0 中/英文挂图（1 页）可出图，书签与 `verify` 通过；
+- 挂图默认 A3；`wayfolio build-set` + `config/editions.yaml` 批量出 A3 四件套并写 `build-report.yaml`；
+- 英文作品集 `portfolio-en-a3` / `portfolio-en-a4`：英文标题/图例/地铁/POI/索引，底图保留中文路名；
+- 实地调查按 `surveys/` 分层；`out/manifest.yaml` 升级为多地点 v2 索引；
 - 配置层（paper / style / layers / vector）已实现，paper/style/图层开关已进 Typst；
-- 矢量底图 `vector` provider 全本 20 页跑通（SinoGDB + MapLibre + 本机文楷）；
+- 矢量底图 `vector` provider 全本跑通（SinoGDB + MapLibre + 本机文楷）；
 - OSM 底图改用 `tile.openstreetmap.de`：瓦片内嵌 CJK，中文地名不再是方块；
-- 另有 `osm-hot`：HOT 样式纯中文、无拼音转写，但地名标签明显更少，默认未启用；
-- 新增 `osm-full`：OpenFreeMap 底图 + Protomaps z15 标注，全细节纯中文；已出 A4/A0；`--labels all` 出全 POI 标签测试版；
-- 新增 `--basemap-only`：满版干净底图（无网格/POI/路线/图例），文件名 `_basemap.pdf`；
-- A4 地图册（保留叠加、去图例）+ 两页详解图例：`typst/basemap_book.typ` + `tools/build_basemap_book.py`；
-- A0 底图 1:1 切分为 16 页 A4 横版分幅（无导航）：`tools/split_a0_basemap.py`；
-- POI 叠加统一为“圆点 + 编号”无底色样式；A0 暂无 POI 名称对照。
-- A0 挂图已加 Day 1（实线）/ Day 2（虚线）园路，图例含路线、二级/三级 POI；`--labels all` 可上全部 POI。
-- 高德瓦片按 `lang` 分缓存目录（`zh_cn/`、`en/`），中英不会串图；
-- 单测 **76 条**全绿；
-- tippecanoe MBTiles 已生成（814 块，z12–19）。
+- 另有 `osm-hot`（HOT 样式纯中文、标签稀）与 `osm-full`（OpenFreeMap + Protomaps z15，全细节纯中文）；
+- A4 册子接入 500m 内关键公交站；A3/A0 按显示决策关闭公交；
+- 单测 **173 条**全绿。
+
+> 0.1 时期的 `tippecanoe` MBTiles 只是历史试验品，正式出图不要用（见 `TODO.md`）。
 
 ## 2. 已完成
 
@@ -35,24 +32,22 @@
 | 后处理：PyMuPDF 书签 + verify | ✅ |
 | 配置：pydantic 模型、validate/show、快照进 IR | ✅ |
 | 字体：A/B 两套角色，B 缺失自动回退 | ✅ |
+| 批量构建：`build-set` + `editions.yaml` + `build-report` | ✅ |
+| 英文作品集：`localize` + `portfolio-en-a3/a4` | ✅ |
+| 调查档案：`surveys/` + `survey.py` + `docs/surveys.md` | ✅ |
+| 产物索引：`manifest.py` v2（全局 + 单地点） | ✅ |
 
 ## 3. 未完成（按优先级）
 
-### P0-1 公交站图层
+### P0-1 公交站图层（已收口）
 
-> 2026-12-08 补记：新盘已有 `SinoGDB-Transport-latest.gpkg`（`transport_point`）；
-> A3/A0 已决定**关闭公交站**，A4 已接 7 个关键站（`tools/import_bus_stops.py`），
-> 独立公交图层暂不做，若 30 秒测试出现「怎么坐车来」再重开。
+> 2026-12-08 收口：A4 已接 500m 内 7 个关键站（`tools/import_bus_stops.py`）；
+> A3/A0 按显示决策**关闭公交**；独立公交图层暂不做，若 30 秒测试出现
+> 「怎么坐车来」再重开。数据在私有 `pois_amap.yaml`（`BSTOP-01..07` + 原条目）。
 
-- 数据：`SinoGDB-Transport` 的 `transport_point`，`transport='bus_stop'`，有中文 `name`；
-- 半径参数：`config/layers_booklet.yaml` 的 `bus_stop.radius_m`（默认 500）；
-- 渲染：MapLibre point + 本地文楷标签，或走 Typst POI 叠加（推荐后者，便于编号/避让）；
-- 索引：`pois_auto.yaml` 增加 `kind: bus`，交叉索引自动分组。
+### P0-2 全英文矢量底图（未做）
 
-验收：紫竹院南门、白石桥西等站点出现且中文正常。
-
-### P0-2 英文矢量底图
-
+- 英文作品集已完成，但底图路名**保留中文**；这里指逐条译路名/门名的全英文矢量底图；
 - 现在英文版底图只有 `amap-en` 是真英文注记；OSM 栅格的地名随样式（中文/拼音）；
 - 若要做全英文矢量版：SinoGDB 的 `name:en` 覆盖不全，需补一份 OSM/Wikidata 英文名映射，或在 MapLibre 里回退本地名。
 
@@ -94,23 +89,36 @@
 ```bash
 # 环境
 bash scripts/bootstrap.sh
-uv pip install --python .venv/bin/python geopandas pyogrio shapely
+uv pip install --python .venv/bin/python -e ".[editor,vector]"
+
+# 公开 demo（不需要私有数据）
+wayfolio init /tmp/wf-demo
+wayfolio --root /tmp/wf-demo demo --basemap osm
+wayfolio --root /tmp/wf-demo demo --basemap stub
+
+# 批量构建（全量工作区）
+./run.sh                                      # 默认 A3 四件套
+./run.sh a0                                   # A0 三版
+./run.sh a4                                   # A4 三版
+./run.sh portfolio-en-a3
+./run.sh portfolio-en-a4
+wayfolio build-set --edition a3 --place beijing/haidian/zizhuyuan --dry-run
 
 # 中文册子 / 挂图
 wayfolio build --paper a4 --basemap amap --route amap
 wayfolio build --paper a4 --basemap osm --route amap          # OSM .de，无方块
-wayfolio build --paper a0 --basemap osm --route amap
+wayfolio build --paper a3 --basemap osm --route amap
 
 # 英文册子 / 挂图（amap-en = 英文瓦片；osm + --lang en = 英文文案 + OSM 地名）
 wayfolio build --paper a4 --basemap amap-en --route amap
-wayfolio build --paper a0 --basemap amap-en --route amap
-wayfolio build --paper a0 --basemap osm --lang en --route amap
+wayfolio build --paper a3 --basemap amap-en --route amap
+wayfolio build --paper a3 --basemap osm --lang en --route amap
 wayfolio build --paper a0 --basemap osm-hot --route amap      # 纯中文 OSM
 python tools/osm_full/fetch_tiles.py --bbox 116.305,39.934,116.331,39.950
 wayfolio build --paper a0 --basemap osm-full --route amap     # 全细节矢量中文
 wayfolio build --paper a0 --basemap osm-full --labels all -o out/Beijing/Haidian/Zizhuyuan/a0/osm-full-all.pdf
 wayfolio build --paper a0 --basemap osm --route amap --basemap-only   # 干净底图
-python tools/build_basemap_book.py   # A4 15 页地图（去图例）+ 2 页详解图例
+python tools/build_basemap_book.py   # A4 地图册（去图例）+ 详解图例
 python tools/split_a0_basemap.py     # A0 底图 1:1 切 16 页 A4 分幅
 
 # 矢量底图（WGS84）
@@ -126,24 +134,27 @@ python -m unittest discover -s tests -t .
 ## 6. 文件地图
 
 ```
-data/          places.yaml；Beijing/Haidian/Zizhuyuan/{place,trip}.yaml、boundary.geojson、pois_amap.yaml
-config/        paper_a4/a0、style_paper(_b)、layers_booklet/poster、poi_layers、vector.yaml
+data/          places.yaml；Beijing/Haidian/Zizhuyuan/{place,trip}.yaml、boundary.geojson、
+               surveys/*.yaml、pois_amap.yaml
+config/        paper_a4/a3/a0、style_paper(_b)、layers_booklet/poster、poi_layers、
+               vector.yaml、editions.yaml
 themes/vector/ paper_ink、mediterranean_summer_plus、midnight_blue
 assets/amap-icons/ 白圆底 FA6 徽章（manifest.yaml + README）
-src/wayfolio/  cli、grid、crs、planner、i18n、ir、models、routing、
-               basemap/{osm_tiles,osm_full,amap_tiles,vector,stub}
-typst/         main.typ（册子）、poster.typ（挂图）、lib.typ
-tools/vector/  export.py、render-one.cjs、render.html、gen-glyphs.mjs、osm_full/
+src/wayfolio/  cli、build_set、manifest、survey、localize、grid、crs、planner、
+               i18n、ir、models、routing、basemap/{osm_tiles,osm_full,amap_tiles,vector,stub}
+typst/         main.typ（册子）、poster.typ / poster_a3.typ（挂图）、lib.typ
+tools/vector/  export.py、render-one.cjs、render.html、gen-glyphs.mjs
 tools/osm_full/ fetch_tiles.py（Protomaps bbox 抽取）
-docs/          plan.md、config-spec.md、handover.md、archive/
-out/           zizhuyuan_{a4,a0}_{amap,amap-en,osm,vector}.pdf；
-               OSM 英文文案版为 zizhuyuan_a0_osm_en.pdf
+docs/          plan.md、config-spec.md、handover.md、surveys.md、build-editions.md、
+               public-release.md、release-notes/
+out/           out/<Place>/<paper>/…；全局索引 out/manifest.yaml，
+               单地点明细 out/<Place>/manifest.yaml
 ```
 
 ## 7. 建议的下一步
 
-1. 加 `bus_stop`；
-2. 英文矢量底图（`name:en` 映射）；
-3. B2 + SSIM；
-4. SVG；
-5. 打印 + 30 秒测试。
+1. M5 打印 + 30 秒测试（需要打印机/人员）；
+2. 全英文矢量底图（`name:en` 映射；作品集已完成，但不是全英文印刷版）；
+3. SVG 最小版（`--format svg`，底图仍是位图）；
+4. B2：MBTiles/PMTiles + SSIM；
+5. 第二次实地调查试点（按 `docs/surveys.md` §6）。
