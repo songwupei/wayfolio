@@ -13,6 +13,7 @@
 - [x] GitHub Release / Codeberg Release `v0.2.0a1`（prerelease）
 - [x] PyPI 上传 `0.2.0a1`（本次 twine token；`publish.yml` 因 publisher 未配失败）
 - [x] 从 PyPI 重装 `0.2.0a1` 冒烟，回写发布文档
+- [x] `publish.yml` 加 `skip-existing: true`（2026-12-08 复测仍 invalid-publisher）
 - [ ] 补配 PyPI Trusted Publisher，下次发布恢复 `publish.yml` 自动上传
 
 ## 版式编辑器（`feat/layout-editor`，待验收）

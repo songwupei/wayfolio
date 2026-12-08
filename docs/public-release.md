@@ -52,7 +52,7 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 | Codeberg Release | <https://codeberg.org/songwupei/wayfolio/releases/tag/v0.2.0a1> |
 | GitHub 镜像 | <https://github.com/songwupei/wayfolio> |
 | Codeberg 主仓 | <https://codeberg.org/songwupei/wayfolio> |
-| CI | `92613ef`：173 条单测 + wheel 安装冒烟，success |
+| CI | `92613ef` / `13b430d`：173 条单测 + wheel 安装冒烟，success |
 
 > **Trusted Publishing 还没打通**：本次 `publish` run `48021275411` 在 PyPI 侧报
 > `invalid-publisher`。GitHub 的 `pypi` environment 已由该 run 创建，但 PyPI 项目里
@@ -60,6 +60,9 @@ examples/workspace/         公开模板（demo 数据 + 通用 config）
 > 下次发布前请在 PyPI 添加：owner `songwupei`、repo `wayfolio`、
 > workflow `publish.yml`、environment `pypi`；否则 GitHub Release 触发的
 > `publish.yml` 仍会失败。
+> 2026-12-08 17:39 再次手动 dispatch（run `48031586615`）复测，仍是
+> `invalid-publisher`，说明 PyPI 侧 publisher 尚未添加。`publish.yml` 已加
+> `skip-existing: true`，配好后可安全重跑/下个版本自动发布。
 
 ## 0.2.0a1 发布清单
 
@@ -146,8 +149,9 @@ curl -s https://pypi.org/pypi/wayfolio/json | \
 ```
 
 > 0.2.0a1 本次 publisher 未配，Release 触发的 `publish` 报 `invalid-publisher`；
-> 实际用 `twine upload --non-interactive dist/*` 完成上传。配好 publisher 后，
-> 下个版本恢复上面的自动流程。
+> 实际用 `twine upload --non-interactive dist/*` 完成上传。`publish.yml` 已加
+> `skip-existing: true`；配好 publisher 后，下个版本恢复自动流程，重跑也不会
+> 因文件已存在而失败。
 
 ### 5. 发布后
 
